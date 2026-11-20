@@ -13,6 +13,15 @@
 }
 .t-corporate-2 .block { background: #0C0C0C; }
 .t-corporate-2 .block.alt { background: #141414; }
+.t-corporate-2 .body,
+.t-corporate-2 .welcome .body,
+.t-corporate-2 .chapters p,
+.t-corporate-2 .tl .desc,
+.t-corporate-2 .steps p,
+.t-corporate-2 .info-cards p,
+.t-corporate-2 .faq-a p,
+.t-corporate-2 .media-note,
+.t-corporate-2 .cta-note { color: var(--muted, #B8A88A); }
 .t-corporate-2 .enames { font-weight: 700; }
 .t-corporate-2 .btn-primary { letter-spacing: .08em; text-transform: uppercase; font-size: .88rem; }
 

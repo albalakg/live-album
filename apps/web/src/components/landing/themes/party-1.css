@@ -3,8 +3,8 @@
   --bg: #070614; --stage: #070614; --ink: #F4EEFF; --muted: #B8A8D8;
   --accent: #FF2E9A; --accent-2: #41F3FF; --hero-ink: #F8F0FF;
   --hero-muted: rgba(248,240,255,.75);
-  --cta-bg: #FF2E9A; --cta-ink: #14010C; --cta-shadow: rgba(255,46,154,.45);
-  --nav-bg: rgba(7,6,20,.86); --nav-on-bg: #FF2E9A; --nav-on-ink: #14010C;
+  --cta-bg: #FF2E9A; --cta-ink: #FFF5FA; --cta-shadow: rgba(255,46,154,.45);
+  --nav-bg: rgba(7,6,20,.86); --nav-on-bg: #FF2E9A; --nav-on-ink: #FFF5FA;
   --font-display: "Rubik", "Heebo", sans-serif; --font-body: "Rubik", "Heebo", sans-serif;
   --hero-art: url("../../../../public/landing/art/neon.webp");
   --hero-scrim: linear-gradient(180deg, rgba(7,6,20,.15) 0%, rgba(7,6,20,.35) 40%, rgba(7,6,20,.88) 100%);
@@ -14,6 +14,15 @@
 }
 .t-party-1 .block { background: #070614; }
 .t-party-1 .block.alt { background: #0C0A1E; }
+.t-party-1 .body,
+.t-party-1 .welcome .body,
+.t-party-1 .chapters p,
+.t-party-1 .tl .desc,
+.t-party-1 .steps p,
+.t-party-1 .info-cards p,
+.t-party-1 .faq-a p,
+.t-party-1 .media-note,
+.t-party-1 .cta-note { color: var(--muted, #B8A8D8); }
 .t-party-1 .enames { font-weight: 800; letter-spacing: -.04em; text-shadow: 0 0 28px rgba(255,46,154,.55); }
 .t-party-1 .kicker { color: #41F3FF; }
 .t-party-1 .count .n { text-shadow: 0 0 18px rgba(65,243,255,.5); }

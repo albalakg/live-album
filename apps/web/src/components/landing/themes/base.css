@@ -213,6 +213,7 @@ section[id^="sec-"], .decor-band, .quote-band { scroll-margin-top: 0; }
 .hero-cinema .enames {
   font-family: var(--font-display, var(--display));
   font-weight: 700; line-height: 1.12; letter-spacing: -.02em;
+  color: var(--hero-ink, var(--ink));
 }
 .hero-card .enames { font-size: clamp(2.15rem, 10vw, 3.35rem); }
 .ornament {
@@ -317,12 +318,13 @@ section[id^="sec-"], .decor-band, .quote-band { scroll-margin-top: 0; }
   font-family: var(--font-display, var(--display));
   font-size: clamp(1.8rem, 5vw, 2.8rem); font-weight: 700;
   line-height: 1.2; letter-spacing: -.02em; margin-bottom: 16px;
+  color: var(--ink);
 }
 .welcome { text-align: center; }
 .welcome .wrap { width: min(100%, 620px); }
 .welcome .body {
   font-size: 1.12rem; line-height: 1.75; font-weight: 450;
-  color: var(--muted, #4A433C);
+  color: var(--muted, var(--ink));
 }
 .block-cta { text-align: center; padding-top: 40px; padding-bottom: 80px; }
 .cta-row {
@@ -577,7 +579,10 @@ section[id^="sec-"], .decor-band, .quote-band { scroll-margin-top: 0; }
 }
 
 /* Expanded sections from mock */
-.body { font-size: 1.08rem; line-height: 1.75; max-width: 38em; }
+.body {
+  font-size: 1.08rem; line-height: 1.75; max-width: 38em;
+  color: var(--muted, var(--ink));
+}
 .sec-title { margin-bottom: 18px; }
 .about.center, .welcome { text-align: center; }
 .about.center .body, .about.center .sec-title, .about.center .sec-kicker { margin-inline: auto; }
@@ -619,6 +624,7 @@ section[id^="sec-"], .decor-band, .quote-band { scroll-margin-top: 0; }
   font-size: clamp(1.6rem, 4.4vw, 2.8rem);
   font-weight: 700; line-height: 1.35; letter-spacing: -.02em;
   max-width: 16em; margin: 0 auto;
+  color: var(--ink);
 }
 .quote-band blockquote p::before { content: "“"; margin-left: .1em; opacity: .45; }
 .quote-band blockquote p::after { content: "”"; margin-right: .1em; opacity: .45; }
@@ -950,7 +956,41 @@ section[id^="sec-"], .decor-band, .quote-band { scroll-margin-top: 0; }
   padding: 8px 2px 0;
 }
 
-/* Dark page helpers */
+/* Dark page helpers — ink/muted must stay light; wizard secondaries are dark swatches for light themes */
+.page.dark {
+  color: var(--ink, #F3EEE6);
+}
+.page.dark .enames {
+  color: var(--hero-ink, var(--ink, #F3EEE6));
+}
+.page.dark .sec-title,
+.page.dark .quote-band blockquote p,
+.page.dark .date,
+.page.dark .venue {
+  color: var(--ink, #F3EEE6);
+}
+.page.dark .body,
+.page.dark .welcome .body,
+.page.dark .chapters p,
+.page.dark .tl .desc,
+.page.dark .steps p,
+.page.dark .info-cards p,
+.page.dark .faq-a p,
+.page.dark .miles p,
+.page.dark .lineup p,
+.page.dark .speakers .rl,
+.page.dark .media-note,
+.page.dark .cta-note,
+.page.dark .venue-city,
+.page.dark .efoot,
+.page.dark .wishes cite,
+.page.dark .tracks .art,
+.page.dark .tracks .dur,
+.page.dark .trivia-card .body,
+.page.dark .been-card .body,
+.page.dark .hashtag-sec .body {
+  color: var(--muted, #B4A89A);
+}
 .page.dark .media-grid .tile.ph { background: rgba(243,238,230,.06); }
 .page.dark .wish-form input,
 .page.dark .wish-form textarea,

@@ -58,6 +58,7 @@ import {
 } from "vue";
 import { useRoute } from "vue-router";
 import "./themes/base.css";
+import { contrastInk, isHexDark, TEMPLATE_CHIP_BG } from "./contrastInk";
 import { LANDING_CTX, type LandingContext } from "./landingContext";
 import LandingSectionNav, { type SectionNavItem } from "./LandingSectionNav.vue";
 import { sectionComponents } from "./sections/sectionMap";
@@ -234,7 +235,15 @@ export default defineComponent({
       const secondary = colors.secondary || theme.secondary_color || palette?.secondary;
       const accent = colors.accent || secondary || primary;
       const background = colors.background || palette?.background;
-      const text = colors.text || palette?.text;
+      // Wizard secondaries are dark heading swatches for light themes — never use them as ink on dark pages.
+      const rawText = colors.text || palette?.text;
+      const text = isDark.value
+        ? rawText && !isHexDark(rawText)
+          ? rawText
+          : palette?.text && !isHexDark(palette.text)
+            ? palette.text
+            : "#F3EEE6"
+        : rawText;
       const font = theme.font_family || meta.value?.default_font || "Heebo";
       return {
         ...(primary ? { "--accent": primary } : {}),
@@ -242,6 +251,7 @@ export default defineComponent({
         ...(accent ? { "--accent": primary || accent } : {}),
         ...(background ? { "--bg": background } : {}),
         ...(text ? { "--ink": text } : {}),
+        ...(isDark.value && text ? { "--hero-ink": text } : {}),
         "--font-display": `"${font}", serif`,
         "--font-body": `"${font === "Frank Ruhl Libre" ? "Heebo" : font}", sans-serif`,
       } as Record<string, string>;
@@ -417,8 +427,9 @@ export default defineComponent({
     /**
      * Host-chosen palette / font. The template classes (.t-*) re-declare the same custom
      * properties on .page and the section nav, so root-level inline vars never win there.
-     * Scoped rules with higher specificity do. Only explicit overrides are emitted, so
-     * untouched templates render exactly as before.
+     * Scoped rules with higher specificity do.
+     * Always pairs --cta-ink / --nav-on-ink with a contrasting foreground for the chip bg
+     * (light text on dark pills — the guest tab "עוד" / more-menu active row).
      */
     function buildOverrideCss(): string {
       const theme = props.hubConfig.theme;
@@ -429,17 +440,44 @@ export default defineComponent({
       let css = "";
       const a = theme.primary_color;
       const b = theme.secondary_color;
+      const chips = TEMPLATE_CHIP_BG[id];
+      const ink =
+        theme.colors?.text && !isHexDark(theme.colors.text)
+          ? theme.colors.text
+          : meta.value?.palettes?.default?.text && !isHexDark(meta.value.palettes.default.text)
+            ? meta.value.palettes.default.text
+            : "#F3EEE6";
       if (a && b) {
         const strong = dark ? a : b;
+        const onInk = contrastInk(strong);
         css +=
-          `${sel}{--accent:${a};--accent-2:${a};--count-ink:${strong};--cta-bg:${strong};--cta-ink:#fff;` +
-          `--nav-on-bg:${strong};--nav-on-ink:#fff;}`;
+          `${sel}{--accent:${a};--accent-2:${a};--count-ink:${strong};--cta-bg:${strong};--cta-ink:${onInk};` +
+          `--nav-on-bg:${strong};--nav-on-ink:${onInk};}`;
         if (!dark) {
           css += `.landing-root .page.t-${id} .enames,.landing-root .page.t-${id} .sec-title{color:${b};}`;
+          // Light pages: nav active chip uses the dark secondary swatch — keep light ink.
+          const navInk = contrastInk(b);
+          css += `.landing-root .lsn.t-${id}{--nav-on-bg:${b};--nav-on-ink:${navInk};}`;
         }
+      } else if (chips) {
+        // Original palette: still assert contrasting ink so dark pills never keep dark type.
+        const ctaInk = contrastInk(chips.cta);
+        const navInk = contrastInk(chips.navOn);
+        css +=
+          `${sel}{--cta-bg:${chips.cta};--cta-ink:${ctaInk};--nav-on-bg:${chips.navOn};--nav-on-ink:${navInk};}`;
       }
-      if (!dark && a && b) {
-        css += `.landing-root .lsn.t-${id}{--nav-on-bg:${b};--nav-on-ink:#fff;}`;
+      if (dark) {
+        // Force light titles + body copy on dark templates (palette secondary is a dark heading swatch).
+        const muted = "#B4A89A";
+        css +=
+          `${sel}{--ink:${ink};--hero-ink:${ink};--muted:${muted};color:${ink};}` +
+          `.landing-root .page.t-${id} .enames,.landing-root .page.t-${id} .sec-title,` +
+          `.landing-root .page.t-${id} .quote-band blockquote p{color:${ink};}` +
+          `.landing-root .page.t-${id} .body,.landing-root .page.t-${id} .welcome .body,` +
+          `.landing-root .page.t-${id} .chapters p,.landing-root .page.t-${id} .tl .desc,` +
+          `.landing-root .page.t-${id} .steps p,.landing-root .page.t-${id} .info-cards p,` +
+          `.landing-root .page.t-${id} .faq-a p,.landing-root .page.t-${id} .media-note,` +
+          `.landing-root .page.t-${id} .cta-note,.landing-root .page.t-${id} .efoot{color:${muted};}`;
       }
       const font = theme.font_family;
       if (font && font !== meta.value?.default_font) {

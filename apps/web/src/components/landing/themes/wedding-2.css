@@ -15,7 +15,15 @@
 .t-wedding-2 .enames { letter-spacing: -.05em; font-weight: 800; }
 .t-wedding-2 .block { background: #14110F; }
 .t-wedding-2 .block.alt { background: #1B1714; }
+.t-wedding-2 .body,
 .t-wedding-2 .welcome .body { font-size: 1.2rem; font-weight: 400; color: #C8BDB0; }
+.t-wedding-2 .chapters p,
+.t-wedding-2 .tl .desc,
+.t-wedding-2 .steps p,
+.t-wedding-2 .info-cards p,
+.t-wedding-2 .faq-a p,
+.t-wedding-2 .media-note,
+.t-wedding-2 .cta-note { color: #B4A89A; }
 .t-wedding-2 .btn-primary { letter-spacing: .04em; text-transform: uppercase; font-size: .92rem; }
 .t-wedding-2.page { color: #F3EEE6; }
 .t-wedding-2.page.dark { }

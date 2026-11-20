@@ -210,7 +210,8 @@ export default defineComponent({
 .lsn-link:hover {
   color: var(--lsn-ink);
 }
-.lsn-link.on {
+.lsn-link.on,
+.lsn-link.lsn-more-btn.on {
   background: var(--lsn-on-bg);
   color: var(--lsn-on-ink);
 }
@@ -274,6 +275,12 @@ export default defineComponent({
 .lsn-tab.on svg {
   background: var(--lsn-on-bg);
   color: var(--lsn-on-ink);
+  stroke: currentColor;
+}
+/* "עוד" uses filled dots — stroke-only paths vanish on the dark pill. */
+.lsn-tab.lsn-more-btn.on svg {
+  fill: currentColor;
+  stroke: none;
 }
 
 /* ---------- "עוד" menu ---------- */
@@ -323,9 +330,15 @@ export default defineComponent({
   text-decoration: none;
   color: inherit;
 }
+/* Active row: never inherit page --ink onto a dark --nav-on-bg chip. */
 .lsn-more-item.on {
-  background: var(--nav-on-bg, var(--accent));
-  color: var(--nav-on-ink, #fff);
+  background: var(--lsn-on-bg, var(--nav-on-bg, var(--accent)));
+  color: var(--lsn-on-ink, var(--nav-on-ink, #f7f1e8));
+}
+.lsn-more-item.on span,
+.lsn-more-item.on svg {
+  color: inherit;
+  stroke: currentColor;
 }
 @media (prefers-reduced-motion: reduce) {
   .lsn-link,

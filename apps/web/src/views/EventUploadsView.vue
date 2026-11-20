@@ -1,10 +1,8 @@
 <template>
   <div
-    class="home"
-    :class="{
-      'event-image': event,
-    }"
-    :style="`background: url('${eventImage}') no-repeat center center;`"
+    class="upload-guest"
+    :class="{ 'upload-guest--cover': !loading && canShow && event }"
+    :style="coverStyle"
   >
     <MediaEditorModal
       :open="editorOpen"
@@ -12,165 +10,58 @@
       @cancel="closeEditor"
       @confirm="onEditorConfirm"
     />
-    <template v-if="loading">
-      <div class="text--center">
-        <MainCube left="20%" top="15%" width="xxxx-large" height="large" />
-        <MainCube
-          color="pink"
-          left="10%"
-          top="10%"
-          width="large"
-          height="x-large"
-        />
-        <MainCube left="8%" top="3%" width="large" height="large" />
-        <MainCube left="11%" top="6%" width="medium" height="medium" />
-        <MainCube left="60%" top="3%" width="large" height="large" />
-        <MainCube
-          color="pink"
-          left="63%"
-          top="10%"
-          width="medium"
-          height="medium"
-        />
-        <MainCube
-          color="pink"
-          left="30%"
-          top="73%"
-          width="large"
-          height="large"
-        />
-        <MainCube
-          color="pink"
-          left="33%"
-          top="71%"
-          width="large"
-          height="medium"
-        />
-        <MainCube
-          color="pink"
-          left="72%"
-          top="80%"
-          width="xx-large"
-          height="large"
-        />
-        <h1>
-          רק רגע,<br />
-          מסיים לטעון...
-        </h1>
-        <br />
-        <span class="title--x-large text--pink"> SnapShare </span>
-      </div>
-    </template>
-    <template v-else>
-      <template v-if="canShow && event">
-        <div class="overlay" v-if="displayDate || displayName"></div>
-        <div
-          class="content-wrapper height--full display--flex direction--column justify--space-between align-top"
-        >
-          <h1
-            class="title text--white width--two-thirds margin--top-medium event-name"
-          >
-            <span v-if="displayName">
-              {{ event.name }}
-            </span>
-            <!-- <br>Wedding 25.11.2024   -->
-          </h1>
 
-          <div class="display--flex align--end">
-            <div>
-              <button
-                class="upload-button"
-                :class="{ 'upload-button--uploading': isUploading }"
-                :disabled="isUploading"
-                @click="triggerFileUpload"
-              >
-                <span
-                  class="upload-button-progress"
-                  :style="{ width: `${uploadProgress}%` }"
-                  aria-hidden="true"
-                ></span>
-                <span class="upload-button-text" v-if="isUploading">
-                  מעלה... {{ uploadProgress }}%
-                </span>
-                <span class="upload-button-text" v-else>תעלו ותשתפו</span>
-              </button>
-              <router-link
-                v-if="showAlbumPageLink"
-                class="album-link-button"
-                :to="albumPagePath"
-              >
-                צפו באלבום
-              </router-link>
-              <input
-                type="file"
-                ref="fileInput"
-                :accept="acceptFileTypes"
-                @change="handleFileChange"
-                style="display: none"
-              />
-              <div :class="{ hidden: !showNotification }" class="notification">
-                <span v-if="uploadSuccess"> הקובץ עלה בהצלחה </span>
-                <span v-else>נכשל לעלות את הקובץ</span>
-              </div>
-              <h2 class="event-date text--white">
-                <span
-                  v-if="displayDate"
-                  class="instrument-serif-regular title--large"
-                >
-                  {{ eventDate }}
-                </span>
-              </h2>
-            </div>
-          </div>
-        </div>
-      </template>
-      <div v-else class="upload-not-available text--center">
-        <MainCube left="20%" top="15%" width="xxxx-large" height="large" />
-        <MainCube
-          color="pink"
-          left="10%"
-          top="10%"
-          width="large"
-          height="x-large"
+    <div v-if="loading" class="upload-guest-state">
+      <p class="upload-guest-brand">SnapShare</p>
+      <h1>רק רגע, מסיים לטעון…</h1>
+    </div>
+
+    <template v-else-if="canShow && event">
+      <div class="upload-guest-scrim">
+        <h1 v-if="displayName" class="upload-guest-title">{{ event.name }}</h1>
+        <p v-if="displayDate" class="upload-guest-date">{{ eventDate }}</p>
+
+        <button
+          class="upload-guest-cta"
+          :class="{ 'upload-guest-cta--uploading': isUploading }"
+          type="button"
+          :disabled="isUploading"
+          @click="triggerFileUpload"
+        >
+          <span
+            class="upload-guest-cta-progress"
+            :style="{ width: `${uploadProgress}%` }"
+            aria-hidden="true"
+          ></span>
+          <span class="upload-guest-cta-text" v-if="isUploading">
+            מעלה... {{ uploadProgress }}%
+          </span>
+          <span class="upload-guest-cta-text" v-else>{{ welcomeText }}</span>
+        </button>
+
+        <router-link
+          v-if="showAlbumPageLink"
+          class="upload-guest-album"
+          :to="albumPagePath"
+        >
+          צפו באלבום
+        </router-link>
+
+        <input
+          type="file"
+          ref="fileInput"
+          :accept="acceptFileTypes"
+          @change="handleFileChange"
+          style="display: none"
         />
-        <MainCube left="8%" top="3%" width="large" height="large" />
-        <MainCube left="11%" top="6%" width="medium" height="medium" />
-        <MainCube left="60%" top="3%" width="large" height="large" />
-        <MainCube
-          color="pink"
-          left="63%"
-          top="10%"
-          width="medium"
-          height="medium"
-        />
-        <MainCube
-          color="pink"
-          left="30%"
-          top="73%"
-          width="large"
-          height="large"
-        />
-        <MainCube
-          color="pink"
-          left="33%"
-          top="71%"
-          width="large"
-          height="medium"
-        />
-        <MainCube
-          color="pink"
-          left="72%"
-          top="80%"
-          width="xx-large"
-          height="large"
-        />
-        <div class="not-available">
-          <h1>מצטערים, אך האירוע אינו פעיל כרגע</h1>
-          <br />
-          <span class="title--x-large text--pink"> SnapShare </span>
-        </div>
       </div>
     </template>
+
+    <div v-else class="upload-guest-state">
+      <p class="upload-guest-brand">SnapShare</p>
+      <h1>מצטערים, אך האירוע אינו פעיל כרגע</h1>
+      <p class="upload-guest-state-body">בדקו עם המארחים או נסו שוב מאוחר יותר.</p>
+    </div>
   </div>
 </template>
 
@@ -178,7 +69,6 @@
 import { IUserInfo, IEvent } from "@/helpers/interfaces";
 import { defineComponent, ref, computed } from "vue";
 import { useStore } from "vuex";
-import MainCube from "@/components/library/background/MainCube.vue";
 import { StatusEnum } from "@/helpers/enums";
 import Auth from "@/helpers/Auth";
 import MediaEditorModal from "@/components/event/MediaEditorModal.vue";
@@ -190,7 +80,6 @@ export default defineComponent({
   name: "EventUploadsView",
 
   components: {
-    MainCube,
     MediaEditorModal,
   },
 
@@ -199,13 +88,7 @@ export default defineComponent({
     const fileInput = ref<HTMLInputElement | null>(null);
 
     const isUploading = ref(false);
-    const uploadSuccess = ref(false);
-    const uploadFailed = ref(false);
     const uploadProgress = ref(0);
-
-    const showNotification = computed(
-      () => uploadSuccess.value || uploadFailed.value,
-    );
 
     const videoUploadEnabled = computed(() => {
       const event = store.getters["event/getEvent"] as IEvent | null;
@@ -221,76 +104,6 @@ export default defineComponent({
         fileInput.value.click();
       }
     };
-
-    // const handleFileChange = async (event: Event) => {
-    //   const target = event.target as HTMLInputElement;
-    //   if (target.files && target.files[0]) {
-    //     isUploading.value = true;
-    //     uploadFailed.value = false;
-    //     uploadSuccess.value = false;
-
-    //     try {
-    //       await store.dispatch("event/uploadFile", {
-    //         file: target.files[0],
-    //         isAuth: Auth.isLogged(),
-    //       });
-    //       uploadSuccess.value = true;
-    //       setTimeout(() => {
-    //         uploadSuccess.value = false;
-    //       }, 5000);
-    //     } catch (error: any) {
-    //       console.error("Upload failed", error);
-    //       uploadFailed.value = true;
-    //       setTimeout(() => {
-    //         uploadFailed.value = false;
-    //       }, 5000);
-    //     } finally {
-    //       isUploading.value = false;
-    //     }
-    //   }
-    // };
-
-    // const handleFileChange = async (e: Event) => {
-    //   const input = e.target as HTMLInputElement;
-    //   const file = input.files?.[0];
-    //   if (!file) return;
-
-    //   // 1) אם זו תמונה - לפתוח עורך
-    //   if (file.type.startsWith("image/")) {
-    //     const editedBlob = await openImageEditorAndGetBlob(file); // מודאל אצלך
-    //     const editedFile = new File(
-    //       [editedBlob],
-    //       `snapshare_${Date.now()}.png`,
-    //       { type: "image/png" }
-    //     );
-
-    //     await uploadFile(editedFile);
-    //     return;
-    //   }
-
-    //   // 2) וידאו - נפרט בהמשך
-    //   await uploadFile(file);
-    // };
-
-    // async function uploadFile(file: File) {
-    //   isUploading.value = true;
-    //   uploadFailed.value = false;
-    //   uploadSuccess.value = false;
-
-    //   try {
-    //     await store.dispatch("event/uploadFile", {
-    //       file,
-    //       isAuth: Auth.isLogged(),
-    //     });
-    //     uploadSuccess.value = true;
-    //     setTimeout(() => (uploadSuccess.value = false), 5000);
-    //   } catch (err) {
-    //     uploadFailed.value = true;
-    //     setTimeout(() => (uploadFailed.value = false), 5000);
-    //   } finally {
-    //     isUploading.value = false;
-    //   }
-    // }
 
     const editorOpen = ref(false);
     const selectedFile = ref<File | null>(null);
@@ -342,8 +155,6 @@ export default defineComponent({
 
     const uploadFileWithProgress = async (file: File) => {
       isUploading.value = true;
-      uploadFailed.value = false;
-      uploadSuccess.value = false;
       uploadProgress.value = 0;
 
       try {
@@ -355,11 +166,17 @@ export default defineComponent({
         });
 
         uploadProgress.value = 100;
-        uploadSuccess.value = true;
-        setTimeout(() => (uploadSuccess.value = false), 5000);
+        notify({
+          text: "הקובץ עלה בהצלחה",
+          type: "success",
+          duration: 5000,
+        });
       } catch (e) {
-        uploadFailed.value = true;
-        setTimeout(() => (uploadFailed.value = false), 5000);
+        notify({
+          text: "נכשל לעלות את הקובץ",
+          type: "error",
+          duration: 5000,
+        });
       } finally {
         isUploading.value = false;
         setTimeout(() => {
@@ -378,10 +195,8 @@ export default defineComponent({
 
     return {
       isUploading,
-      uploadSuccess,
-      uploadFailed,
       uploadProgress,
-      showNotification,
+      videoUploadEnabled,
       acceptFileTypes,
       triggerFileUpload,
       handleFileChange,
@@ -390,7 +205,6 @@ export default defineComponent({
       selectedFile,
       closeEditor,
       onEditorConfirm,
-      // uploadFile,
     };
   },
 
@@ -430,6 +244,15 @@ export default defineComponent({
         : "/assets/upload-default-image.png";
     },
 
+    coverStyle(): Record<string, string> {
+      if (this.loading || !(this.canShow && this.event)) {
+        return {};
+      }
+      return {
+        backgroundImage: `url('${this.eventImage}')`,
+      };
+    },
+
     event(): IEvent | null {
       return this.$store.getters["event/getEvent"];
     },
@@ -448,6 +271,10 @@ export default defineComponent({
 
     showAlbumPageLink(): boolean {
       return this.event?.config?.preview_link_to_album_page_from_upload_page ?? false;
+    },
+
+    welcomeText(): string {
+      return this.event?.config?.welcome_text || "תעלו ותשתפו";
     },
 
     albumPagePath(): string {
@@ -481,87 +308,94 @@ export default defineComponent({
 });
 </script>
 
-<style lang="scss">
-.home {
+<style lang="scss" scoped>
+.upload-guest {
   position: absolute;
   z-index: 1000;
-  top: 0;
-  right: 0;
-  left: 0;
+  inset: 0;
   height: 100dvh;
   width: 100vw;
   max-width: 500px;
   margin: auto;
   display: flex;
   justify-content: center;
-  align-items: center;
+  align-items: stretch;
   direction: rtl;
+  font-family: var(--font, "Heebo", "Segoe UI", Tahoma, sans-serif);
+  background: linear-gradient(165deg, #f6f1e8 0%, #ebe4d8 48%, #e2d8c8 100%);
+  color: var(--ink, #161310);
+  box-sizing: border-box;
 }
 
-.event-image {
-  background-size: cover !important;
+.upload-guest--cover {
+  background-color: var(--espresso, #12100e);
+  background-repeat: no-repeat;
+  background-position: center center;
+  background-size: cover;
+  color: #fff;
 }
 
-.overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: rgba(0, 0, 0, 0.5);
-  z-index: 1;
-}
-
-.content-wrapper {
-  text-align: center;
-  max-width: 600px;
-  width: 100%;
+.upload-guest-scrim {
+  position: relative;
   z-index: 2;
+  width: 100%;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 28px 20px calc(36px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(
+    180deg,
+    transparent 20%,
+    rgba(18, 16, 14, 0.72)
+  );
+  text-align: center;
+  box-sizing: border-box;
 }
 
-.title {
-  // position: absolute;
-  // left: 0;
-  // right: 0;
-  // margin: auto;
-  // top: 10px;
-  // margin-bottom: 30px;
-  font-size: 2.5rem;
-  text-shadow: 0 4px 8px rgba(0, 0, 0, 0.6);
+.upload-guest-title {
+  margin: 0;
+  font-size: clamp(1.75rem, 6vw, 2.4rem);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  text-shadow: 0 4px 16px rgba(18, 16, 14, 0.35);
 }
 
-.event-name {
-  margin-left: auto;
-  margin-right: auto;
+.upload-guest-date {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 500;
+  opacity: 0.92;
 }
 
-.event-date {
-  margin-bottom: 20px;
-
-  span {
-    font-weight: 500;
-  }
-}
-
-.upload-button {
+.upload-guest-cta {
   position: relative;
   overflow: hidden;
-  font-size: 2rem;
-  padding: 25px 50px;
-  width: calc(100% - 40px);
-  max-width: 400px;
-  border: none;
-  border-radius: 50px;
-  background: linear-gradient(135deg, #ff7f50, #ff4500);
+  width: 100%;
+  border: 0;
+  border-radius: 999px;
+  padding: 16px 22px;
+  font-size: 1.15rem;
+  font-weight: 800;
+  font-family: inherit;
+  background: linear-gradient(
+    135deg,
+    var(--rose, #dc5b66),
+    var(--gold, #c9a36a)
+  );
   color: #fff;
   cursor: pointer;
-  box-shadow: 0 10px 20px rgba(255, 69, 0, 0.3);
-  transition: all 0.3s ease;
-  font-family: system-ui, sans-serif;
-  margin: 0 20px;
+  box-shadow: 0 12px 28px rgba(18, 16, 14, 0.28);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    filter 0.2s ease;
 }
 
-.upload-button-progress {
+.upload-guest-cta-progress {
   position: absolute;
   inset-block: 0;
   inset-inline-start: 0;
@@ -570,107 +404,102 @@ export default defineComponent({
   transition: width 0.2s ease;
 }
 
-.upload-button-text {
+.upload-guest-cta-text {
   position: relative;
   z-index: 1;
 }
 
-.upload-button--uploading {
-  background: linear-gradient(135deg, #e63e00, #b33000);
+.upload-guest-cta--uploading {
+  filter: brightness(0.92);
 }
 
-.upload-button:disabled {
-  opacity: 0.9;
+.upload-guest-cta:disabled {
+  opacity: 0.95;
   cursor: not-allowed;
 }
 
-.upload-button:hover:enabled {
-  background: linear-gradient(135deg, #e63e00, #b33000);
-  box-shadow: 0 10px 25px rgba(230, 62, 0, 0.4);
-  transform: translateY(-5px);
+.upload-guest-cta:hover:enabled {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 32px rgba(18, 16, 14, 0.34);
 }
 
-.album-link-button {
+.upload-guest-album {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.95rem;
-  padding: 8px 18px;
-  width: fit-content;
-  max-width: none;
-  margin: 10px auto 0;
-  border: 1px solid rgba(255, 255, 255, 0.75);
-  border-radius: 50px;
-  background: rgba(0, 0, 0, 0.2);
+  width: 100%;
+  padding: 12px 18px;
+  border-radius: 999px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.16);
   color: #fff;
   text-decoration: none;
-  cursor: pointer;
-  opacity: 0.9;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
-  transition: all 0.3s ease;
-  font-family: system-ui, sans-serif;
+  font-size: 0.95rem;
+  font-weight: 800;
+  font-family: inherit;
+  transition: background 0.2s ease;
 }
 
-.album-link-button:hover {
-  background: rgba(255, 255, 255, 0.12);
-  opacity: 1;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.24);
+.upload-guest-album:hover {
+  background: rgba(255, 255, 255, 0.24);
 }
 
-.notification {
-  font-family: serif;
-  font-size: 1.5rem;
-  width: calc(100% - 70px);
-  margin: 0 20px;
-  color: #fff;
-  margin-top: 15px;
-  margin-bottom: 10px;
-  padding: 10px 15px;
-  background-color: rgba(0, 0, 0, 0.7);
-  border-radius: 25px;
-  display: inline-flex;
-  align-items: center;
+.upload-guest-hint {
+  margin: 2px 0 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.upload-guest-state {
+  width: 100%;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
   justify-content: center;
-  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
-  transition: opacity 0.3s ease;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  padding: 32px 20px;
+  box-sizing: border-box;
 }
 
-span {
-  font-family: system-ui, sans-serif;
-  color: #fff;
+.upload-guest-brand {
+  margin: 0;
+  font-family: var(--brand, "Outfit", "Heebo", sans-serif);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  font-size: 0.95rem;
+  opacity: 0.7;
+  color: var(--ink, #161310);
 }
 
-.hidden {
-  opacity: 0;
+.upload-guest-state h1 {
+  margin: 0;
+  font-family: "Frank Ruhl Libre", Heebo, serif;
+  font-size: clamp(1.55rem, 4vw, 2.1rem);
+  font-weight: 700;
+  line-height: 1.25;
+  max-width: 18ch;
+  color: var(--ink, #161310);
 }
 
-.not-available {
-  position: absolute;
-  bottom: 5%;
-  left: 0;
-  right: 0;
-  margin: auto;
+.upload-guest-state-body {
+  margin: 0;
+  max-width: 32ch;
+  font-size: 1rem;
+  line-height: 1.55;
+  color: var(--muted, #5e564e);
 }
 
 @media (min-width: 768px) {
-  .home {
-    background-position: center;
-    background-size: contain;
+  .upload-guest--cover {
+    background-size: cover;
   }
 
-  .title {
-    font-size: 4rem;
-  }
-
-  .upload-button {
-    font-size: 2.2rem;
-    padding: 30px 60px;
-  }
-
-  .album-link-button {
-    font-size: 1rem;
-    padding: 10px 22px;
+  .upload-guest-cta {
+    font-size: 1.25rem;
+    padding: 18px 24px;
   }
 }
 </style>

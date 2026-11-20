@@ -98,16 +98,19 @@ export default defineComponent({
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   grid-template-rows: repeat(3, 1fr);
-  width: fit-content;
-  margin: auto;
+  width: 100%;
+  height: 100%;
+  gap: 6px;
+  padding: 6px;
+  box-sizing: border-box;
 }
 
 .grid-cell {
   background: #000;
   position: relative;
   overflow: hidden;
-  width: calc(30vh - 20px);
-  height: calc(30vh - 20px);
+  min-width: 0;
+  min-height: 0;
 }
 
 .asset-wrapper {

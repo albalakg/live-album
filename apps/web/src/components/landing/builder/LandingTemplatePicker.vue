@@ -82,12 +82,14 @@ export default defineComponent({
     function thumbStyle(t: TemplateMeta): Record<string, string> {
       const palette = t.palettes?.default;
       const stock = resolveStock(`${t.id}/hero`) || resolveStock(`art/${t.hero_art}`);
-      const bg = stock?.url
-        ? `linear-gradient(180deg, rgba(0,0,0,0.15), rgba(0,0,0,0.45)), url(${stock.url}) center/cover`
+      // Photo thumbs get a dark scrim behind the title — always light type there.
+      const onPhoto = Boolean(stock?.url);
+      const bg = onPhoto
+        ? `linear-gradient(180deg, rgba(0,0,0,0.15), rgba(0,0,0,0.55)), url(${stock!.url}) center/cover`
         : `linear-gradient(145deg, ${palette?.primary || "#c9a36a"}, ${palette?.secondary || "#dc5b66"})`;
       return {
         background: bg,
-        color: t.dark ? "#F3EEE6" : palette?.text || "#1a1510",
+        color: onPhoto || t.dark ? "#F3EEE6" : palette?.text || "#1a1510",
         "--card-bg": palette?.background || "#f4ede3",
       };
     }

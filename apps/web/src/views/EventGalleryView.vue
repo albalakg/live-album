@@ -70,7 +70,7 @@
           </small>
         </div>
         <div class="form-actions">
-          <MainButton :loading="loading" text="שמור פריסה" />
+          <MainButton :loading="loading" text="שמור פריסה" @onClick="submit" />
         </div>
       </section>
     </form>
@@ -112,7 +112,11 @@
         </div>
       </details>
       <div class="form-actions">
-        <MainButton :loading="configLoading" text="שמור הגדרות תצוגה" />
+        <MainButton
+          :loading="configLoading"
+          text="שמור הגדרות תצוגה"
+          @onClick="saveLiveConfig"
+        />
       </div>
     </form>
   </div>

@@ -362,6 +362,22 @@ const EventModule = {
       state.event.config.displayed_gallery = settings.selectedAlbum;
     },
 
+    PATCH_EVENT_CONFIG(
+      state: IEventModuleState,
+      config: Record<string, unknown>
+    ) {
+      if (!state.event?.config || !config || typeof config !== "object") {
+        return;
+      }
+      const next = { ...state.event.config } as Record<string, unknown>;
+      Object.entries(config).forEach(([key, value]) => {
+        if (value !== undefined && value !== null) {
+          next[key] = value;
+        }
+      });
+      state.event.config = next as typeof state.event.config;
+    },
+
     UPDATE_QR_CARD_SETTINGS(
       state: IEventModuleState,
       settings: IUpdateQrCardSettingsRequest
@@ -576,9 +592,12 @@ const EventModule = {
         axios
           .get(`events/${path}/base-assets`)
           .then((res) => {
-            res.data.data.assets = asAssetArray(res.data.data.displayed_assets);
+            const payload = res.data?.data ?? {};
+            const galleryAssets = asAssetArray(payload.displayed_assets);
+            payload.assets = galleryAssets;
             context.commit("SET_GALLERY_AUDIENCE", "guest");
-            context.commit("SET_EVENT", res.data.data);
+            context.commit("SET_EVENT", payload);
+            context.commit("SET_GALLERY_FILES", galleryAssets);
             resolve(res.data);
           })
           .catch((err) => {
@@ -667,10 +686,23 @@ const EventModule = {
         axios
           .get(url)
           .then((res) => {
+            const payload = res.data?.data ?? res.data;
             context.commit(
               "SET_GALLERY_FILES",
-              extractAssetsPayload(res.data?.data ?? res.data)
+              extractAssetsPayload(payload)
             );
+            if (
+              payload &&
+              typeof payload === "object" &&
+              !Array.isArray(payload) &&
+              (payload as { config?: unknown }).config &&
+              typeof (payload as { config: unknown }).config === "object"
+            ) {
+              context.commit(
+                "PATCH_EVENT_CONFIG",
+                (payload as { config: Record<string, unknown> }).config
+              );
+            }
             resolve(res.data);
           })
           .catch((err) => {

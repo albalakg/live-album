@@ -884,8 +884,15 @@ function themeFor(state: WizardState, templateTheme?: HubTheme | null): ThemeOut
     font_family: font ? font.family : null,
   } as ThemeOut;
   // theme.colors.* wins over theme.primary_color in the renderer, so keep them in step.
+  // On dark templates, palette `b` is a dark heading swatch for light pages — keep the
+  // template's light secondary/text so titles stay readable on espresso backgrounds.
   if (pal.a && pal.b && theme.colors) {
-    theme.colors = { ...theme.colors, primary: pal.a, secondary: pal.b };
+    const dark = theme.background_type === "DARK";
+    theme.colors = {
+      ...theme.colors,
+      primary: pal.a,
+      secondary: dark ? theme.colors.secondary || pal.a : pal.b,
+    };
   }
   return theme;
 }

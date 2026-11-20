@@ -8,13 +8,13 @@
     }"
   >
     <div class="qr-card-frame__stack">
-      <!-- Solid white quiet-zone plate; QR modules stay dark-on-white for scan. -->
+      <!-- Transparent quiet zone so the card artwork shows through. -->
       <div class="qr-card-frame__qr">
         <div class="qr-card-frame__qr-plate">
           <slot name="qr" />
         </div>
       </div>
-      <!-- Soft plate masks template signature/dotted lines under live text -->
+      <!-- Text sits on the artwork with no plate behind it. -->
       <div class="qr-card-frame__plate">
         <div class="qr-card-frame__name" :style="textStyle">
           {{ eventName }}
@@ -61,7 +61,7 @@ export default defineComponent({
       type: Boolean,
       default: false,
     },
-    /** Light text on dark templates — plate uses a darker wash. */
+    /** Light text on dark templates. */
     inverted: {
       type: Boolean,
       default: false,
@@ -81,8 +81,7 @@ export default defineComponent({
  * Inset approximates the decorative inner window on ornate templates.
  * QR is ~48% of that window (≥ ~3cm on A6 when the card is full-bleed).
  * Stack is flex-centered as one group (QR + name [+ tagline]).
- * Name/tagline sit on a soft plate so template dotted signature lines
- * do not show through (templates themselves are never edited).
+ * QR quiet zone and text both sit transparent over the card artwork.
  */
 .qr-card-frame {
   position: absolute;
@@ -139,18 +138,18 @@ export default defineComponent({
 }
 
 /*
- * Quiet zone ≈ 4 modules: plate padding on each side
- * around the glyph area (margin=4 on EventQR + this white field).
+ * Quiet zone ≈ 4 modules: transparent padding on each side
+ * around the glyph area (margin=4 on EventQR).
  */
 .qr-card-frame__qr-plate {
   display: block;
   width: 100%;
   box-sizing: border-box;
   padding: 11%;
-  background: #ffffff !important;
+  background: transparent !important;
   border-radius: 2.5%;
   line-height: 0;
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.04);
+  box-shadow: none;
 }
 
 .qr-card-frame__qr :deep(.qr-code),
@@ -185,19 +184,17 @@ export default defineComponent({
   box-sizing: border-box;
   padding: 1.6cqh 3.6cqw 2.2cqh;
   border-radius: 1.6cqw;
-  /* Soft ivory plate matching classic frame backgrounds — masks dotted lines */
-  background: rgba(243, 238, 230, 0.94);
-  box-shadow: 0 0 0 1px rgba(243, 238, 230, 0.45);
+  background: transparent !important;
+  box-shadow: none;
 }
 
 .qr-card-frame--with-tagline .qr-card-frame__plate {
-  /* Extra bottom pad so signature lines sit fully under the plate */
   padding-bottom: 3.2cqh;
 }
 
 .qr-card-frame--inverted .qr-card-frame__plate {
-  background: rgba(22, 19, 16, 0.78);
-  box-shadow: 0 0 0 1px rgba(22, 19, 16, 0.25);
+  background: transparent !important;
+  box-shadow: none;
 }
 
 .qr-card-frame__name {

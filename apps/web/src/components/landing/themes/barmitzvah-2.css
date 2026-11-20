@@ -13,5 +13,14 @@
 }
 .t-barmitzvah-2 .block { background: #0E1730; }
 .t-barmitzvah-2 .block.alt { background: #121C3A; }
+.t-barmitzvah-2 .body,
+.t-barmitzvah-2 .welcome .body,
+.t-barmitzvah-2 .chapters p,
+.t-barmitzvah-2 .tl .desc,
+.t-barmitzvah-2 .steps p,
+.t-barmitzvah-2 .info-cards p,
+.t-barmitzvah-2 .faq-a p,
+.t-barmitzvah-2 .media-note,
+.t-barmitzvah-2 .cta-note { color: var(--muted, #B8B0A0); }
 .t-barmitzvah-2 .enames { font-weight: 700; }
 

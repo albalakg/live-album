@@ -51,8 +51,7 @@
           <div class="phone-content">
             <h3 v-if="config.preview_site_display_name">{{ eventName }}</h3>
             <p v-if="config.preview_site_display_date" class="date">{{ eventDate }}</p>
-            <p class="welcome-preview">{{ welcomePreview }}</p>
-            <button type="button" class="phone-cta">העלאה</button>
+            <button type="button" class="phone-cta">{{ welcomePreview }}</button>
             <button
               v-if="config.preview_link_to_album_page_from_upload_page"
               type="button"
@@ -337,9 +336,9 @@ export default defineComponent({
   margin: 0;
   font-size: 1.35rem;
   font-weight: 900;
+  letter-spacing: -0.03em;
 }
-.date,
-.welcome-preview {
+.date {
   margin: 0;
   opacity: 0.92;
 }
@@ -352,7 +351,7 @@ export default defineComponent({
   font-family: inherit;
 }
 .phone-cta {
-  background: linear-gradient(135deg, #dc5b66, #c9a36a);
+  background: linear-gradient(135deg, var(--rose, #dc5b66), var(--gold, #c9a36a));
   color: #fff;
   width: 100%;
 }
@@ -360,6 +359,10 @@ export default defineComponent({
   background: rgba(255, 255, 255, 0.16);
   color: #fff;
   width: 100%;
+}
+.phone-content small {
+  opacity: 0.85;
+  font-weight: 600;
 }
 @media (max-width: 900px) {
   .layout {
