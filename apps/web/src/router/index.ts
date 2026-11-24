@@ -171,6 +171,11 @@ const routes: Array<RouteRecordRaw> = [
         component: () => import("../views/EventPageBuilderView.vue"),
       },
       {
+        path: "save-the-date",
+        name: "eventSaveTheDate",
+        component: () => import("../views/EventSaveTheDateView.vue"),
+      },
+      {
         path: "album",
         name: "eventAlbum",
         component: () => import("../views/EventAlbumView.vue"),
@@ -179,6 +184,11 @@ const routes: Array<RouteRecordRaw> = [
         path: "assets",
         name: "eventAssets",
         component: () => import("../views/EventAssetsView.vue"),
+      },
+      {
+        path: "people",
+        name: "eventPeople",
+        component: () => import("../views/EventPeopleView.vue"),
       },
       {
         path: "moderation",
