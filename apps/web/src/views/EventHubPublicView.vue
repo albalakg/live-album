@@ -1,8 +1,14 @@
 <template>
-  <div class="event-hub-public">
+  <div class="event-hub-public" :class="{ 'is-std': isStd }">
     <LandingLoadingSkeleton v-if="status === 'loading'" />
     <LandingNotFoundState v-else-if="status === 'not_found'" />
     <LandingErrorState v-else-if="status === 'error'" @retry="load" />
+    <SaveTheDatePage
+      v-else-if="status === 'ready' && stdCfg"
+      :cfg="stdCfg"
+      :state="stdState"
+      :still="stdStill"
+    />
     <LandingRenderer
       v-else-if="status === 'ready' && normalized"
       :template-id="normalized.templateId"
@@ -22,11 +28,18 @@ import LandingRenderer from "@/components/landing/LandingRenderer.vue";
 import LandingLoadingSkeleton from "@/components/landing/LandingLoadingSkeleton.vue";
 import LandingNotFoundState from "@/components/landing/LandingNotFoundState.vue";
 import LandingErrorState from "@/components/landing/LandingErrorState.vue";
+import SaveTheDatePage from "@/components/save-the-date/SaveTheDatePage.vue";
+import { toStdCfg } from "@/components/save-the-date/saveTheDateModel";
+import type { StdCfg } from "@/components/save-the-date/saveTheDateCatalog";
 import {
   normalizePublicHub,
   type NormalizedPublicHub,
 } from "@/components/landing/publicHubNormalize";
 import { trackEvent } from "@/helpers/deviceAnalytics";
+import {
+  useWebMCPTools,
+  type WebMCPToolDefinition,
+} from "@/composables/useWebMCPTool";
 
 export default defineComponent({
   name: "EventHubPublicView",
@@ -35,13 +48,59 @@ export default defineComponent({
     LandingLoadingSkeleton,
     LandingNotFoundState,
     LandingErrorState,
+    SaveTheDatePage,
   },
   setup() {
     const route = useRoute();
     const status = ref<"loading" | "ready" | "not_found" | "error">("loading");
     const normalized = ref<NormalizedPublicHub | null>(null);
+    const stdCfg = ref<StdCfg | null>(null);
 
     const slug = computed(() => String(route.params.slug || "").trim());
+    const isStd = computed(() => status.value === "ready" && !!stdCfg.value);
+    const stdStill = computed(() => String(route.query.shot || "") === "1" || String(route.query.shot || "") === "true");
+    const stdState = computed(() => String(route.query.state || ""));
+    const agentReady = computed(
+      () => status.value === "ready" && Boolean(normalized.value)
+    );
+
+    const webmcpTools = computed((): WebMCPToolDefinition[] => {
+      const n = normalized.value;
+      if (!n) return [];
+      const hero = n.hubConfig.blocks.find((b) => b.type === "HERO_COUNTDOWN");
+      const enabledSections = n.hubConfig.blocks
+        .filter((b) => b.enabled !== false)
+        .map((b) => b.type);
+      return [
+        {
+          name: "get_event_landing_info",
+          description:
+            "Returns public event landing details: title, date, venue, enabled sections, and guest upload/gallery/trivia URLs when available.",
+          inputSchema: { type: "object", properties: {} },
+          annotations: {
+            readOnlyHint: true,
+            untrustedContentHint: true,
+          },
+          execute: async () => ({
+            slug: n.eventMeta.slug || slug.value,
+            event_name:
+              n.eventMeta.event_name ||
+              String(hero?.data?.title || ""),
+            event_path: n.eventMeta.event_path || null,
+            event_date: hero?.data?.event_date ?? null,
+            venue: hero?.data?.venue ?? null,
+            city: hero?.data?.city ?? null,
+            template_id: n.templateId,
+            sections: enabledSections,
+            upload_url: n.eventMeta.upload_url || null,
+            album_url: n.eventMeta.album_url || null,
+            trivia_url: n.eventMeta.trivia_url || null,
+          }),
+        },
+      ];
+    });
+
+    useWebMCPTools(webmcpTools, agentReady);
 
     let prevTitle = "";
     let prevLang = "";
@@ -106,6 +165,7 @@ export default defineComponent({
       const s = slug.value;
       status.value = "loading";
       normalized.value = null;
+      stdCfg.value = null;
       if (!s) {
         status.value = "not_found";
         return;
@@ -121,6 +181,11 @@ export default defineComponent({
         return;
       }
       try {
+        if (result.data.presentation === "save_the_date" && result.data.save_the_date) {
+          stdCfg.value = toStdCfg(result.data.save_the_date, s);
+          status.value = "ready";
+          return;
+        }
         const n = normalizePublicHub(result.data, s);
         normalized.value = n;
         status.value = "ready";
@@ -145,7 +210,7 @@ export default defineComponent({
       restoreMeta();
     });
 
-    return { status, normalized, load };
+    return { status, normalized, stdCfg, isStd, stdState, stdStill, load };
   },
 });
 </script>
@@ -155,5 +220,13 @@ export default defineComponent({
   min-height: 100vh;
   width: 100%;
   overflow-x: clip;
+}
+.event-hub-public.is-std {
+  min-height: 0;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  position: fixed;
+  inset: 0;
 }
 </style>
