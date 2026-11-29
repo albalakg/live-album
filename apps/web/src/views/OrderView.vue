@@ -800,7 +800,8 @@ export default defineComponent({
   font-weight: 800;
   font-size: 0.8rem;
   letter-spacing: 0.08em;
-  color: var(--accent);
+  /* gold darkened for small text on paper (#c9a36a was 2.1:1) */
+  color: var(--accent-ink, #7d5f26);
 }
 
 .order-step.on {
@@ -848,7 +849,7 @@ export default defineComponent({
 
 .order-coupon__toggle:hover,
 .order-coupon__remove:hover {
-  color: var(--accent-2);
+  color: var(--rose-ink, #b23e4b);
 }
 
 .order-coupon__applied {
