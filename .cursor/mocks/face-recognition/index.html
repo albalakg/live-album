@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>זיהוי פנים · Mock index</title>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;700&display=swap");
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        font-family: Heebo, sans-serif;
+        background: linear-gradient(160deg, #eef2f6, #d5dde6);
+        color: #12161c;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+      }
+      main {
+        width: min(540px, 100%);
+        background: #f7fafc;
+        border-radius: 24px;
+        padding: 28px 26px;
+        box-shadow: 0 20px 50px rgba(18, 22, 28, 0.12);
+      }
+      h1 { margin: 0 0 8px; font-size: 28px; letter-spacing: -0.02em; }
+      p { margin: 0 0 18px; color: #5a6572; line-height: 1.5; }
+      a {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 14px 16px;
+        margin-bottom: 8px;
+        border-radius: 14px;
+        background: #12161c;
+        color: #f7fafc;
+        text-decoration: none;
+        font-weight: 600;
+      }
+      a.secondary {
+        background: transparent;
+        color: #12161c;
+        border: 1px solid rgba(18, 22, 28, 0.12);
+      }
+      code { font-size: 12px; opacity: 0.7; font-weight: 400; }
+      .note {
+        margin-top: 14px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: rgba(18, 22, 28, 0.05);
+        font-size: 13px;
+        color: #3d4652;
+        line-height: 1.45;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>זיהוי פנים · אלבום</h1>
+      <p>
+        מוק אינטראקטיבי לאישור UX: אורחים (אנשים + סלפי) ומארגנים (פרופילים,
+        מיזוג, הסתרה). Premium · AWS Users-first.
+      </p>
+      <a href="./guest.html">גלריית אורחים <code>guest.html</code></a>
+      <a href="./organizer.html">ניהול אנשים <code>organizer.html</code></a>
+      <a class="secondary" href="./SPEC.md">SPEC למוצר <code>SPEC.md</code></a>
+      <div class="note">
+        סלפי מזהה <strong>אדם</strong> קודם (לא סריקת כל התמונות), ואז טוען
+        את התמונות מה־DB. גלישה לפי אדם בלי עלות Rekognition.
+      </div>
+    </main>
+  </body>
+</html>

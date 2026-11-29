@@ -250,7 +250,7 @@ export default defineComponent({
       return findV2DesignByFile(this.selectedQR);
     },
 
-    /** Always dark modules on the white quiet-zone plate. */
+    /** Dark modules over the transparent quiet zone. */
     qrForeground(): string {
       const c = this.selectedCard?.qrColor || "#12100e";
       return isLightHex(c) ? "#12100e" : c;

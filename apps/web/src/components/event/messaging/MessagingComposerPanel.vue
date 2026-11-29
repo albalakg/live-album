@@ -137,8 +137,10 @@
         המועד נופל על {{ conflicts.map((c) => conflictLabel[c]).join(" + ") }}.
         ההודעה תצא במועד המותר הבא: <b>{{ fmtWhen(serverPreview && serverPreview.schedule.next_allowed) }}</b>.
       </div>
-      <div v-if="serverPreview && Object.keys(serverPreview.missing_variables).length" class="msg-note red">
-        חסרים פרטים למשתנים: {{ Object.keys(serverPreview.missing_variables).join(", ") }} — אפשר להשלים בלשונית "שאלון ופרטים".
+      <div v-if="missingVariableLabels.length" class="msg-note red">
+        חסרים פרטים: {{ missingVariableLabels.join(", ") }} —
+        אפשר להשלים ב
+        <router-link class="msg-note-link" to="/event/messages/rsvp">לשונית שאלון ופרטים</router-link>.
       </div>
       <div v-if="serverPreview && serverPreview.needs_review && !editSend" class="msg-note violet">הנוסח ייבדק ע״י Meta לפני השליחה.</div>
 
@@ -247,6 +249,13 @@ export default defineComponent({
     },
     categoryLabel(): string {
       return CATEGORY_LABEL[this.category] || this.category;
+    },
+    missingVariableLabels(): string[] {
+      const missing = this.serverPreview?.missing_variables || {};
+      return Object.keys(missing).map((key) => {
+        const known = this.variables.find((v) => v.key === key);
+        return known?.label || key;
+      });
     },
     sampleGuests(): AudienceGuest[] {
       return this.audience.guests.filter((g) => g.has_phone).slice(0, 80);

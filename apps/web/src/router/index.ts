@@ -212,6 +212,11 @@ const routes: Array<RouteRecordRaw> = [
         component: () => import("../views/EventAssetsView.vue"),
       },
       {
+        path: "people",
+        name: "eventPeople",
+        component: () => import("../views/EventPeopleView.vue"),
+      },
+      {
         path: "moderation",
         name: "eventModeration",
         redirect: { path: "/event/assets", query: { filter: "pending" } },

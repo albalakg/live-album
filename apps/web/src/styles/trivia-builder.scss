@@ -357,9 +357,10 @@
 .trivia-builder .tb-add-row {
   flex: none;
   position: sticky;
-  bottom: 0;
-  padding: 10px 8px 12px;
-  background: linear-gradient(to top, var(--tb-bg) 70%, transparent);
+  top: 0;
+  z-index: 1;
+  padding: 4px 8px 12px;
+  background: linear-gradient(to bottom, var(--tb-bg) 70%, transparent);
 }
 .trivia-builder .tb-btn-add {
   width: 100%;

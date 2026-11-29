@@ -602,16 +602,31 @@
     .pillar h3 { font-weight: 800; font-size: 1.35rem; margin-bottom: 8px; }
     .pillar p { color: var(--muted); }
     .features {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 28px;
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 28px;
     }
     .feat {
       padding: 20px 18px;
       border-radius: 18px;
       border: 1px solid var(--line);
       background: #fff;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
     }
-    .feat h4 { font-weight: 800; margin-bottom: 6px; font-size: 1.02rem; }
-    .feat p { color: var(--muted); font-size: .92rem; }
+    .feat h4 { font-weight: 800; margin-bottom: 0; font-size: 1.02rem; }
+    .feat p { color: var(--muted); font-size: .92rem; flex: 1; }
+    .feat-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 8px;
+      font-size: .9rem;
+      font-weight: 800;
+      color: var(--accent-2);
+      text-decoration: none;
+    }
+    .feat-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .feat-link .chev { font-size: .85em; }
 
     /* PRICING */
     #pricing { background: var(--bg); }

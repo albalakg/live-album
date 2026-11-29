@@ -37,7 +37,7 @@
         </div>
         <br>
         <div>
-          <MainButton :loading="isLoading" text="כניסה למערכת" :tab-index="3" />
+          <MainButton type="submit" :loading="isLoading" text="כניסה למערכת" :tab-index="3" />
           <div class="auth-divider">
             <span>— או —</span>
           </div>

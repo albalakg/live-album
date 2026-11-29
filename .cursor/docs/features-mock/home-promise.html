@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mock · למה זה עובד · SnapShare</title>
+  <meta name="robots" content="noindex" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font: "Heebo", "Segoe UI", Tahoma, sans-serif;
+      --brand: "Outfit", "Heebo", sans-serif;
+      --bg: #F3EEE6;
+      --paper: #FFFCFA;
+      --ink: #161310;
+      --muted: #5E564E;
+      --line: rgba(22,19,16,.11);
+      --deep: #12100E;
+      --accent: #C9A36A;
+      --accent-2: #DC5B66;
+      --accent-soft: rgba(201,163,106,.16);
+      --shadow-sm: 0 8px 24px rgba(18,16,14,.08);
+      --max: 1160px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.65;
+      font-size: 1.0625rem;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; }
+    .wrap { width: min(var(--max), calc(100% - 40px)); margin-inline: auto; }
+    @media (max-width: 640px) { .wrap { width: min(var(--max), calc(100% - 32px)); } }
+
+    .mock-bar {
+      background: var(--deep);
+      color: #fff;
+      padding: 10px 16px;
+      font-size: .85rem;
+      font-weight: 600;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 20px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .mock-bar a { color: #f0c9a0; text-decoration: underline; text-underline-offset: 3px; }
+    .mock-bar span { opacity: .75; font-weight: 500; }
+
+    section { padding: 72px 0; }
+    #promise { background: var(--paper); }
+    .sec-kicker {
+      font-size: .85rem;
+      font-weight: 800;
+      letter-spacing: .06em;
+      color: var(--accent-2);
+      margin-bottom: 10px;
+    }
+    .sec-title {
+      font-family: var(--brand);
+      font-weight: 800;
+      font-size: clamp(1.75rem, 3.5vw, 2.4rem);
+      letter-spacing: -.02em;
+      line-height: 1.2;
+      margin-bottom: 12px;
+    }
+    .sec-sub {
+      color: var(--muted);
+      max-width: 36em;
+      font-size: 1.05rem;
+    }
+
+    .pillars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      margin-top: 40px;
+    }
+    .pillar {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 28px 26px;
+      transition: transform .25s, box-shadow .25s;
+    }
+    .pillar:hover { transform: translateY(-4px); box-shadow: var(--shadow-sm); }
+    .pillar-ico {
+      width: 48px; height: 48px; border-radius: 14px;
+      display: grid; place-items: center;
+      background: var(--accent-soft); color: var(--accent-2);
+      margin-bottom: 16px;
+    }
+    .pillar-ico svg { width: 24px; height: 24px; }
+    .pillar h3 { font-weight: 800; font-size: 1.35rem; margin-bottom: 8px; }
+    .pillar p { color: var(--muted); }
+
+    .features {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-top: 28px;
+    }
+    .feat {
+      padding: 20px 18px;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .feat h4 { font-weight: 800; font-size: 1.02rem; }
+    .feat p { color: var(--muted); font-size: .92rem; flex: 1; }
+    .feat-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 8px;
+      font-size: .9rem;
+      font-weight: 800;
+      color: var(--accent-2);
+      text-decoration: none;
+    }
+    .feat-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .feat-link .chev { font-size: .85em; }
+
+    @media (max-width: 900px) {
+      .pillars, .features { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 640px) {
+      section { padding: 52px 0; }
+      .pillars, .features { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="mock-bar">
+    <strong>MOCK · בית · סעיף «למה זה עובד»</strong>
+    <span>טריוויה נוספה · קישורי «לפרטים» לדף היכולות</span>
+    <a href="features.html">מעבר לדף היכולות ←</a>
+  </div>
+
+  <section id="promise">
+    <div class="wrap">
+      <p class="sec-kicker">למה זה עובד</p>
+      <h2 class="sec-title">מזכרות. חיבור. אווירה.</h2>
+      <p class="sec-sub">שלוש המילים האלה הן כל המוצר — בכל אירוע, בכל גודל.</p>
+
+      <div class="pillars">
+        <article class="pillar">
+          <div class="pillar-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 16l5-4 4 3 3-2 6 5"/></svg>
+          </div>
+          <h3>מזכרות</h3>
+          <p>כל התמונות והסרטונים מתאספים לאלבום אחד. בסוף האירוע אפשר להוריד את הכל, ולשמור את הזיכרון לשנים קדימה.</p>
+        </article>
+        <article class="pillar">
+          <div class="pillar-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="9" r="3.2"/><circle cx="16" cy="10" r="2.6"/><path d="M3.5 19c.8-3 3-4.6 5.5-4.6s4.7 1.6 5.5 4.6"/><path d="M14.5 19c.4-1.8 1.6-3 3.3-3 1.8 0 3 1.2 3.4 3"/></svg>
+          </div>
+          <h3>חיבור</h3>
+          <p>האורחים משתתפים, לא רק צופים. סורקים QR ומעלים מהטלפון — בלי להוריד אפליקציה, ובלי להירשם.</p>
+        </article>
+        <article class="pillar">
+          <div class="pillar-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 22h8"/><path d="M12 18v4"/><path d="M8 9.5l2.2 2 4.3-5"/></svg>
+          </div>
+          <h3>אווירה</h3>
+          <p>האלבום החי מוקרן על מסך גדול באולם, בסדר אקראי. רגע שצולם עולה למסך — והאנרגיה באולם עולה איתו.</p>
+        </article>
+      </div>
+
+      <div class="features">
+        <article class="feat">
+          <h4>אלבום דיגיטלי חי</h4>
+          <p>רצף תמונות וסרטונים בזמן האירוע, מומלץ להקרין על מסך גדול. המסך החי כלול.</p>
+          <a class="feat-link" href="features.html#live-album">לפרטים <span class="chev" aria-hidden="true">←</span></a>
+        </article>
+        <article class="feat">
+          <h4>גלריה לשיתוף ולהורדה</h4>
+          <p>גלריה ייחודית לכל אירוע, שבה האורחים יכולים לצפות ולהוריד תמונות.</p>
+          <a class="feat-link" href="features.html#gallery">לפרטים <span class="chev" aria-hidden="true">←</span></a>
+        </article>
+        <article class="feat">
+          <h4>כרטיס QR מעוצב</h4>
+          <p>כל אירוע מקבל קישור ייחודי וכרטיס מעוצב עם QR — מוכן לשולחנות.</p>
+          <a class="feat-link" href="features.html#qr-card">לפרטים <span class="chev" aria-hidden="true">←</span></a>
+        </article>
+        <article class="feat">
+          <h4>הגנה חכמה על תמונות</h4>
+          <p>במסלול פרימיום — בדיקה אוטומטית של תמונות לא הולמות לפני הצגה באלבום. סרטונים אינם נבדקים. בכל המסלולים אפשר לבדוק ולאשר תמונות ידנית, ובהגדרות האירוע אפשר להגביל העלאות לתמונות בלבד.</p>
+          <a class="feat-link" href="features.html#moderation">לפרטים <span class="chev" aria-hidden="true">←</span></a>
+        </article>
+        <article class="feat">
+          <h4>דף אירוע לאורחים</h4>
+          <p>עמוד מעוצב עם פרטי האירוע, לו״ז, גלריה ושאלות נפוצות — הכל במקום אחד, בלי אפליקציה.</p>
+          <a class="feat-link" href="features.html#event-page">לפרטים <span class="chev" aria-hidden="true">←</span></a>
+        </article>
+        <article class="feat">
+          <h4>חיפוש לפי סלפי</h4>
+          <p>האורחים מעלים סלפי ומוצאים את התמונות שלהם באלבום. נוח בסוף האירוע, וגם אחריו.</p>
+          <a class="feat-link" href="features.html#selfie-search">לפרטים <span class="chev" aria-hidden="true">←</span></a>
+        </article>
+        <article class="feat">
+          <h4>טריוויה</h4>
+          <p>משחק חי מהטלפון — שאלות על הזוג, על החברים או על האירוע. התוצאות עולות על המסך באולם ומחברות את כולם.</p>
+          <a class="feat-link" href="features.html#trivia">לפרטים <span class="chev" aria-hidden="true">←</span></a>
+        </article>
+      </div>
+    </div>
+  </section>
+</body>
+</html>

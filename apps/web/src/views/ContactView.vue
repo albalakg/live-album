@@ -7,11 +7,33 @@
         <p>כל בקשה, שאלה, תלונה או טיפ יתקבלו בברכה. נחזור אליכם למייל.</p>
         <a class="mail" :href="`mailto:${email}`">{{ email }}</a>
       </div>
-      <form class="contact-card" @submit.prevent="submit()">
-        <MainInput type="email" v-model="form.email" title="כתובת מייל" />
-        <MainInput v-model="form.full_name" title="שם מלא" />
-        <MainTextArea v-model="form.text" title="טקסט חופשי" />
-        <MainButton :loading="isLoading" text="פנו אלינו עכשיו" />
+      <form
+        class="contact-card"
+        toolname="contact_snapshare"
+        tooldescription="Send a support or contact message to SnapShare."
+        toolautosubmit
+        @submit.prevent="submit()"
+      >
+        <MainInput
+          type="email"
+          name="email"
+          v-model="form.email"
+          title="כתובת מייל"
+          tool-param-description="Visitor email address for the reply."
+        />
+        <MainInput
+          name="full_name"
+          v-model="form.full_name"
+          title="שם מלא"
+          tool-param-description="Visitor full name."
+        />
+        <MainTextArea
+          name="text"
+          v-model="form.text"
+          title="טקסט חופשי"
+          tool-param-description="Free-text message, question, or feedback."
+        />
+        <MainButton :loading="isLoading" text="פנו אלינו עכשיו" @onClick="submit()" />
       </form>
     </div>
   </div>

@@ -94,6 +94,7 @@ const ACTION_ICONS = {
   gallery: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect fill="none" x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="1.6" fill="currentColor" stroke="none"/><path fill="none" d="m7 17 3.5-4 2.5 3 2-2.5L17 17"/></svg>`,
   trivia: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8" fill="none"/><path fill="none" d="M9.5 10a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 17h.01"/></svg>`,
   mod: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path fill="none" d="M12 3 5 6v5c0 5 3.2 8.6 7 10 3.8-1.4 7-5 7-10V6z"/><path fill="none" d="M9.5 12.2 11.2 14l3.5-4"/></svg>`,
+  people: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.2" fill="none"/><circle cx="16.5" cy="9.5" r="2.4" fill="none"/><path fill="none" d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path fill="none" d="M13.2 19c.3-2.2 1.7-3.5 3.5-3.5 1.3 0 2.4.7 3 1.9"/></svg>`,
   whatsapp: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path fill="none" d="M12 4a8 8 0 0 0-6.9 12l-1 3.5 3.6-.9A8 8 0 1 0 12 4z"/><path fill="none" d="M9.5 10.2c.3-.4.7-.4 1 0l.7.9c.2.3.2.6 0 .8l-.4.4c.5 1 1.4 1.8 2.4 2.3l.5-.5c.2-.2.5-.2.8 0l.9.7c.4.3.4.7 0 1-.6.5-1.5.8-2.4.5-2.3-.8-4.2-2.7-5-5-.3-.9 0-1.8.5-2.4z"/></svg>`,
 };
 
@@ -375,6 +376,12 @@ export default defineComponent({
           to: "/event/assets?filter=pending",
           icon: ACTION_ICONS.mod,
           hidden: this.pendingDisplay <= 0,
+        },
+        {
+          title: "אנשים באלבום",
+          hint: "שמות, מיזוג והסתרה · פרימיום",
+          to: "/event/people",
+          icon: ACTION_ICONS.people,
         },
         {
           title: "WhatsApp",

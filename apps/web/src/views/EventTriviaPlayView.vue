@@ -70,17 +70,25 @@
         <p class="eyebrow">{{ title }}</p>
         <h1>איך קוראים לך?</h1>
         <p class="hint">בלי אפליקציה. כינוי, ואם בא לך — תמונה. אחר כך מסתכלים על המסך הגדול.</p>
-        <form class="g-form" @submit.prevent="join">
+        <form
+          class="g-form"
+          toolname="join_trivia"
+          tooldescription="Join the live SnapShare trivia game with a nickname."
+          toolautosubmit
+          @submit.prevent="join"
+        >
           <label>
             שם או כינוי
             <input
               v-model.trim="nickname"
+              name="nickname"
               type="text"
               maxlength="40"
               required
               minlength="2"
               placeholder="למשל: נועה"
               autocomplete="nickname"
+              toolparamdescription="Guest display nickname for the trivia leaderboard."
               @input="nicknameHint?.check(nickname)"
             />
             <span v-if="nicknameFlagged" class="nick-hint" role="status" data-testid="trivia-nick-hint">
@@ -96,8 +104,11 @@
             <span class="selfie-lab">אפשר גם תמונה</span>
             <input
               type="file"
+              name="selfie"
               accept="image/jpeg,image/png,image/webp"
               class="sr-only"
+              aria-label="תמונת פרופיל אופציונלית"
+              toolparamdescription="Optional profile selfie image."
               @change="onImage"
             />
           </label>
@@ -106,11 +117,13 @@
             איזה שולחן?
             <input
               v-model.trim="table"
+              name="table"
               type="text"
               maxlength="40"
               required
               placeholder="למשל: 7 או שולחן המשפחה"
               autocomplete="off"
+              toolparamdescription="Table name or number for team scoring."
             />
             <span class="table-hint">כך נחבר את הניקוד שלך לשולחן שלך</span>
           </label>

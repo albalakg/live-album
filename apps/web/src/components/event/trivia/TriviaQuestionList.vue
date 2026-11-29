@@ -13,6 +13,17 @@
       <span class="tb-meta">{{ questions.length }}</span>
     </div>
 
+    <div class="tb-add-row">
+      <button
+        type="button"
+        class="tb-btn-add"
+        :disabled="locked || questions.length >= cap"
+        @click="$emit('add')"
+      >
+        שאלה חדשה
+      </button>
+    </div>
+
     <div v-if="!questions.length" class="tb-empty">
       <h3>עדיין אין שאלות</h3>
       <p>בחרו תבנית או הוסיפו שאלה חדשה.</p>
@@ -43,17 +54,6 @@
           <span class="tb-q-prompt">{{ q.prompt.trim() || "שאלה חדשה" }}</span>
           <span class="tb-type-chip">{{ typeLabel(q.type) }}</span>
         </span>
-      </button>
-    </div>
-
-    <div class="tb-add-row">
-      <button
-        type="button"
-        class="tb-btn-add"
-        :disabled="locked || questions.length >= cap"
-        @click="$emit('add')"
-      >
-        שאלה חדשה
       </button>
     </div>
   </section>

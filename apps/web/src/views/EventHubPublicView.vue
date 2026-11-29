@@ -36,6 +36,10 @@ import {
   type NormalizedPublicHub,
 } from "@/components/landing/publicHubNormalize";
 import { trackEvent } from "@/helpers/deviceAnalytics";
+import {
+  useWebMCPTools,
+  type WebMCPToolDefinition,
+} from "@/composables/useWebMCPTool";
 
 export default defineComponent({
   name: "EventHubPublicView",
@@ -56,6 +60,47 @@ export default defineComponent({
     const isStd = computed(() => status.value === "ready" && !!stdCfg.value);
     const stdStill = computed(() => String(route.query.shot || "") === "1" || String(route.query.shot || "") === "true");
     const stdState = computed(() => String(route.query.state || ""));
+    const agentReady = computed(
+      () => status.value === "ready" && Boolean(normalized.value)
+    );
+
+    const webmcpTools = computed((): WebMCPToolDefinition[] => {
+      const n = normalized.value;
+      if (!n) return [];
+      const hero = n.hubConfig.blocks.find((b) => b.type === "HERO_COUNTDOWN");
+      const enabledSections = n.hubConfig.blocks
+        .filter((b) => b.enabled !== false)
+        .map((b) => b.type);
+      return [
+        {
+          name: "get_event_landing_info",
+          description:
+            "Returns public event landing details: title, date, venue, enabled sections, and guest upload/gallery/trivia URLs when available.",
+          inputSchema: { type: "object", properties: {} },
+          annotations: {
+            readOnlyHint: true,
+            untrustedContentHint: true,
+          },
+          execute: async () => ({
+            slug: n.eventMeta.slug || slug.value,
+            event_name:
+              n.eventMeta.event_name ||
+              String(hero?.data?.title || ""),
+            event_path: n.eventMeta.event_path || null,
+            event_date: hero?.data?.event_date ?? null,
+            venue: hero?.data?.venue ?? null,
+            city: hero?.data?.city ?? null,
+            template_id: n.templateId,
+            sections: enabledSections,
+            upload_url: n.eventMeta.upload_url || null,
+            album_url: n.eventMeta.album_url || null,
+            trivia_url: n.eventMeta.trivia_url || null,
+          }),
+        },
+      ];
+    });
+
+    useWebMCPTools(webmcpTools, agentReady);
 
     let prevTitle = "";
     let prevLang = "";

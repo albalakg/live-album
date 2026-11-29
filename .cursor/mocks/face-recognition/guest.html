@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mock · גלריית אורחים · זיהוי פנים</title>
+    <meta name="robots" content="noindex" />
+    <link rel="stylesheet" href="./css/shared.css" />
+    <link rel="stylesheet" href="./css/guest.css" />
+  </head>
+  <body>
+    <div class="mock-bar">
+      <span>MOCK · גלריית אורחים · זיהוי פנים</span>
+      <span>
+        <a href="./index.html">אינדקס</a> ·
+        <a href="./organizer.html">מארגן</a> ·
+        <a href="./SPEC.md">SPEC</a>
+      </span>
+    </div>
+
+    <div class="dev-toggles" id="devToggles" aria-label="מצבי מוק">
+      <button type="button" class="btn btn-ghost" data-plan="premium">Premium</button>
+      <button type="button" class="btn btn-ghost" data-plan="classic">Classic נעול</button>
+      <button type="button" class="btn btn-ghost" data-status="ready">מוכן</button>
+      <button type="button" class="btn btn-ghost" data-status="indexing">מזהה…</button>
+      <button type="button" class="btn btn-ghost" data-status="failed">כשל</button>
+    </div>
+
+    <div class="phone" id="app">
+      <header class="guest-head">
+        <div class="guest-head__row">
+          <p class="live-pill"><i></i> LIVE</p>
+          <button type="button" class="btn btn-primary" id="findMeBtn">מצא אותי</button>
+        </div>
+        <h1>החתונה של עמית וגל</h1>
+        <p class="sub" id="countLabel">18 תמונות באלבום</p>
+      </header>
+
+      <div id="peopleRegion"></div>
+      <div id="filterBar" hidden></div>
+      <div class="masonry" id="masonry"></div>
+      <p class="empty" id="empty" hidden>אין תמונות לאדם הזה.</p>
+
+      <div class="sheet-backdrop" id="sheet" hidden>
+        <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+          <div id="sheetBody"></div>
+        </div>
+      </div>
+    </div>
+
+    <script src="./js/model.js"></script>
+    <script src="./js/guest.js"></script>
+  </body>
+</html>

@@ -30,12 +30,6 @@
         :screen="triviaScreen"
         :event-name="event?.name || ''"
       />
-      <div v-else-if="stageMode === 'mosaic'" class="mosaic">
-        <figure v-for="asset in mosaicAssets" :key="asset.id">
-          <img v-if="asset.type !== 'video'" :src="asset.fullPath" alt="" />
-          <video v-else :src="asset.fullPath" autoplay muted loop></video>
-        </figure>
-      </div>
       <component v-else class="slideshow" :is="selectedAlbum"></component>
     </div>
 
@@ -54,22 +48,18 @@
     </aside>
 
     <aside v-if="settingsOpen && !showGuestCta" class="stage-panel">
-      <p>תצוגה</p>
+      <p>פריסת האלבום</p>
+      <p class="stage-panel-hint">איך התמונות יופיעו על המסך באולם.</p>
       <button
+        v-for="option in albumLayoutOptions"
+        :key="option.value"
         type="button"
         class="stage-panel-btn"
-        :class="{ on: stageMode === 'slideshow' }"
-        @click="stageMode = 'slideshow'"
+        :class="{ on: selectedAlbum === option.value }"
+        :disabled="layoutSaving"
+        @click="selectAlbumLayout(option.value)"
       >
-        מצגת
-      </button>
-      <button
-        type="button"
-        class="stage-panel-btn"
-        :class="{ on: stageMode === 'mosaic' }"
-        @click="stageMode = 'mosaic'"
-      >
-        פסיפס
+        {{ option.label }}
       </button>
       <label v-if="hasBlockedAssets">
         <input type="checkbox" :checked="showBlockedGalleryAssets" @change="toggleBlockedGalleryAssets" />
@@ -104,9 +94,15 @@ import EventGalleryGrid3X3 from "@/components/event/EventGalleryGrid3X3.vue";
 import EventTriviaLiveStage from "@/components/event/EventTriviaLiveStage.vue";
 import EventTriviaPodium from "@/components/event/EventTriviaPodium.vue";
 import GuestAlbumCta from "@/components/event/GuestAlbumCta.vue";
+import { EventGalleryType } from "@/helpers/types";
 import TriviaScreenFx from "@/components/event/trivia/TriviaScreenFx.vue";
 
 const HEADER_HIDE_DELAY_MS = 3000;
+
+type AlbumLayoutOption = {
+  value: EventGalleryType;
+  label: string;
+};
 
 export default defineComponent({
   name: "EventGalleryFullScreenView",
@@ -139,8 +135,14 @@ export default defineComponent({
       seenIds: new Set<number>(),
       seenReady: false,
       arrivalTimer: null as ReturnType<typeof setTimeout> | null,
-      stageMode: "slideshow" as "slideshow" | "mosaic",
       settingsOpen: false,
+      layoutSaving: false,
+      albumLayoutOptions: [
+        { value: "EventGallerySingle", label: "אלבום רגיל" },
+        { value: "EventGalleryRandom", label: "אלבום קופץ" },
+        { value: "EventGallerySplitScreen", label: "חלוקת מסך" },
+        { value: "EventGalleryGrid3X3", label: "רשת 3×3" },
+      ] as AlbumLayoutOption[],
     };
   },
 
@@ -154,10 +156,12 @@ export default defineComponent({
       this.scheduleHideHeader();
       return;
     }
-    this.$store.dispatch("event/getEventGalleryAssets");
-    this.$store.dispatch("event/getEventAssets");
+    this.refreshLiveGallery();
+    if (!this.showGuestCta) {
+      this.$store.dispatch("event/getEventAssets");
+    }
     this.galleryPollIntervalId = setInterval(() => {
-      this.$store.dispatch("event/getEventGalleryAssets");
+      this.refreshLiveGallery();
     }, 10000);
     this.refreshTriviaScreen();
     this.triviaPollIntervalId = setInterval(() => {
@@ -221,11 +225,6 @@ export default defineComponent({
 
     showGuestCta(): boolean {
       return this.$route.name === "guestAlbum";
-    },
-
-    mosaicAssets(): { id: number; fullPath: string; type?: string }[] {
-      const assets = this.$store.getters["event/getDisplayGalleryAssets"] || [];
-      return assets.slice(0, 9);
     },
 
     liveAssetIds(): number[] {
@@ -306,6 +305,26 @@ export default defineComponent({
         "event/setShowBlockedGalleryAssets",
         target.checked
       );
+    },
+
+    refreshLiveGallery() {
+      if (this.showGuestCta) {
+        const path = this.triviaEventPath;
+        if (path) {
+          this.$store.dispatch("event/getEventGuestGallery", path);
+        }
+        return;
+      }
+      this.$store.dispatch("event/getEventGalleryAssets");
+    },
+
+    async selectAlbumLayout(value: EventGalleryType) {
+      if (this.layoutSaving || this.selectedAlbum === value) return;
+      this.layoutSaving = true;
+      await this.$store.dispatch("event/updateGallerySettings", {
+        selectedAlbum: value,
+      });
+      this.layoutSaving = false;
     },
 
     async refreshTriviaScreen() {
@@ -391,7 +410,7 @@ export default defineComponent({
 }
 .stage-brand { color: #c9a36a; font-family: Outfit, Heebo, sans-serif; font-weight: 800; }
 .stage-screen { position: relative; flex: 1; min-height: 0; }
-.slideshow, .mosaic { position: absolute; inset: 0; }
+.slideshow { position: absolute; inset: 0; }
 .slideshow, .stage-screen :deep(.gallery), .stage-screen :deep(.album-wrapper), .stage-screen :deep(.album) {
   width: 100%;
   height: 100%;
@@ -408,15 +427,6 @@ export default defineComponent({
 @media (prefers-reduced-motion: reduce) {
   .stage-screen :deep(.album-asset) { animation: none; }
 }
-.mosaic {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  grid-auto-rows: 1fr;
-  gap: 6px;
-  padding: 6px;
-}
-.mosaic figure { margin: 0; overflow: hidden; border-radius: 10px; }
-.mosaic img, .mosaic video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .stage-title { display: none; }
 .stage-live {
   display: inline-flex;
@@ -496,7 +506,9 @@ export default defineComponent({
   top: 84px;
   left: 22px;
   z-index: 6;
-  width: 220px;
+  width: 240px;
+  max-height: calc(100% - 110px);
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -504,6 +516,19 @@ export default defineComponent({
   border-radius: 16px;
   background: rgba(18,16,14,.88);
   color: #fff;
+}
+.stage-panel > p {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.stage-panel-hint {
+  margin: -2px 0 2px !important;
+  font-size: 0.75rem !important;
+  font-weight: 500 !important;
+  color: rgba(247,242,235,.72);
+  line-height: 1.35;
 }
 .stage-panel-btn {
   box-sizing: border-box;
@@ -526,6 +551,10 @@ export default defineComponent({
   text-decoration: none;
   cursor: pointer;
   font-family: inherit;
+}
+.stage-panel-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }
 .stage-panel-btn.on { background: #fff; color: #12100e; }
 .stage-panel-sep {

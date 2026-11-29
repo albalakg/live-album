@@ -15,5 +15,14 @@
 }
 .t-festival-1 .block { background: #1A0E0A; }
 .t-festival-1 .block.alt { background: #241410; }
+.t-festival-1 .body,
+.t-festival-1 .welcome .body,
+.t-festival-1 .chapters p,
+.t-festival-1 .tl .desc,
+.t-festival-1 .steps p,
+.t-festival-1 .info-cards p,
+.t-festival-1 .faq-a p,
+.t-festival-1 .media-note,
+.t-festival-1 .cta-note { color: var(--muted, #D0B09A); }
 .t-festival-1 .enames { font-weight: 800; letter-spacing: -.04em; }
 

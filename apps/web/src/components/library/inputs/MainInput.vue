@@ -2,13 +2,13 @@
     <div class="main-input" :class="{
         'input-error': hasError
     }">
-        <p class="title--small">
+        <label class="title--small" :for="resolvedInputId">
             {{ title }} <small class="subtitle" v-if="subtitle">({{ subtitle }})</small>
-        </p>
+        </label>
         <div class="inner-input padding--x-small"
             :class="`brs--${borderRadius} ${readonly ? 'disabled' : ''} ${isFile ? 'pointer' : ''}`" @click="uploadFile()">
             <template v-if="isFile">
-                <input v-model="localValue" ref="fileInput" :type="type" :readonly="readonly" :placeholder="placeholder"
+                <input v-model="localValue" ref="fileInput" :id="resolvedInputId" :name="name || undefined" :type="type" :readonly="readonly" :placeholder="placeholder"
                     class="width--full" :hidden="isFile" @change="filePicked()" :accept="allowedFileTypes"
                     :tabindex="tabIndex">
                 <div class="input-filler" :class="`input-size-${size}`">
@@ -18,12 +18,20 @@
                 </div>
             </template>
             <template v-else>
-                <input :autocomplete="autocomplete" :maxlength="maxLength" v-model="localValue" ref="input" :type="type" :readonly="readonly"
-                    :placeholder="placeholder" class="width--full" :class="`input-size-${size}`"
+                <input :autocomplete="autocomplete" :maxlength="maxLength" v-model="localValue" ref="input" :id="resolvedInputId" :name="name || undefined" :type="resolvedType" :readonly="readonly"
+                    :placeholder="placeholder" class="width--full" :class="[`input-size-${size}`, { 'has-trailing-icon': hasTrailingIcon }]"
                     :tabindex="tabIndex"
+                    :aria-description="toolParamDescription || undefined"
+                    :toolparamdescription="toolParamDescription || undefined"
                     @input="updateValue($event?.target?.value)">
             </template>
-            <div class="input-icon-wrapper pointer">
+            <div class="input-icon-wrapper pointer" v-if="hasTrailingIcon">
+                <MainIcon
+                    v-if="isPassword"
+                    clickable
+                    :icon="passwordVisible ? 'visibility_off' : 'visibility'"
+                    @onClick="togglePasswordVisibility"
+                />
                 <MainIcon v-if="icon" :icon="icon"/>
                 <MainIcon clickable v-if="deleteable" icon="close" @onClick="deleteValue" />
             </div>
@@ -57,6 +65,21 @@ export default defineComponent({
 
         title: {
             type: String
+        },
+
+        name: {
+            type: String,
+            default: ""
+        },
+
+        inputId: {
+            type: String,
+            default: undefined
+        },
+
+        toolParamDescription: {
+            type: String,
+            default: ""
         },
 
         subtitle: {
@@ -127,13 +150,35 @@ export default defineComponent({
 
     data() {
         return {
-            file: null as null | File
+            file: null as null | File,
+            autoInputId: `main-input-${Math.random().toString(36).slice(2, 9)}`,
+            passwordVisible: false as boolean,
         };
     },
 
     computed: {
+        resolvedInputId(): string {
+            if (this.inputId) return this.inputId;
+            if (this.name) return `main-input-${this.name}`;
+            return this.autoInputId;
+        },
         isFile(): boolean {
             return this.type === 'file';
+        },
+
+        isPassword(): boolean {
+            return this.type === 'password';
+        },
+
+        resolvedType(): string {
+            if (this.isPassword) {
+                return this.passwordVisible ? 'text' : 'password';
+            }
+            return this.type;
+        },
+
+        hasTrailingIcon(): boolean {
+            return this.isPassword || !!this.icon || this.deleteable;
         },
 
         isHidden(): boolean {
@@ -197,6 +242,11 @@ export default defineComponent({
             this.file = null;
             this.localValue = '';
             this.$emit('onDelete');
+        },
+
+        togglePasswordVisibility(event: MouseEvent) {
+            event.stopPropagation();
+            this.passwordVisible = !this.passwordVisible;
         }
     }
 });
@@ -204,7 +254,9 @@ export default defineComponent({
 
 <style lang="scss" scoped>
 .main-input {
-    p {
+    p,
+    label.title--small {
+        display: block;
         margin-bottom: 5px;
     }
 
@@ -238,6 +290,10 @@ export default defineComponent({
             border: 0;
             outline: none;
             box-shadow: none;
+
+            &.has-trailing-icon {
+                padding-left: 28px;
+            }
 
             /* Chrome autofill paints a light-blue box on the inner <input>;
                stretch an inset shadow in the field background so the control

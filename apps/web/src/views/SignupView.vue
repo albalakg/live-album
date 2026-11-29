@@ -54,7 +54,7 @@
               <br />
               <MainInput autocomplete="family-name" v-model="form.last_name" title="שם משפחה" :tab-index="4" />
               <div class="signup-form-bottom">
-                <MainButton :loading="isLoading" text="הרשמה" :tab-index="5" />
+                <MainButton type="submit" :loading="isLoading" text="הרשמה" :tab-index="5" />
                 <small class="signup-hint">
                   בעת לחיצה על הרשמה, מאשר את <router-link to="/terms-and-conditions"><strong>תנאי השימוש</strong></router-link> של האתר
                 </small>
@@ -105,7 +105,7 @@
                 :tab-index="4"
               />
               <div class="signup-cell-submit signup-form-bottom">
-                <MainButton :loading="isLoading" text="הרשמה" :tab-index="5" />
+                <MainButton type="submit" :loading="isLoading" text="הרשמה" :tab-index="5" />
                 <small class="signup-hint">
                   בעת לחיצה על הרשמה, מאשר את <router-link to="/terms-and-conditions"><strong>תנאי השימוש</strong></router-link> של האתר
                 </small>

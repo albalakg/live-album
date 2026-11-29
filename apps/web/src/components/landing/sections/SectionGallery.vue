@@ -17,18 +17,19 @@
         tabindex="0"
         v-drag-scroll="!isWide"
       >
-        <figure
+        <button
           v-for="(im, i) in images"
           :key="i"
+          type="button"
           class="g-item"
-          role="button"
-          tabindex="0"
+          :aria-label="tileLabel(im, i)"
           @click="open(i)"
-          @keydown.enter.prevent="open(i)"
         >
           <img :src="im.thumb" :alt="im.alt" loading="lazy" draggable="false" />
-          <figcaption v-if="im.isSample || im.caption"><span v-if="im.isSample" class="ex-tag">דוגמה</span>{{ im.caption }}</figcaption>
-        </figure>
+          <span v-if="im.isSample || im.caption" class="g-cap">
+            <span v-if="im.isSample" class="ex-tag">דוגמה</span>{{ im.caption }}
+          </span>
+        </button>
       </div>
       <div
         v-else-if="style === 'filmstrip'"
@@ -37,18 +38,19 @@
         :data-count="isWide ? images.length : undefined"
         v-drag-scroll="!isWide"
       >
-        <figure
+        <button
           v-for="(im, i) in images"
           :key="i"
+          type="button"
           class="g-item"
-          role="button"
-          tabindex="0"
+          :aria-label="tileLabel(im, i)"
           @click="open(i)"
-          @keydown.enter.prevent="open(i)"
         >
           <img :src="im.thumb" :alt="im.alt" loading="lazy" draggable="false" />
-          <figcaption v-if="im.isSample || im.caption"><span v-if="im.isSample" class="ex-tag">דוגמה</span>{{ im.caption }}</figcaption>
-        </figure>
+          <span v-if="im.isSample || im.caption" class="g-cap">
+            <span v-if="im.isSample" class="ex-tag">דוגמה</span>{{ im.caption }}
+          </span>
+        </button>
       </div>
       <div
         v-else-if="style === 'grid'"
@@ -56,18 +58,19 @@
         :class="{ 'gal-bento-grid': isWide }"
         :data-count="isWide ? images.length : undefined"
       >
-        <figure
+        <button
           v-for="(im, i) in images"
           :key="i"
+          type="button"
           class="g-item"
-          role="button"
-          tabindex="0"
+          :aria-label="tileLabel(im, i)"
           @click="open(i)"
-          @keydown.enter.prevent="open(i)"
         >
           <img :src="im.thumb" :alt="im.alt" loading="lazy" draggable="false" />
-          <figcaption v-if="im.isSample || im.caption"><span v-if="im.isSample" class="ex-tag">דוגמה</span>{{ im.caption }}</figcaption>
-        </figure>
+          <span v-if="im.isSample || im.caption" class="g-cap">
+            <span v-if="im.isSample" class="ex-tag">דוגמה</span>{{ im.caption }}
+          </span>
+        </button>
       </div>
       <div
         v-else
@@ -75,18 +78,19 @@
         :class="{ 'gal-bento-grid': isWide }"
         :data-count="isWide ? images.length : undefined"
       >
-        <figure
+        <button
           v-for="(im, i) in images"
           :key="i"
+          type="button"
           class="g-item"
-          role="button"
-          tabindex="0"
+          :aria-label="tileLabel(im, i)"
           @click="open(i)"
-          @keydown.enter.prevent="open(i)"
         >
           <img :src="im.thumb" :alt="im.alt" loading="lazy" draggable="false" />
-          <figcaption v-if="im.isSample || im.caption"><span v-if="im.isSample" class="ex-tag">דוגמה</span>{{ im.caption }}</figcaption>
-        </figure>
+          <span v-if="im.isSample || im.caption" class="g-cap">
+            <span v-if="im.isSample" class="ex-tag">דוגמה</span>{{ im.caption }}
+          </span>
+        </button>
       </div>
     </div>
 
@@ -118,6 +122,14 @@ import "../galleryBento.css";
 
 const WIDE_MIN = 768;
 const MAX_IMAGES = 12;
+
+type GalleryImage = {
+  url: string;
+  thumb: string;
+  alt: string;
+  caption: string;
+  isSample: boolean;
+};
 
 export default defineComponent({
   name: "LandingGallery",
@@ -152,8 +164,13 @@ export default defineComponent({
           };
         })
         .filter(Boolean)
-        .slice(0, MAX_IMAGES) as Array<{ url: string; thumb: string; alt: string; caption: string; isSample: boolean }>
+        .slice(0, MAX_IMAGES) as GalleryImage[]
     );
+
+    function tileLabel(im: GalleryImage, i: number): string {
+      const base = im.alt || im.caption || `תמונה ${i + 1}`;
+      return `הגדלת ${base}`;
+    }
 
     function measureWide() {
       const w = rootEl.value?.clientWidth ?? 0;
@@ -162,8 +179,6 @@ export default defineComponent({
     }
     function scheduleMeasure() {
       if (roTick) return;
-      // rAF avoids the "ResizeObserver loop completed with undelivered notifications"
-      // overlay webpack-dev-server shows when the bento class changes layout.
       roTick = requestAnimationFrame(() => {
         roTick = 0;
         measureWide();
@@ -187,7 +202,7 @@ export default defineComponent({
     function onKey(e: KeyboardEvent) {
       if (lbIndex.value === null) return;
       if (e.key === "Escape") close();
-      if (e.key === "ArrowLeft") next(); // RTL: left = next
+      if (e.key === "ArrowLeft") next();
       if (e.key === "ArrowRight") prev();
     }
     function onTouchStart(e: TouchEvent) {
@@ -217,12 +232,37 @@ export default defineComponent({
       ro = null;
     });
 
-    return { style, images, lbIndex, open, close, next, prev, onTouchStart, onTouchEnd, rootEl, isWide };
+    return {
+      style,
+      images,
+      lbIndex,
+      open,
+      close,
+      next,
+      prev,
+      onTouchStart,
+      onTouchEnd,
+      rootEl,
+      isWide,
+      tileLabel,
+    };
   },
 });
 </script>
 
 <style scoped>
+.g-item {
+  appearance: none;
+  -webkit-appearance: none;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  padding: 0;
+  cursor: pointer;
+}
+.g-item .g-cap {
+  display: block;
+}
 .lb-nav {
   position: fixed;
   top: 50%;

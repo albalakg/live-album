@@ -7,16 +7,19 @@ import EventTypeSwitcher from "@snapshare/design/EventTypeSwitcher.vue";
 import HowItWorksDemo from "@snapshare/design/HowItWorksDemo.vue";
 import LiveAlbumDemo from "@snapshare/design/LiveAlbumDemo.vue";
 import { FAQ_ITEMS } from "../data/faq";
+import { FEATURES } from "../data/features";
 import { faqNode, graph, organizationNode, productNode, websiteNode } from "../lib/schema";
 
 const title = "SnapShare | מזכרות, חיבור ואווירה באירוע שלכם";
 const description =
   "האורחים סורקים QR ומעלים תמונות מהטלפון. הכל מופיע על המסך באולם, ונשמר באלבום חי אחד. בלי אפליקציה. ניסיון חינם, בלי כרטיס אשראי.";
+/** Short teaser on home; full list lives on /faq. */
+const HOME_FAQ_ITEMS = FAQ_ITEMS.slice(0, 5);
 const schema = graph([
   organizationNode(),
   websiteNode(),
   productNode(),
-  faqNode(FAQ_ITEMS),
+  faqNode(HOME_FAQ_ITEMS),
 ]);
 ---
 <BaseLayout title={title} description={description} path="/" schema={schema}>
@@ -122,22 +125,23 @@ const schema = graph([
         </article>
       </div>
       <div class="features reveal">
-        <article class="feat">
-          <h4>אלבום דיגיטלי חי</h4>
-          <p>רצף תמונות וסרטונים בזמן האירוע, מומלץ להקרין על מסך גדול. המסך החי כלול.</p>
-        </article>
-        <article class="feat">
-          <h4>גלריה לשיתוף ולהורדה</h4>
-          <p>גלריה ייחודית לכל אירוע, שבה האורחים יכולים לצפות ולהוריד תמונות.</p>
-        </article>
-        <article class="feat">
-          <h4>כרטיס QR מעוצב</h4>
-          <p>כל אירוע מקבל קישור ייחודי וכרטיס מעוצב עם QR — מוכן לשולחנות. <a href={appPath("/qr-cards")}>כל העיצובים</a>.</p>
-        </article>
-        <article class="feat">
-          <h4>הגנה חכמה על תמונות</h4>
-          <p>בדיקה אוטומטית של תמונות לא הולמות לפני הצגה באלבום. סרטונים אינם נבדקים — ובהגדרות האירוע אפשר להגביל העלאות לתמונות בלבד.</p>
-        </article>
+        {FEATURES.map((feature) => (
+          <article class="feat">
+            <h4>{feature.title}</h4>
+            <p>
+              {feature.homeBlurb}
+              {feature.id === "qr-card" && (
+                <>
+                  {" "}
+                  <a href={appPath("/qr-cards")}>כל העיצובים</a>.
+                </>
+              )}
+            </p>
+            <a class="feat-link" href={`/features#${feature.id}`}>
+              לפרטים <span class="chev" aria-hidden="true">←</span>
+            </a>
+          </article>
+        ))}
       </div>
     </div>
   </section>
@@ -146,8 +150,9 @@ const schema = graph([
     <div class="wrap">
       <p class="sec-kicker reveal">המסלולים</p>
       <h2 class="sec-title reveal">תשלום אחד לאירוע.<br />בלי מנוי.</h2>
-      <p class="sec-sub reveal">שלושה מסלולים ברורים. מתחילים בחינם, בלי כרטיס אשראי. המסך החי כלול. <a href="/pricing">כל הפרטים על המחיר</a>.</p>
+      <p class="sec-sub reveal">שלושה מסלולים ברורים. מתחילים בחינם, בלי כרטיס אשראי. ההבדל בין קלאסי לפרימיום הוא בעיקר כמות הקבצים וזמן השמירה — שאר היכולות זהות. <a href="/pricing">כל הפרטים על המחיר</a>.</p>
       <PricingCards />
+      <p class="pricing-note reveal">במסלולי התשלום כלולים גם אלבום חי, דף אירוע, טריוויה וחיפוש תמונות לפי סלפי — בנוסף ל-QR, הורדה ובדיקת תמונות.</p>
     </div>
   </section>
 
@@ -156,7 +161,7 @@ const schema = graph([
       <p class="sec-kicker reveal">שאלות נפוצות</p>
       <h2 class="sec-title reveal">התשובות הקצרות.</h2>
       <div class="reveal">
-        <FaqList items={FAQ_ITEMS} />
+        <FaqList items={HOME_FAQ_ITEMS} />
       </div>
       <p class="pricing-note"><a href="/faq">כל השאלות הנפוצות</a></p>
     </div>

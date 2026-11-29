@@ -1,0 +1,978 @@
+---
+import { FEATURES } from "../data/features";
+import { appPath } from "../lib/appUrl";
+
+const orderHref = appPath("/order");
+---
+<div class="fx" data-features-explorer>
+  <aside class="fx-index" aria-label="רשימת יכולות">
+    <h1>
+      מה כולל
+      <span>גללו למעלה/למטה או בחרו יכולת — הגלריה והפרטים מתחלפים כאן. במובייל אפשר לגלול בין כל הסעיפים.</span>
+    </h1>
+    <ul class="fx-list" role="tablist" aria-label="יכולות">
+      {FEATURES.map((f, i) => (
+        <li>
+          <button
+            type="button"
+            role="tab"
+            id={`tab-${f.id}`}
+            data-fx-tab={f.id}
+            data-fx-index={i}
+            aria-selected={i === 0 ? "true" : "false"}
+            class:list={[{ "is-on": i === 0 }]}
+          >
+            <span class="n">{String(i + 1).padStart(2, "0")}</span>
+            <span class="t">{f.title}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+    <div class="fx-cta">
+      <a href={orderHref}>נסו בחינם</a>
+      <a class="ghost" href="/pricing">מחירים</a>
+    </div>
+  </aside>
+
+  <section class="fx-stage" aria-live="polite">
+    {FEATURES.map((f, i) => (
+      <article
+        class:list={["fx-panel", { "is-on": i === 0 }]}
+        id={f.id}
+        role="tabpanel"
+        aria-labelledby={`tab-${f.id}`}
+        data-fx-panel={f.id}
+        hidden={i !== 0}
+      >
+        <div class="fx-top">
+          <p class="fx-kicker">{f.kicker}</p>
+          <h2>{f.title}</h2>
+          <p class="fx-lead">{f.lead}</p>
+        </div>
+        <div class="fx-mid">
+          <div class="fx-steps">
+            {f.steps.map((s, si) => (
+              <div class="fx-step">
+                <span class="n">{String(si + 1).padStart(2, "0")}</span>
+                <h3>{s.title}</h3>
+                <p>{s.body}</p>
+              </div>
+            ))}
+          </div>
+          <div class="fx-beats">
+            {f.beats.map((b) => (
+              <div class="fx-beat">
+                <h3>{b.title}</h3>
+                <p>{b.body}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div class="fx-film">
+          <div
+            class="fx-track"
+            tabindex="0"
+            data-fx-track
+            aria-label={`גלריית תמונות ל${f.title}`}
+          >
+            {f.shots.map((s, si) => (
+              <figure class:list={["fx-shot", { "is-current": si === 0 }]}>
+                <img src={s.src} alt={s.alt} loading={i === 0 ? "eager" : "lazy"} draggable="false" />
+                <figcaption>{s.cap}</figcaption>
+              </figure>
+            ))}
+          </div>
+          <div class="fx-bar">
+            <div class="fx-controls">
+              <button type="button" class="fx-arrow prev" data-fx-prev aria-label="תמונה קודמת">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <span class="fx-count" data-fx-count>1 / {f.shots.length}</span>
+              <button type="button" class="fx-arrow next" data-fx-next aria-label="תמונה הבאה">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+            <p class="fx-keys">גלגלת או <kbd>↑</kbd> <kbd>↓</kbd> יכולות · <kbd>←</kbd> <kbd>→</kbd> תמונות</p>
+          </div>
+        </div>
+      </article>
+    ))}
+  </section>
+</div>
+
+<style>
+  .fx {
+    --fx-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    display: grid;
+    grid-template-columns: minmax(240px, 300px) 1fr;
+    min-height: calc(100vh - var(--nav, 72px));
+    background: var(--bg);
+  }
+
+  .fx-index {
+    background: var(--deep);
+    color: #f3ebe3;
+    padding: 36px 28px 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    position: sticky;
+    top: var(--nav, 72px);
+    height: calc(100vh - var(--nav, 72px));
+    overflow: auto;
+  }
+  .fx-index h1 {
+    font-family: var(--brand);
+    font-weight: 800;
+    font-size: 1.85rem;
+    letter-spacing: -.03em;
+    line-height: 1.15;
+  }
+  .fx-index h1 span {
+    display: block;
+    color: rgba(243, 235, 227, 0.45);
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    margin-top: 8px;
+    font-family: var(--font);
+    line-height: 1.45;
+  }
+  .fx-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+    margin: 0;
+    padding: 0;
+  }
+  .fx-list button {
+    width: 100%;
+    text-align: right;
+    padding: 12px 10px;
+    border-radius: 10px;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    font-family: inherit;
+    display: grid;
+    grid-template-columns: 2rem 1fr;
+    gap: 8px;
+    align-items: baseline;
+    color: rgba(243, 235, 227, 0.55);
+    transition: color 0.2s, background 0.2s;
+  }
+  .fx-list button:hover { color: #fff; background: rgba(255, 255, 255, 0.05); }
+  .fx-list button.is-on {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.08);
+  }
+  .fx-list .n {
+    font-family: var(--brand);
+    font-weight: 700;
+    font-size: 0.8rem;
+    color: var(--accent);
+    opacity: 0.7;
+  }
+  .fx-list button.is-on .n { opacity: 1; color: #e8b978; }
+  .fx-list .t { font-weight: 700; font-size: 0.98rem; }
+
+  .fx-cta {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .fx-cta a {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    padding: 13px 18px;
+    border-radius: 999px;
+    font-weight: 800;
+    font-size: 0.95rem;
+    background: var(--accent-2);
+    color: #fff;
+    text-decoration: none;
+    transition: transform 0.2s var(--fx-ease);
+  }
+  .fx-cta a:hover { transform: translateY(-1px); }
+  .fx-cta .ghost {
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: rgba(243, 235, 227, 0.8);
+  }
+
+  .fx-stage {
+    position: relative;
+    background: var(--paper);
+    min-height: calc(100vh - var(--nav, 72px));
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .fx-stage::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 70% 50% at 0% 0%, rgba(185, 146, 90, 0.14), transparent 55%),
+      radial-gradient(ellipse 50% 40% at 100% 100%, rgba(201, 75, 86, 0.08), transparent 50%);
+    pointer-events: none;
+  }
+
+  .fx-panel {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(12px);
+    transition: opacity 0.45s var(--fx-ease), transform 0.45s var(--fx-ease), visibility 0.45s;
+    pointer-events: none;
+    z-index: 1;
+    overflow: hidden;
+  }
+  .fx-panel.is-on {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    pointer-events: auto;
+    z-index: 2;
+  }
+
+  .fx-top {
+    padding: 28px 36px 0;
+    position: relative;
+    z-index: 2;
+    max-width: 560px;
+    flex: 0 0 auto;
+  }
+  .fx-kicker {
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: var(--accent-2);
+    margin-bottom: 8px;
+  }
+  .fx-top h2 {
+    font-family: var(--brand);
+    font-weight: 800;
+    font-size: clamp(1.55rem, 2.8vw, 2.2rem);
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+    margin-bottom: 8px;
+  }
+  .fx-lead {
+    color: var(--muted);
+    font-size: 0.98rem;
+    max-width: 36em;
+    line-height: 1.45;
+  }
+
+  .fx-mid {
+    padding: 18px 36px 4px;
+    position: relative;
+    z-index: 2;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 16px;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .fx-steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    position: relative;
+    flex: 0 0 auto;
+  }
+  .fx-step {
+    padding: 0 14px;
+    position: relative;
+  }
+  .fx-step:first-child { padding-inline-start: 0; }
+  .fx-step:last-child { padding-inline-end: 0; }
+  .fx-step:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    inset-inline-end: 0;
+    top: 8px;
+    bottom: 8px;
+    width: 1px;
+    background: var(--line);
+  }
+  .fx-step .n {
+    font-family: var(--brand);
+    font-weight: 800;
+    font-size: 1.35rem;
+    letter-spacing: -.04em;
+    color: var(--accent);
+    line-height: 1;
+    margin-bottom: 6px;
+    display: block;
+  }
+  .fx-step h3 {
+    font-size: 0.92rem;
+    font-weight: 800;
+    letter-spacing: -.02em;
+    margin: 0 0 4px;
+    line-height: 1.25;
+  }
+  .fx-step p {
+    color: var(--muted);
+    font-size: 0.84rem;
+    line-height: 1.4;
+    font-weight: 500;
+    margin: 0;
+  }
+  .fx-beats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px 20px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    flex: 0 0 auto;
+  }
+  .fx-beat h3 {
+    font-size: 0.82rem;
+    font-weight: 800;
+    letter-spacing: -.01em;
+    margin: 0 0 4px;
+    line-height: 1.3;
+    color: var(--ink);
+  }
+  .fx-beat h3::before {
+    content: "";
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--accent-2);
+    margin-inline-end: 7px;
+    vertical-align: middle;
+    transform: translateY(-1px);
+  }
+  .fx-beat p {
+    color: var(--muted);
+    font-size: 0.8rem;
+    line-height: 1.4;
+    font-weight: 500;
+    margin: 0;
+  }
+
+  .fx-film {
+    margin-top: auto;
+    padding: 12px 0 10px;
+    position: relative;
+    z-index: 2;
+    flex: 0 0 auto;
+  }
+  .fx-track {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    padding: 0 36px 6px;
+    scrollbar-width: none;
+    cursor: grab;
+    -webkit-overflow-scrolling: touch;
+  }
+  .fx-track::-webkit-scrollbar { display: none; }
+  .fx-track.is-drag { cursor: grabbing; scroll-behavior: auto; }
+  .fx-track.is-drag :global(*) { pointer-events: none; }
+
+  .fx-shot {
+    flex: 0 0 clamp(220px, 34%, 360px);
+    width: clamp(220px, 34%, 360px);
+    height: clamp(140px, 24vh, 210px);
+    scroll-snap-align: center;
+    border-radius: 14px;
+    overflow: hidden;
+    position: relative;
+    background: #2a241e;
+    box-shadow: 0 12px 28px rgba(20, 17, 14, 0.16);
+    transform: scale(0.94);
+    opacity: 0.55;
+    transition: transform 0.4s var(--fx-ease), opacity 0.4s var(--fx-ease);
+    margin: 0;
+  }
+  .fx-shot.is-current {
+    transform: scale(1);
+    opacity: 1;
+  }
+  .fx-shot img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    user-select: none;
+    -webkit-user-drag: none;
+    display: block;
+  }
+  .fx-shot figcaption {
+    position: absolute;
+    inset: auto 0 0 0;
+    padding: 22px 12px 10px;
+    background: linear-gradient(transparent, rgba(14, 11, 8, 0.78));
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  .fx-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 6px 36px 14px;
+    /* Clear fixed contact FAB on physical left */
+    padding-left: max(36px, 130px);
+    flex-wrap: wrap;
+  }
+  .fx-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .fx-arrow {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1.5px solid var(--line);
+    background: var(--paper);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    color: var(--ink);
+    transition: background 0.2s, border-color 0.2s, transform 0.2s var(--fx-ease);
+  }
+  .fx-arrow:hover:not(:disabled) {
+    border-color: var(--ink);
+    transform: scale(1.04);
+  }
+  .fx-arrow:disabled { opacity: 0.3; cursor: default; }
+  .fx-arrow svg { width: 18px; height: 18px; }
+  .fx-count {
+    font-family: var(--brand);
+    font-weight: 700;
+    font-size: 0.88rem;
+    color: var(--faint);
+    min-width: 3.5rem;
+    text-align: center;
+  }
+
+  .fx-keys {
+    font-size: 0.75rem;
+    color: var(--faint);
+    font-weight: 600;
+  }
+  .fx-keys kbd {
+    display: inline-block;
+    padding: 2px 6px;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    background: #fff;
+    font-family: var(--brand);
+    font-size: 0.72rem;
+    margin-inline: 2px;
+  }
+
+  /* Narrower desktop / small laptop width */
+  @media (min-width: 901px) and (max-width: 1180px) {
+    .fx {
+      grid-template-columns: minmax(196px, 228px) 1fr;
+    }
+    .fx-index {
+      padding: 24px 16px 28px;
+      gap: 18px;
+    }
+    .fx-index h1 { font-size: 1.4rem; }
+    .fx-index h1 span { font-size: 0.82rem; }
+    .fx-list button { padding: 10px 8px; }
+    .fx-list .t { font-size: 0.88rem; }
+    .fx-top { padding: 22px 24px 0; }
+    .fx-mid { padding: 14px 24px 4px; gap: 12px; }
+    .fx-step { padding: 0 10px; }
+    .fx-step .n { font-size: 1.2rem; }
+    .fx-step h3 { font-size: 0.86rem; }
+    .fx-step p { font-size: 0.78rem; }
+    .fx-beats { gap: 10px 14px; padding-top: 12px; }
+    .fx-beat h3 { font-size: 0.78rem; }
+    .fx-beat p { font-size: 0.76rem; }
+    .fx-track { padding: 0 24px 6px; gap: 10px; }
+    .fx-shot {
+      flex-basis: clamp(200px, 38%, 300px);
+      width: clamp(200px, 38%, 300px);
+      height: clamp(128px, 22vh, 180px);
+    }
+    .fx-bar {
+      padding: 6px 24px 12px;
+      padding-left: max(24px, 120px);
+    }
+    .fx-keys { font-size: 0.7rem; }
+  }
+
+  /* Short desktop viewports — stop mid/film overlap */
+  @media (min-width: 901px) and (max-height: 860px) {
+    .fx-top { padding-top: 18px; }
+    .fx-top h2 { font-size: clamp(1.35rem, 2.4vw, 1.85rem); margin-bottom: 6px; }
+    .fx-lead { font-size: 0.9rem; }
+    .fx-kicker { margin-bottom: 6px; }
+    .fx-mid { padding-top: 12px; gap: 12px; }
+    .fx-step .n { font-size: 1.15rem; margin-bottom: 4px; }
+    .fx-step h3 { font-size: 0.86rem; }
+    .fx-step p { font-size: 0.78rem; }
+    .fx-beats { gap: 8px 16px; padding-top: 10px; }
+    .fx-beat h3 { font-size: 0.76rem; margin-bottom: 2px; }
+    .fx-beat p { font-size: 0.74rem; }
+    .fx-film { padding: 8px 0 6px; }
+    .fx-shot {
+      height: clamp(120px, 20vh, 168px);
+      width: clamp(200px, 32%, 300px);
+      flex-basis: clamp(200px, 32%, 300px);
+      border-radius: 12px;
+    }
+    .fx-shot figcaption { padding: 16px 10px 8px; font-size: 0.74rem; }
+    .fx-bar { padding-top: 4px; padding-bottom: 10px; }
+    .fx-arrow { width: 36px; height: 36px; }
+    .fx-arrow svg { width: 16px; height: 16px; }
+  }
+
+  @media (min-width: 901px) and (max-height: 720px) {
+    .fx-beats { display: none; }
+    .fx-mid { gap: 10px; }
+    .fx-shot {
+      height: clamp(110px, 18vh, 148px);
+      width: clamp(190px, 30%, 280px);
+      flex-basis: clamp(190px, 30%, 280px);
+    }
+    .fx-keys { display: none; }
+    .fx-bar { padding-left: 36px; }
+  }
+
+  @media (max-width: 900px) {
+    .fx {
+      grid-template-columns: 1fr;
+      min-height: auto;
+    }
+    .fx-index {
+      position: sticky;
+      top: var(--nav, 72px);
+      z-index: 30;
+      height: auto;
+      max-height: none;
+      padding: 14px 16px 12px;
+      gap: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .fx-index h1 {
+      font-size: 1.2rem;
+    }
+    .fx-index h1 span { display: none; }
+    .fx-list {
+      flex-direction: row;
+      overflow-x: auto;
+      gap: 6px;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+      flex: 0 0 auto;
+    }
+    .fx-list::-webkit-scrollbar { display: none; }
+    .fx-list button {
+      width: auto;
+      white-space: nowrap;
+      grid-template-columns: auto auto;
+      padding: 9px 12px;
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .fx-list button.is-on { background: rgba(255, 255, 255, 0.16); }
+    .fx-cta {
+      flex-direction: row;
+      margin-top: 0;
+    }
+    .fx-cta .ghost { display: none; }
+    .fx-cta a { flex: 1; padding: 10px 14px; font-size: 0.88rem; }
+
+    .fx-stage {
+      min-height: auto;
+      overflow: visible;
+      display: block;
+      background: var(--bg);
+    }
+    .fx-stage::before { display: none; }
+
+    .fx-panel,
+    .fx-panel.is-on,
+    .fx-panel[hidden] {
+      position: relative;
+      inset: auto;
+      display: flex !important;
+      flex-direction: column;
+      opacity: 1 !important;
+      visibility: visible !important;
+      transform: none !important;
+      pointer-events: auto !important;
+      z-index: 1;
+      min-height: auto;
+      margin: 0 0 14px;
+      background: var(--paper);
+      border-bottom: 1px solid var(--line);
+      scroll-margin-top: calc(var(--nav, 72px) + 120px);
+    }
+    .fx-panel:last-child { margin-bottom: 0; border-bottom: 0; }
+
+    .fx-top { padding: 26px 20px 0; max-width: none; }
+    .fx-top h2 { font-size: 1.55rem; }
+    .fx-mid {
+      padding: 20px 20px 4px;
+      flex: 0 0 auto;
+      justify-content: flex-start;
+      gap: 20px;
+    }
+    .fx-steps {
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    .fx-step {
+      padding: 0;
+      display: grid;
+      grid-template-columns: 2.2rem 1fr;
+      gap: 4px 10px;
+      align-items: start;
+    }
+    .fx-step .n {
+      grid-row: 1 / span 2;
+      font-size: 1.25rem;
+      margin-bottom: 0;
+      padding-top: 2px;
+    }
+    .fx-step:not(:last-child)::after { display: none; }
+    .fx-beats {
+      grid-template-columns: 1fr;
+      gap: 14px;
+      padding-top: 16px;
+    }
+    .fx-film { margin-top: 18px; padding: 12px 0 8px; }
+    .fx-track { padding: 0 20px 8px; }
+    .fx-shot {
+      flex-basis: min(78%, 340px);
+      width: min(78%, 340px);
+      height: clamp(160px, 42vw, 210px);
+      border-radius: 14px;
+    }
+    .fx-bar {
+      padding: 8px 20px 72px;
+      padding-left: 20px;
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .fx-keys { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fx-panel,
+    .fx-shot,
+    .fx-track {
+      transition: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
+</style>
+
+<script>
+  function initFeaturesExplorer(root: HTMLElement) {
+    if (root.dataset.fxReady === "1") return;
+    root.dataset.fxReady = "1";
+
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const mqMobile = window.matchMedia("(max-width: 900px)");
+    const isMobile = () => mqMobile.matches;
+
+    const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-fx-tab]"));
+    const panels = Array.from(root.querySelectorAll<HTMLElement>("[data-fx-panel]"));
+    const ids = panels.map((p) => p.dataset.fxPanel || "");
+    let active = 0;
+    let scrollingTo = false;
+    let wheelCooling = false;
+    const WHEEL_COOLDOWN_MS = 520;
+
+    type FilmApi = { next: () => void; prev: () => void };
+    const films: FilmApi[] = panels.map((panel) => wireFilm(panel, reduce));
+
+    function navHeight() {
+      const raw = getComputedStyle(document.documentElement).getPropertyValue("--nav").trim();
+      const n = Number.parseFloat(raw);
+      return Number.isFinite(n) ? n : 72;
+    }
+
+    /** Explorer fills the viewport under the nav — ready for tab wheel nav. */
+    function isExplorerPinned() {
+      const rect = root.getBoundingClientRect();
+      const nav = navHeight();
+      return rect.top <= nav + 4 && rect.bottom >= window.innerHeight * 0.62;
+    }
+
+    function markActive(i: number) {
+      active = i;
+      tabs.forEach((b, bi) => {
+        const on = bi === i;
+        b.classList.toggle("is-on", on);
+        b.setAttribute("aria-selected", on ? "true" : "false");
+        if (on && isMobile()) {
+          b.scrollIntoView({
+            inline: "center",
+            block: "nearest",
+            behavior: reduce ? "auto" : "smooth",
+          });
+        }
+      });
+      const id = ids[i];
+      if (id && location.hash !== `#${id}`) {
+        history.replaceState(null, "", `#${id}`);
+      }
+    }
+
+    function select(i: number, fromClick = false) {
+      if (i < 0 || i >= panels.length) return;
+      markActive(i);
+
+      if (isMobile()) {
+        panels.forEach((p) => {
+          p.classList.add("is-on");
+          p.hidden = false;
+        });
+        if (fromClick) {
+          scrollingTo = true;
+          panels[i].scrollIntoView({
+            behavior: reduce ? "auto" : "smooth",
+            block: "start",
+          });
+          window.setTimeout(() => {
+            scrollingTo = false;
+          }, 700);
+        }
+        return;
+      }
+
+      panels.forEach((p, pi) => {
+        const on = pi === i;
+        p.classList.toggle("is-on", on);
+        p.hidden = !on;
+      });
+    }
+
+    function applyMode() {
+      if (isMobile()) {
+        panels.forEach((p) => {
+          p.hidden = false;
+          p.classList.add("is-on");
+        });
+      } else {
+        panels.forEach((p, pi) => {
+          const on = pi === active;
+          p.hidden = !on;
+          p.classList.toggle("is-on", on);
+        });
+      }
+    }
+
+    tabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        const i = Number(tab.dataset.fxIndex || 0);
+        select(i, true);
+      });
+    });
+
+    const hash = (location.hash || "").replace("#", "");
+    const start = Math.max(0, ids.indexOf(hash));
+    select(start, false);
+    applyMode();
+    if (isMobile() && hash && ids.includes(hash)) {
+      requestAnimationFrame(() => {
+        document.getElementById(hash)?.scrollIntoView({ behavior: "auto", block: "start" });
+      });
+    }
+
+    const onMq = () => applyMode();
+    if (mqMobile.addEventListener) mqMobile.addEventListener("change", onMq);
+    else mqMobile.addListener(onMq);
+
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver(
+        (entries) => {
+          if (!isMobile() || scrollingTo) return;
+          let best: IntersectionObserverEntry | null = null;
+          for (const en of entries) {
+            if (!en.isIntersecting) continue;
+            if (!best || en.intersectionRatio > best.intersectionRatio) best = en;
+          }
+          if (!best) return;
+          const idx = ids.indexOf((best.target as HTMLElement).id);
+          if (idx >= 0 && idx !== active) markActive(idx);
+        },
+        { rootMargin: "-30% 0px -50% 0px", threshold: [0.15, 0.4, 0.7] }
+      );
+      panels.forEach((p) => io.observe(p));
+    }
+
+    window.addEventListener("keydown", (e) => {
+      const tag = (e.target as HTMLElement | null)?.tagName || "";
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      if (!isMobile() && (e.key === "ArrowDown" || e.key === "j")) {
+        e.preventDefault();
+        select(Math.min(panels.length - 1, active + 1));
+      } else if (!isMobile() && (e.key === "ArrowUp" || e.key === "k")) {
+        e.preventDefault();
+        select(Math.max(0, active - 1));
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        films[active]?.next();
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        films[active]?.prev();
+      }
+    });
+
+    /* Desktop: vertical wheel / trackpad switches feature tabs while explorer fills the view */
+    const onWheel = (e: WheelEvent) => {
+      if (isMobile() || reduce) return;
+      if (Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
+
+      const track = (e.target as HTMLElement | null)?.closest?.("[data-fx-track]");
+      if (track instanceof HTMLElement) {
+        const canScrollX = track.scrollWidth > track.clientWidth + 4;
+        if (canScrollX && Math.abs(e.deltaX) >= Math.abs(e.deltaY) * 0.6) return;
+      }
+
+      if (!isExplorerPinned()) return;
+
+      const goingDown = e.deltaY > 0;
+      const goingUp = e.deltaY < 0;
+      const canGoDown = goingDown && active < panels.length - 1;
+      const canGoUp = goingUp && active > 0;
+
+      if (!canGoDown && !canGoUp) return;
+
+      e.preventDefault();
+      if (wheelCooling) return;
+      wheelCooling = true;
+      select(goingDown ? active + 1 : active - 1);
+      window.setTimeout(() => {
+        wheelCooling = false;
+      }, WHEEL_COOLDOWN_MS);
+    };
+    window.addEventListener("wheel", onWheel, { passive: false });
+  }
+
+  function wireFilm(panel: HTMLElement, reduce: boolean): { next: () => void; prev: () => void } {
+    const track = panel.querySelector<HTMLElement>("[data-fx-track]");
+    const shots = Array.from(panel.querySelectorAll<HTMLElement>(".fx-shot"));
+    const prev = panel.querySelector<HTMLButtonElement>("[data-fx-prev]");
+    const next = panel.querySelector<HTMLButtonElement>("[data-fx-next]");
+    const count = panel.querySelector<HTMLElement>("[data-fx-count]");
+    const total = shots.length;
+    let index = 0;
+
+    if (!track || !prev || !next || !count || !total) {
+      return { next: () => {}, prev: () => {} };
+    }
+
+    function go(i: number) {
+      index = Math.max(0, Math.min(total - 1, i));
+      const el = shots[index];
+      const left = el.offsetLeft - (track!.clientWidth - el.clientWidth) / 2;
+      track!.scrollTo({ left, behavior: reduce ? "auto" : "smooth" });
+      sync();
+    }
+
+    function nearest() {
+      const mid = track!.scrollLeft + track!.clientWidth / 2;
+      let best = 0;
+      let bestD = Infinity;
+      shots.forEach((s, i) => {
+        const c = s.offsetLeft + s.clientWidth / 2;
+        const d = Math.abs(c - mid);
+        if (d < bestD) {
+          bestD = d;
+          best = i;
+        }
+      });
+      return best;
+    }
+
+    function sync() {
+      shots.forEach((s, i) => s.classList.toggle("is-current", i === index));
+      count!.textContent = `${index + 1} / ${total}`;
+      prev!.disabled = index === 0;
+      next!.disabled = index === total - 1;
+    }
+
+    prev.addEventListener("click", () => go(index - 1));
+    next.addEventListener("click", () => go(index + 1));
+    track.addEventListener(
+      "scroll",
+      () => {
+        const n = nearest();
+        if (n !== index) {
+          index = n;
+          sync();
+        }
+      },
+      { passive: true }
+    );
+
+    let drag = false;
+    let sx = 0;
+    let ss = 0;
+    let moved = false;
+    track.addEventListener("pointerdown", (e) => {
+      if (e.pointerType !== "mouse" || e.button !== 0) return;
+      drag = true;
+      moved = false;
+      sx = e.clientX;
+      ss = track.scrollLeft;
+      track.classList.add("is-drag");
+      track.setPointerCapture(e.pointerId);
+    });
+    track.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      const dx = e.clientX - sx;
+      if (Math.abs(dx) > 4) moved = true;
+      track.scrollLeft = ss - dx;
+    });
+    track.addEventListener("pointerup", (e) => {
+      if (!drag) return;
+      drag = false;
+      track.classList.remove("is-drag");
+      try {
+        track.releasePointerCapture(e.pointerId);
+      } catch {
+        /* ignore */
+      }
+      go(nearest());
+    });
+
+    shots.forEach((s, i) => {
+      s.addEventListener("click", () => {
+        if (!moved) go(i);
+      });
+    });
+
+    sync();
+    return {
+      next: () => go(index + 1),
+      prev: () => go(index - 1),
+    };
+  }
+
+  function boot() {
+    document.querySelectorAll<HTMLElement>("[data-features-explorer]").forEach(initFeaturesExplorer);
+  }
+  boot();
+  document.addEventListener("astro:page-load", boot);
+</script>
