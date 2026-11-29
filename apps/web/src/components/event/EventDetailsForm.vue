@@ -9,8 +9,20 @@
             <small v-if="errors.name" class="hint hint--error">{{ errors.name }}</small>
           </label>
 
+          <label class="field">
+            <span>שמות הזוג / בעלי השמחה</span>
+            <input
+              v-model="form.couple_names"
+              class="txt"
+              type="text"
+              maxlength="255"
+              placeholder="לדוגמה: נועה וגל"
+            />
+            <small class="hint">משמש בהודעות ובהזמנות. אם ריק — ייעשה שימוש בשם האירוע.</small>
+          </label>
+
           <div class="field" :class="{ disabled: !isPending }">
-            <span>תאריך ושעה</span>
+            <span>תאריך ושעת קבלת פנים</span>
             <VueDatePicker
               :disabled="!isPending"
               class="date-picker"
@@ -93,6 +105,46 @@
       </div>
     </div>
 
+    <div class="card venue-card">
+      <h2 class="card-title">מקום וקישורים</h2>
+      <p class="card-lede">פרטים אלה מופיעים בהודעות לאורחים כברירת מחדל. אפשר לעקוף אותם בעמוד ההודעות.</p>
+      <div class="venue-grid">
+        <label class="field">
+          <span>שם המקום</span>
+          <input v-model="form.venue_name" class="txt" type="text" maxlength="255" placeholder="אולם האירועים" />
+        </label>
+        <label class="field">
+          <span>כתובת</span>
+          <input v-model="form.venue_address" class="txt" type="text" maxlength="255" placeholder="רחוב, עיר" />
+        </label>
+        <label class="field">
+          <span>קישור Waze</span>
+          <input
+            v-model="form.waze_link"
+            class="txt"
+            type="url"
+            maxlength="500"
+            placeholder="https://waze.com/ul?q=..."
+            dir="ltr"
+          />
+          <small class="hint">אם ריק — ייווצר אוטומטית משם המקום והכתובת.</small>
+          <small v-if="errors.waze_link" class="hint hint--error">{{ errors.waze_link }}</small>
+        </label>
+        <label class="field">
+          <span>קישור למתנה (Bit / PayBox)</span>
+          <input
+            v-model="form.gift_link"
+            class="txt"
+            type="url"
+            maxlength="500"
+            placeholder="https://"
+            dir="ltr"
+          />
+          <small v-if="errors.gift_link" class="hint hint--error">{{ errors.gift_link }}</small>
+        </label>
+      </div>
+    </div>
+
     <div class="form-actions">
       <button type="submit" class="btn btn-primary" :disabled="loading">
         {{ loading ? "שומר..." : "שמירה" }}
@@ -119,10 +171,17 @@ export default defineComponent({
         image: null as File | null,
         event_type: "" as string,
         welcome_text: "" as string,
+        couple_names: "" as string,
+        venue_name: "" as string,
+        venue_address: "" as string,
+        waze_link: "" as string,
+        gift_link: "" as string,
       },
       errors: {
         name: "" as string,
         starts_at: "" as string,
+        waze_link: "" as string,
+        gift_link: "" as string,
       },
       imageExists: false as boolean,
       localPreviewUrl: "" as string,
@@ -175,6 +234,11 @@ export default defineComponent({
         starts_at: this.form.starts_at || "",
         event_type: this.form.event_type || "",
         welcome_text: this.form.welcome_text || "",
+        couple_names: this.form.couple_names || "",
+        venue_name: this.form.venue_name || "",
+        venue_address: this.form.venue_address || "",
+        waze_link: this.form.waze_link || "",
+        gift_link: this.form.gift_link || "",
       });
     },
   },
@@ -185,11 +249,21 @@ export default defineComponent({
       this.form.starts_at = this.event?.starts_at ?? "";
       this.form.event_type = this.event?.event_type || "";
       this.form.welcome_text = this.event?.config?.welcome_text || "";
+      this.form.couple_names = this.event?.config?.couple_names || "";
+      this.form.venue_name = this.event?.config?.venue_name || "";
+      this.form.venue_address = this.event?.config?.venue_address || "";
+      this.form.waze_link = this.event?.config?.waze_link || "";
+      this.form.gift_link = this.event?.config?.gift_link || "";
       this.imageExists = Boolean(this.event?.image);
       if (!this.form.image) this.revokeLocalPreview();
       this.$nextTick(() => {
         this.savedSnapshot = this.currentSnapshot;
       });
+    },
+
+    isHttpsLink(value: string): boolean {
+      const v = (value || "").trim();
+      return v === "" || /^https:\/\//i.test(v);
     },
 
     openFilePicker() {
@@ -223,10 +297,16 @@ export default defineComponent({
     },
 
     async submit() {
-      this.errors = { name: "", starts_at: "" };
+      this.errors = { name: "", starts_at: "", waze_link: "", gift_link: "" };
       if (!this.form.name) this.errors.name = "שם האירוע הינו שדה חובה";
       if (this.isPending && !this.form.starts_at) {
         this.errors.starts_at = "תאריך האירוע הינו שדה חובה";
+      }
+      if (!this.isHttpsLink(this.form.waze_link)) {
+        this.errors.waze_link = "קישור Waze חייב להתחיל ב-https://";
+      }
+      if (!this.isHttpsLink(this.form.gift_link)) {
+        this.errors.gift_link = "קישור המתנה חייב להתחיל ב-https://";
       }
       if (Object.values(this.errors).some(Boolean)) {
         Object.values(this.errors).forEach((error) => {
@@ -242,6 +322,11 @@ export default defineComponent({
         event_type: this.form.event_type || null,
         config: {
           welcome_text: this.form.welcome_text || "",
+          couple_names: this.form.couple_names || "",
+          venue_name: this.form.venue_name || "",
+          venue_address: this.form.venue_address || "",
+          waze_link: this.form.waze_link || "",
+          gift_link: this.form.gift_link || "",
         },
       };
       if (this.isPending) payload.starts_at = Time.toUTC(this.form.starts_at);
@@ -270,11 +355,27 @@ export default defineComponent({
   padding: 28px 32px;
   box-shadow: 0 8px 24px rgba(18, 16, 14, 0.08);
 }
+.card-title {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+.card-lede {
+  margin: 6px 0 18px;
+  color: #5e564e;
+  font-size: 0.95rem;
+}
 .details-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(240px, 0.9fr);
   gap: 24px;
   align-items: start;
+}
+.venue-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
 }
 .fields {
   display: flex;
@@ -411,7 +512,8 @@ export default defineComponent({
   opacity: 0.5;
 }
 @media (max-width: 900px) {
-  .details-grid {
+  .details-grid,
+  .venue-grid {
     grid-template-columns: 1fr;
   }
   .cover {

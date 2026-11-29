@@ -1,0 +1,751 @@
+/* Save the Date — public compositions. One viewport, no page scroll. */
+@import url("https://fonts.googleapis.com/css2?family=Bellefair&family=Heebo:wght@400;500;600;700&family=Frank+Ruhl+Libre:wght@500;700&family=Rubik:wght@400;500;600&display=swap");
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  font-family: Heebo, Rubik, sans-serif;
+  background: #111;
+  color: #1a1510;
+}
+
+.std-devbar {
+  position: fixed;
+  z-index: 40;
+  inset-inline: 0;
+  bottom: 0;
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  flex-wrap: wrap;
+  padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+  background: rgba(12, 12, 14, 0.88);
+  backdrop-filter: blur(8px);
+}
+
+.std-devbar[hidden] {
+  display: none !important;
+}
+
+.std-devbar .dev-d {
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font: 500 12px/1 Heebo, sans-serif;
+  background: #2a2a30;
+  color: #eee;
+  cursor: pointer;
+}
+
+.std-devbar .dev-d.is-on {
+  background: #e8e2d6;
+  color: #111;
+}
+
+.std-root {
+  --ink: #1c1914;
+  --muted: #6b645a;
+  --accent: #9a7b4f;
+  --surface: rgba(255, 252, 247, 0.92);
+  --line: rgba(28, 25, 20, 0.12);
+  --on-accent: #fffaf3;
+  --fh: "Frank Ruhl Libre", Bellefair, serif;
+  --fb: Heebo, Rubik, sans-serif;
+  --pad: clamp(10px, 2.2vh, 22px);
+  --gap: clamp(6px, 1.4vh, 14px);
+
+  position: relative;
+  height: 100dvh;
+  height: 100vh;
+  width: 100%;
+  overflow: hidden;
+  display: grid;
+  font-family: var(--fb);
+  color: var(--ink);
+}
+
+.std-root.is-embed .std-devbar {
+  display: none !important;
+}
+
+.std-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: radial-gradient(120% 80% at 50% 0%, #f7f1e6 0%, #e4dccf 55%, #d2c6b4 100%);
+}
+
+.std-photo {
+  position: absolute;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.std-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.std-sheet {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+  gap: var(--gap);
+  min-height: 0;
+  height: 100%;
+  padding: var(--pad);
+  padding-bottom: calc(var(--pad) + 4px);
+}
+
+.std-kicker {
+  margin: 0;
+  font-size: clamp(11px, 1.6vh, 14px);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.std-title {
+  margin: 0.15em 0 0;
+  font-family: var(--fh);
+  font-weight: 500;
+  font-size: clamp(28px, 5.5vh, 52px);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.std-date-g {
+  margin: 0;
+  font-size: clamp(13px, 1.9vh, 17px);
+  font-weight: 500;
+}
+
+.std-date-h {
+  margin: 2px 0 0;
+  font-size: clamp(12px, 1.6vh, 15px);
+  color: var(--muted);
+}
+
+.std-countdown {
+  margin-top: clamp(4px, 1vh, 10px);
+}
+
+.cd-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  max-width: 280px;
+}
+
+.cd-cell {
+  text-align: center;
+  padding: 4px 2px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.cd-cell .n {
+  display: block;
+  font-family: var(--fh);
+  font-size: clamp(16px, 2.6vh, 24px);
+  line-height: 1.1;
+}
+
+.cd-cell .l {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.cd-ended {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.std-message {
+  margin: 0;
+  font-family: var(--fh);
+  font-size: clamp(14px, 2.1vh, 20px);
+  line-height: 1.35;
+  color: var(--muted);
+  max-width: 28ch;
+}
+
+.std-venue-line {
+  margin: 0;
+  font-size: clamp(13px, 1.8vh, 16px);
+  font-weight: 500;
+}
+
+.std-nav-btns,
+.std-share {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.std-chip,
+.std-pill {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+  color: inherit;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font: 500 12px/1.2 var(--fb);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.std-pill.is-on {
+  background: var(--ink);
+  color: var(--on-accent);
+  border-color: var(--ink);
+}
+
+.std-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  margin-top: 2px;
+}
+
+.std-btn {
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 18px;
+  font: 600 14px/1.2 var(--fb);
+  cursor: pointer;
+}
+
+.std-btn-primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.std-cal {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.std-cal-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  inset-inline-start: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 200px;
+  padding: 6px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
+}
+
+.std-cal-menu[hidden] {
+  display: none !important;
+}
+
+.std-cal-menu button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  text-align: start;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font: 500 13px/1.2 var(--fb);
+  cursor: pointer;
+  color: #1a1510;
+}
+
+.std-cal-menu button:hover {
+  background: #f3efe6;
+}
+
+.std-rsvp-h {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.std-rsvp-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.std-rsvp-ok {
+  margin: 6px 0 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.std-teaser-text {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.std-teaser-link {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.std-foot {
+  margin-top: auto;
+  padding-top: 4px;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--muted) 70%, transparent);
+  opacity: 0.85;
+}
+
+/* classic */
+.d-classic {
+  --ink: #1c1914;
+  --muted: #6b645a;
+  --accent: #8d6b3e;
+  --on-accent: #fffaf3;
+  --fh: "Frank Ruhl Libre", serif;
+}
+
+.d-classic .std-bg {
+  background:
+    radial-gradient(90% 60% at 80% 10%, rgba(157, 122, 78, 0.18), transparent 55%),
+    linear-gradient(165deg, #f4efe6 0%, #e7dfd0 50%, #d9cfbe 100%);
+}
+
+.d-classic .std-photo {
+  inset: auto 50% 18% auto;
+  width: min(42vw, 220px);
+  height: min(28vh, 240px);
+  border-radius: 18px;
+  transform: translateX(50%);
+  box-shadow: 0 18px 50px rgba(40, 30, 10, 0.22);
+}
+
+.d-classic .std-sheet {
+  max-width: 420px;
+  margin-inline: auto;
+  text-align: center;
+  align-items: center;
+  background: var(--surface);
+  border-radius: 28px;
+  box-shadow: 0 20px 60px rgba(40, 30, 10, 0.12);
+  height: auto;
+  max-height: calc(100% - 2 * var(--pad));
+  margin-block: auto;
+  padding: clamp(12px, 2.4vh, 24px);
+  overflow: hidden;
+}
+
+.d-classic .cd-grid {
+  margin-inline: auto;
+}
+
+.d-classic .std-actions,
+.d-classic .std-cal {
+  align-items: center;
+}
+
+.d-classic .std-nav-btns,
+.d-classic .std-share,
+.d-classic .std-rsvp-row {
+  justify-content: center;
+}
+
+.d-classic .std-foot {
+  text-align: center;
+  width: 100%;
+}
+
+@media (max-height: 760px) {
+  .d-classic .std-photo {
+    display: none;
+  }
+}
+
+/* bleed */
+.d-bleed {
+  --ink: #f5efe6;
+  --muted: rgba(245, 239, 230, 0.78);
+  --accent: #c4a574;
+  --on-accent: #1a1510;
+  --line: rgba(245, 239, 230, 0.28);
+  --surface: rgba(20, 16, 12, 0.35);
+  --fh: Bellefair, "Frank Ruhl Libre", serif;
+}
+
+.d-bleed .std-bg {
+  background: #1a1510;
+}
+
+.d-bleed .std-photo {
+  inset: 0;
+  z-index: 0;
+}
+
+.d-bleed .std-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(12, 10, 8, 0.35) 0%, rgba(12, 10, 8, 0.55) 40%, rgba(12, 10, 8, 0.88) 100%);
+}
+
+.d-bleed .std-sheet {
+  justify-content: flex-end;
+  padding-bottom: clamp(16px, 3.5vh, 36px);
+}
+
+.d-bleed .cd-cell {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.d-bleed .std-chip,
+.d-bleed .std-pill {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--ink);
+}
+
+.d-bleed .std-pill.is-on {
+  background: var(--ink);
+  color: #1a1510;
+}
+
+.d-bleed .std-cal-menu {
+  background: #1e1a16;
+}
+
+.d-bleed .std-cal-menu button {
+  color: #f5efe6;
+}
+
+.d-bleed .std-cal-menu button:hover {
+  background: #2a2420;
+}
+
+/* split */
+.d-split {
+  --ink: #1e2a22;
+  --muted: #5a6b60;
+  --accent: #3f6b4e;
+  --on-accent: #f4f7f2;
+  --fh: "Frank Ruhl Libre", serif;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr;
+}
+
+.d-split .std-bg {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  background: linear-gradient(120deg, #e8e2d6 0%, #d5ddd4 100%);
+}
+
+.d-split .std-photo {
+  position: relative;
+  grid-column: 1;
+  grid-row: 1;
+  inset: auto;
+  height: 100%;
+  width: 100%;
+  clip-path: ellipse(92% 100% at 0% 50%);
+}
+
+.d-split .std-sheet {
+  grid-column: 2;
+  grid-row: 1;
+  justify-content: center;
+  padding-inline: clamp(14px, 3vw, 40px);
+}
+
+@media (max-width: 720px) {
+  .d-split {
+    grid-template-columns: 1fr;
+    grid-template-rows: 34% 1fr;
+  }
+  .d-split .std-photo {
+    grid-column: 1;
+    grid-row: 1;
+    clip-path: ellipse(120% 100% at 50% 0%);
+  }
+  .d-split .std-sheet {
+    grid-column: 1;
+    grid-row: 2;
+    padding-top: 8px;
+  }
+}
+
+/* date-hero */
+.d-date-hero {
+  --ink: #0f1c2e;
+  --muted: #5a6574;
+  --accent: #d4784a;
+  --on-accent: #fff8f3;
+  --fh: Bellefair, serif;
+}
+
+.d-date-hero .std-bg {
+  background:
+    radial-gradient(70% 50% at 20% 80%, rgba(212, 120, 74, 0.2), transparent 60%),
+    linear-gradient(180deg, #f7f4ef 0%, #ebe6de 100%);
+}
+
+.d-date-hero .std-photo {
+  inset: 8% auto auto 8%;
+  width: min(28vw, 180px);
+  height: min(28vw, 180px);
+  border-radius: 50%;
+  box-shadow: 0 12px 40px rgba(15, 28, 46, 0.18);
+}
+
+.d-date-hero .std-sheet {
+  justify-content: center;
+  max-width: 560px;
+  margin-inline: auto;
+}
+
+.d-date-hero .std-date {
+  order: -1;
+}
+
+.d-date-hero .std-date-g {
+  font-family: var(--fh);
+  font-size: clamp(42px, 11vh, 96px);
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  font-weight: 400;
+}
+
+.d-date-hero .std-date-h {
+  font-size: clamp(13px, 1.8vh, 16px);
+  margin-top: 8px;
+}
+
+.d-date-hero .std-title {
+  font-size: clamp(24px, 4.2vh, 40px);
+}
+
+@media (max-width: 640px) {
+  .d-date-hero .std-photo {
+    inset: 4% 4% auto auto;
+    width: 88px;
+    height: 88px;
+  }
+}
+
+/* frame */
+.d-frame {
+  --ink: #3d2c1e;
+  --muted: #7a6a58;
+  --accent: #b08d57;
+  --on-accent: #fffaf2;
+  --fh: Bellefair, "Frank Ruhl Libre", serif;
+}
+
+.d-frame .std-bg {
+  background:
+    repeating-linear-gradient(
+      -12deg,
+      transparent,
+      transparent 18px,
+      rgba(176, 141, 87, 0.05) 18px,
+      rgba(176, 141, 87, 0.05) 19px
+    ),
+    linear-gradient(160deg, #faf6f0, #efe6d8);
+}
+
+.d-frame .std-photo {
+  position: absolute;
+  top: clamp(10px, 2.5vh, 22px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(42%, 150px);
+  height: clamp(70px, 12vh, 110px);
+  border-radius: 4px;
+  box-shadow: 0 10px 28px rgba(61, 44, 30, 0.18);
+  z-index: 3;
+}
+
+.d-frame .std-photo img {
+  border-radius: 4px;
+}
+
+.d-frame .std-sheet {
+  max-width: 440px;
+  margin: auto;
+  height: auto;
+  max-height: calc(100% - 2 * var(--pad));
+  text-align: center;
+  align-items: center;
+  border: 1px solid rgba(176, 141, 87, 0.45);
+  outline: 1px solid rgba(176, 141, 87, 0.25);
+  outline-offset: 6px;
+  border-radius: 4px;
+  background: rgba(255, 252, 247, 0.9);
+  padding: clamp(14px, 2.8vh, 26px);
+  padding-top: clamp(88px, 16vh, 140px);
+  box-shadow: 0 16px 48px rgba(61, 44, 30, 0.1);
+  overflow: hidden;
+}
+
+.d-frame .cd-grid,
+.d-frame .std-actions {
+  margin-inline: auto;
+  align-items: center;
+}
+
+.d-frame .std-cal {
+  align-items: center;
+}
+
+.d-frame .std-nav-btns,
+.d-frame .std-share,
+.d-frame .std-rsvp-row {
+  justify-content: center;
+}
+
+.d-frame .std-foot {
+  text-align: center;
+  width: 100%;
+}
+
+/* night */
+.d-night {
+  --ink: #e8e4dc;
+  --muted: rgba(232, 228, 220, 0.7);
+  --accent: #8fa8c4;
+  --on-accent: #0c0e14;
+  --line: rgba(232, 228, 220, 0.2);
+  --surface: rgba(20, 24, 34, 0.72);
+  --fh: "Frank Ruhl Libre", serif;
+}
+
+.d-night .std-bg {
+  background:
+    radial-gradient(80% 50% at 70% 0%, rgba(143, 168, 196, 0.22), transparent 55%),
+    radial-gradient(60% 40% at 10% 100%, rgba(90, 70, 110, 0.25), transparent 50%),
+    linear-gradient(180deg, #12141c 0%, #0c0e14 100%);
+}
+
+.d-night .std-photo {
+  inset: 0 0 42% 0;
+  mask-image: linear-gradient(180deg, #000 55%, transparent 100%);
+}
+
+.d-night .std-sheet {
+  justify-content: flex-end;
+  background: linear-gradient(180deg, transparent, rgba(8, 10, 16, 0.75) 28%);
+}
+
+.d-night .cd-cell {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.d-night .std-chip,
+.d-night .std-pill {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink);
+}
+
+.d-night .std-pill.is-on {
+  background: var(--ink);
+  color: #0c0e14;
+}
+
+.d-night .std-cal-menu {
+  background: #161a24;
+}
+
+.d-night .std-cal-menu button {
+  color: #e8e4dc;
+}
+
+.d-night .std-cal-menu button:hover {
+  background: #222836;
+}
+
+@media (max-height: 700px) {
+  .std-root {
+    --gap: 5px;
+    --pad: 10px;
+  }
+  .std-title {
+    font-size: clamp(22px, 4.5vh, 36px);
+  }
+  .std-message {
+    font-size: 13px;
+  }
+  .cd-cell {
+    padding: 2px;
+  }
+  .std-btn {
+    padding: 8px 14px;
+    font-size: 13px;
+  }
+}
+
+.std-root.is-compact {
+  --gap: 4px;
+  --pad: 8px;
+}
+
+.std-root.is-compact .std-title {
+  font-size: clamp(20px, 4vh, 32px);
+}
+
+.std-root.is-compact .std-message {
+  font-size: 12px;
+  max-width: 34ch;
+}
+
+.std-root.is-compact .std-btn {
+  padding: 7px 12px;
+  font-size: 12px;
+}
+
+.std-root.is-compact .cd-cell .n {
+  font-size: clamp(14px, 2.2vh, 18px);
+}
+
+.std-root.is-compact .std-pill,
+.std-root.is-compact .std-chip {
+  padding: 5px 10px;
+  font-size: 11px;
+}
+
+.std-root.is-scaled .std-sheet {
+  transform: scale(var(--std-scale, 1));
+  transform-origin: center center;
+}
+
+.d-bleed.is-scaled .std-sheet,
+.d-night.is-scaled .std-sheet,
+.d-split.is-scaled .std-sheet {
+  transform-origin: center bottom;
+}

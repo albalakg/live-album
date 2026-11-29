@@ -388,6 +388,7 @@ const EventModule = {
 
     UPDATE_EVENT(state: IEventModuleState, event: any) {
       state.event.name = event?.name ?? "";
+      state.event.event_type = event?.event_type ?? state.event.event_type ?? "";
       state.event.starts_at = event.starts_at
         ? Time.convertToLocalTime(event.starts_at)
         : "";
@@ -396,8 +397,6 @@ const EventModule = {
         : "";
       state.event.image = event?.image ?? "";
       state.event.fullPath = event?.fullPath ?? "";
-
-      console.log({ event });
 
       if (event?.config) {
         state.event.config = event?.config;

@@ -145,6 +145,7 @@
   .msg-note.red { background: #fbe3e5; color: #6a1620; }
   .msg-note.green { background: #dff1e5; color: #11432a; }
   .msg-note.grey { background: #efeae3; color: #34302b; }
+  .msg-note-link { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; &:hover { opacity: 0.85; } }
   .msg-q-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
   .msg-resched { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; background: var(--gs-soft); border-radius: 14px; padding: 12px; margin-top: 10px; .gs-input { width: auto; min-width: 220px; } }
   .msg-guest-chips { display: flex; gap: 6px; flex-wrap: wrap; }

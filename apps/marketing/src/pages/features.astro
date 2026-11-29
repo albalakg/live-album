@@ -1,0 +1,105 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import FeaturesExplorer from "../components/FeaturesExplorer.astro";
+import RelatedLinks from "../components/RelatedLinks.astro";
+import { FEATURES } from "../data/features";
+import { appPath } from "../lib/appUrl";
+import { breadcrumbNode, graph, organizationNode } from "../lib/schema";
+import { SITE_ORIGIN } from "@snapshare/design/site";
+
+const title = "יכולות SnapShare | אלבום חי, QR, טריוויה וחיפוש סלפי";
+const description =
+  "מה כולל SnapShare: אלבום דיגיטלי חי, גלריה להורדה, כרטיס QR, הגנה על תמונות, דף אירוע, חיפוש לפי סלפי וטריוויה.";
+
+const relatedLinks = [
+  { slug: "/how-it-works", anchor: "איך זה עובד" },
+  { slug: "/live-photo-wall", anchor: "קיר תמונות חי" },
+  { slug: "/qr-photo-sharing", anchor: "שיתוף תמונות עם QR" },
+  { slug: "/pricing", anchor: "מחירים ומסלולים" },
+  { slug: "/faq", anchor: "שאלות נפוצות" },
+  { slug: "/order", anchor: "פתחו אירוע ניסיון בחינם" },
+];
+
+const schema = graph([
+  organizationNode(),
+  breadcrumbNode([
+    { name: "SnapShare", path: "/" },
+    { name: "יכולות", path: "/features" },
+  ]),
+  {
+    "@type": "CollectionPage",
+    "@id": `${SITE_ORIGIN}/features#page`,
+    name: title,
+    description,
+    url: `${SITE_ORIGIN}/features`,
+    isPartOf: { "@id": `${SITE_ORIGIN}/#website` },
+    mainEntity: {
+      "@type": "ItemList",
+      itemListElement: FEATURES.map((f, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        name: f.title,
+        url: `${SITE_ORIGIN}/features#${f.id}`,
+        description: f.lead,
+      })),
+    },
+  },
+]);
+---
+<BaseLayout title={title} description={description} path="/features" schema={schema}>
+  <FeaturesExplorer />
+
+  <section class="fx-page-cta">
+    <div class="wrap">
+      <h2>מוכנים לראות את האירוע שלכם על המסך?</h2>
+      <p>פתחו ניסיון חינם, בלי כרטיס אשראי. תשלום אחד לאירוע, בלי מנוי — כשתהיו מוכנים.</p>
+      <a class="btn btn-on-dark" href={appPath("/order")}>נסו בחינם ←</a>
+    </div>
+  </section>
+
+  <section class="fx-related" aria-label="קישורים נוספים">
+    <div class="wrap">
+      <RelatedLinks links={relatedLinks} />
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .fx-page-cta {
+    background: linear-gradient(160deg, var(--deep) 0%, #261e18 100%);
+    color: #fff;
+    padding: 72px 0;
+    text-align: center;
+  }
+  .fx-page-cta h2 {
+    font-family: var(--brand);
+    font-weight: 800;
+    font-size: clamp(1.6rem, 3vw, 2.2rem);
+    letter-spacing: -0.02em;
+    margin-bottom: 12px;
+  }
+  .fx-page-cta p {
+    color: rgba(255, 255, 255, 0.72);
+    max-width: 28em;
+    margin: 0 auto 28px;
+  }
+  .fx-related {
+    padding: 48px 0 64px;
+    background: var(--bg);
+  }
+  .fx-related :global(.related) {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: 28px 28px 32px;
+  }
+  @media (max-width: 720px) {
+    .fx-related {
+      padding: 32px 0 48px;
+    }
+    .fx-related :global(.related) {
+      padding: 22px 18px 24px;
+      border-radius: 18px;
+    }
+  }
+</style>

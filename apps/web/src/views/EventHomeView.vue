@@ -203,6 +203,11 @@
           <strong>ממתינים לבדיקה</strong>
           <small>{{ pendingDisplay }} ממתינים</small>
         </router-link>
+        <router-link class="qcard" to="/event/people">
+          <span class="ico" aria-hidden="true" v-html="actionIcons.people"></span>
+          <strong>אנשים באלבום</strong>
+          <small>שמות, מיזוג והסתרה · פרימיום</small>
+        </router-link>
       </section>
 
       <section class="card links">
@@ -236,6 +241,7 @@ const ACTION_ICONS = {
   upload: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect fill="none" x="7" y="2.5" width="10" height="19" rx="2.5"/><path fill="none" d="M11 18.5h2"/></svg>`,
   qr: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect fill="none" x="4" y="4" width="7" height="7" rx="1.2"/><rect fill="none" x="13" y="4" width="7" height="7" rx="1.2"/><rect fill="none" x="4" y="13" width="7" height="7" rx="1.2"/><path d="M14 14h2v2h-2zm3 0h3v3h-2v2h-3v-3h2z" fill="currentColor" stroke="none"/></svg>`,
   mod: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path fill="none" d="M12 3 5 6v5c0 5 3.2 8.6 7 10 3.8-1.4 7-5 7-10V6z"/><path fill="none" d="M9.5 12.2 11.2 14l3.5-4"/></svg>`,
+  people: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.2" fill="none"/><circle cx="16.5" cy="9.5" r="2.4" fill="none"/><path fill="none" d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path fill="none" d="M13.2 19c.3-2.2 1.7-3.5 3.5-3.5 1.3 0 2.4.7 3 1.9"/></svg>`,
 };
 
 const EMPTY_RATES = {

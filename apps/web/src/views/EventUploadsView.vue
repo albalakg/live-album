@@ -1,9 +1,21 @@
 <template>
-  <div
+  <main
     class="upload-guest"
-    :class="{ 'upload-guest--cover': !loading && canShow && event }"
-    :style="coverStyle"
+    :class="{
+      'upload-guest--cover': showCoverShell,
+      'upload-guest--ready': !loading && canShow && event,
+    }"
   >
+    <img
+      v-if="showCoverShell && coverSrc"
+      class="upload-guest-cover"
+      :src="coverSrc"
+      alt=""
+      width="1080"
+      height="1920"
+      decoding="async"
+    />
+
     <MediaEditorModal
       :open="editorOpen"
       :file="selectedFile"
@@ -11,21 +23,36 @@
       @confirm="onEditorConfirm"
     />
 
-    <div v-if="loading" class="upload-guest-state">
-      <p class="upload-guest-brand">SnapShare</p>
-      <h1>רק רגע, מסיים לטעון…</h1>
-    </div>
+    <div
+      v-if="loading || (canShow && event)"
+      class="upload-guest-scrim"
+      :class="{ 'upload-guest-scrim--loading': loading }"
+    >
+      <template v-if="loading">
+        <p class="upload-guest-brand upload-guest-brand--on-cover">SnapShare</p>
+        <h1 class="upload-guest-title upload-guest-title--skel">רק רגע, מסיים לטעון…</h1>
+        <button
+          class="upload-guest-cta"
+          type="button"
+          disabled
+          aria-busy="true"
+          aria-label="טוען עמוד העלאה"
+        >
+          <span class="upload-guest-cta-text">טוען…</span>
+        </button>
+      </template>
 
-    <template v-else-if="canShow && event">
-      <div class="upload-guest-scrim">
+      <template v-else-if="canShow && event">
         <h1 v-if="displayName" class="upload-guest-title">{{ event.name }}</h1>
         <p v-if="displayDate" class="upload-guest-date">{{ eventDate }}</p>
 
         <button
+          ref="uploadCta"
           class="upload-guest-cta"
           :class="{ 'upload-guest-cta--uploading': isUploading }"
           type="button"
           :disabled="isUploading"
+          :aria-controls="fileInputId"
           @click="triggerFileUpload"
         >
           <span
@@ -46,28 +73,45 @@
         >
           צפו באלבום
         </router-link>
+        <router-link
+          v-if="showFindMeLink"
+          class="upload-guest-album upload-guest-findme"
+          :to="findMePath"
+        >
+          מצא אותי באלבום
+        </router-link>
 
         <input
+          :id="fileInputId"
           type="file"
           ref="fileInput"
+          class="upload-guest-file"
           :accept="acceptFileTypes"
+          :aria-label="welcomeText"
           @change="handleFileChange"
-          style="display: none"
         />
-      </div>
-    </template>
+      </template>
+    </div>
 
     <div v-else class="upload-guest-state">
       <p class="upload-guest-brand">SnapShare</p>
       <h1>מצטערים, אך האירוע אינו פעיל כרגע</h1>
       <p class="upload-guest-state-body">בדקו עם המארחים או נסו שוב מאוחר יותר.</p>
     </div>
-  </div>
+  </main>
 </template>
 
 <script lang="ts">
 import { IUserInfo, IEvent } from "@/helpers/interfaces";
-import { defineComponent, ref, computed } from "vue";
+import {
+  computed,
+  defineComponent,
+  nextTick,
+  onBeforeUnmount,
+  ref,
+  watch,
+} from "vue";
+import { useRoute, useRouter } from "vue-router";
 import { useStore } from "vuex";
 import { StatusEnum } from "@/helpers/enums";
 import Auth from "@/helpers/Auth";
@@ -75,6 +119,10 @@ import MediaEditorModal from "@/components/event/MediaEditorModal.vue";
 import { notify } from "@/helpers/notify";
 import { validateUploadFile } from "@/helpers/uploadValidation";
 import { getOrCreateDeviceId, trackEvent } from "@/helpers/deviceAnalytics";
+import {
+  useWebMCPTools,
+  type WebMCPToolDefinition,
+} from "@/composables/useWebMCPTool";
 
 export default defineComponent({
   name: "EventUploadsView",
@@ -85,35 +133,119 @@ export default defineComponent({
 
   setup() {
     const store = useStore();
+    const route = useRoute();
+    const router = useRouter();
     const fileInput = ref<HTMLInputElement | null>(null);
+    const uploadCta = ref<HTMLButtonElement | null>(null);
+    const fileInputId = "guest-upload-file";
 
+    const loading = ref(true);
     const isUploading = ref(false);
     const uploadProgress = ref(0);
-
-    const videoUploadEnabled = computed(() => {
-      const event = store.getters["event/getEvent"] as IEvent | null;
-      return event?.config?.video_upload_enabled ?? true;
-    });
-
-    const acceptFileTypes = computed(() =>
-      videoUploadEnabled.value ? "image/*,video/*" : "image/*",
-    );
-
-    const triggerFileUpload = () => {
-      if (fileInput.value) {
-        fileInput.value.click();
-      }
-    };
-
     const editorOpen = ref(false);
     const selectedFile = ref<File | null>(null);
 
-    const handleFileChange = async (event: Event) => {
-      const target = event.target as HTMLInputElement;
+    const event = computed(
+      () => store.getters["event/getEvent"] as IEvent | null
+    );
+    const user = computed(
+      () => store.getters["user/getUser"] as IUserInfo | null
+    );
+
+    const canShow = computed(() => {
+      if (loading.value) return false;
+      if (event.value?.status === StatusEnum.IN_PROGRESS) return true;
+      if (
+        event.value?.status !== StatusEnum.IN_PROGRESS &&
+        event.value?.user_id === user.value?.id
+      ) {
+        return true;
+      }
+      return false;
+    });
+
+    const displayName = computed(
+      () => event.value?.config.preview_site_display_name ?? false
+    );
+    const displayImage = computed(
+      () => event.value?.config.preview_site_display_image ?? false
+    );
+    const displayDate = computed(
+      () => event.value?.config.preview_site_display_date ?? false
+    );
+    const showAlbumPageLink = computed(
+      () =>
+        event.value?.config?.preview_link_to_album_page_from_upload_page ??
+        false
+    );
+    const welcomeText = computed(
+      () => event.value?.config?.welcome_text || "תעלו ותשתפו"
+    );
+    const eventDate = computed(() =>
+      String(store.getters["event/getEventDate"] || "").replaceAll("/", ".")
+    );
+    const albumPagePath = computed(() => {
+      const eventPath = event.value?.path ?? route.params.event_path;
+      return `/event/open-gallery/${eventPath}`;
+    });
+    const showFindMeLink = computed(
+      () =>
+        Boolean(event.value?.face_recognition?.enabled) &&
+        event.value?.face_recognition?.status === "ready"
+    );
+    const findMePath = computed(() => `${albumPagePath.value}?findme=1`);
+
+    const videoUploadEnabled = computed(() => {
+      return event.value?.config?.video_upload_enabled ?? true;
+    });
+
+    const acceptFileTypes = computed(() =>
+      videoUploadEnabled.value ? "image/*,video/*" : "image/*"
+    );
+
+    const coverSrc = computed(() => {
+      if (!(canShow.value && event.value) && !loading.value) return "";
+      if (canShow.value && displayImage.value) {
+        return String(store.getters["event/getEventImage"] || "");
+      }
+      if (canShow.value) return "/assets/upload-default-image.png";
+      return "";
+    });
+
+    const showCoverShell = computed(
+      () => loading.value || Boolean(canShow.value && event.value)
+    );
+
+    let prevTitle = "";
+
+    watch(
+      () => [canShow.value, event.value?.name] as const,
+      ([ok, name]) => {
+        if (!ok || !name) return;
+        if (!prevTitle) prevTitle = document.title;
+        document.title = `${name} · העלאה · SnapShare`;
+      }
+    );
+
+    onBeforeUnmount(() => {
+      if (prevTitle) document.title = prevTitle;
+    });
+
+    const triggerFileUpload = () => {
+      fileInput.value?.click();
+    };
+
+    const focusUploadCta = async () => {
+      await nextTick();
+      uploadCta.value?.focus();
+      uploadCta.value?.scrollIntoView({ block: "center", behavior: "smooth" });
+    };
+
+    const handleFileChange = async (ev: Event) => {
+      const target = ev.target as HTMLInputElement;
       const file = target.files?.[0];
       if (!file) return;
 
-      // reset input כדי שאפשר יהיה לבחור שוב אותו קובץ
       target.value = "";
 
       const validation = validateUploadFile(file, {
@@ -128,13 +260,11 @@ export default defineComponent({
         return;
       }
 
-      // אם וידאו - מעלה רגיל (בלי עורך)
       if (file.type.startsWith("video/")) {
-        await uploadOriginalOnly(file);
+        await uploadFileWithProgress(file);
         return;
       }
 
-      // אם תמונה - פותח עורך
       selectedFile.value = file;
       editorOpen.value = true;
     };
@@ -144,12 +274,11 @@ export default defineComponent({
       selectedFile.value = null;
     };
 
-    const updateUploadProgress = (event: ProgressEvent) => {
-      if (!event.total) return;
-
+    const updateUploadProgress = (ev: ProgressEvent) => {
+      if (!ev.total) return;
       uploadProgress.value = Math.min(
         100,
-        Math.round((event.loaded * 100) / event.total),
+        Math.round((ev.loaded * 100) / ev.total)
       );
     };
 
@@ -185,15 +314,89 @@ export default defineComponent({
       }
     };
 
-    const uploadOriginalOnly = uploadFileWithProgress;
-
-    // תמונה ערוכה: מעלה קובץ אחד (התמונה הסופית מהעורך)
     const onEditorConfirm = async (payload: { file: File }) => {
       closeEditor();
       await uploadFileWithProgress(payload.file);
     };
 
+    const agentReady = computed(
+      () => !loading.value && canShow.value && Boolean(event.value)
+    );
+
+    const webmcpTools = computed((): WebMCPToolDefinition[] => {
+      if (!agentReady.value || !event.value) return [];
+      const ev = event.value;
+      const tools: WebMCPToolDefinition[] = [
+        {
+          name: "get_event_upload_info",
+          description:
+            "Returns guest upload page details for the current SnapShare event (name, date, welcome text, album link).",
+          inputSchema: { type: "object", properties: {} },
+          annotations: {
+            readOnlyHint: true,
+            untrustedContentHint: true,
+          },
+          execute: async () => ({
+            event_name: ev.name,
+            event_path: ev.path,
+            event_date: eventDate.value,
+            welcome_text: welcomeText.value,
+            album_link_enabled: showAlbumPageLink.value,
+            album_path: showAlbumPageLink.value ? albumPagePath.value : null,
+            video_upload_enabled: videoUploadEnabled.value,
+            status: ev.status,
+          }),
+        },
+        {
+          name: "focus_upload_cta",
+          description:
+            "Focuses the guest upload button so the visitor can pick a photo or video. File pickers cannot be automated by agents.",
+          inputSchema: { type: "object", properties: {} },
+          annotations: { readOnlyHint: false },
+          execute: async () => {
+            await focusUploadCta();
+            return {
+              focused: true,
+              message:
+                "Ask the guest to choose a file from the system picker after focusing the button.",
+            };
+          },
+        },
+      ];
+
+      if (showAlbumPageLink.value) {
+        tools.push({
+          name: "open_event_gallery",
+          description: "Navigate to the live guest gallery for this event.",
+          inputSchema: { type: "object", properties: {} },
+          annotations: { readOnlyHint: false },
+          execute: async () => {
+            await router.push(albumPagePath.value);
+            return { navigated_to: albumPagePath.value };
+          },
+        });
+      }
+
+      return tools;
+    });
+
+    useWebMCPTools(webmcpTools, agentReady);
+
+    async function getEventDetails() {
+      const eventPath = String(route.params.event_path || "");
+      await store.dispatch("event/getEventBaseInfo", eventPath);
+      loading.value = false;
+      if (eventPath && canShow.value) {
+        trackEvent(eventPath, "upload_page_view");
+      }
+    }
+
+    void getEventDetails();
+
     return {
+      loading,
+      coverSrc,
+      showCoverShell,
       isUploading,
       uploadProgress,
       videoUploadEnabled,
@@ -201,109 +404,23 @@ export default defineComponent({
       triggerFileUpload,
       handleFileChange,
       fileInput,
+      uploadCta,
+      fileInputId,
       editorOpen,
       selectedFile,
       closeEditor,
       onEditorConfirm,
+      canShow,
+      event,
+      displayName,
+      displayDate,
+      showAlbumPageLink,
+      showFindMeLink,
+      welcomeText,
+      albumPagePath,
+      findMePath,
+      eventDate,
     };
-  },
-
-  data() {
-    return {
-      loading: true as boolean,
-    };
-  },
-
-  computed: {
-    canShow(): boolean {
-      if (this.loading) {
-        return false;
-      }
-
-      if (this.event?.status === StatusEnum.IN_PROGRESS) {
-        return true;
-      }
-
-      if (
-        this.event?.status !== StatusEnum.IN_PROGRESS &&
-        this.event?.user_id === this.user?.id
-      ) {
-        return true;
-      }
-
-      return false;
-    },
-
-    eventImage(): string {
-      if (this.loading) {
-        return "";
-      }
-
-      return this.canShow && this.displayImage
-        ? this.$store.getters["event/getEventImage"]
-        : "/assets/upload-default-image.png";
-    },
-
-    coverStyle(): Record<string, string> {
-      if (this.loading || !(this.canShow && this.event)) {
-        return {};
-      }
-      return {
-        backgroundImage: `url('${this.eventImage}')`,
-      };
-    },
-
-    event(): IEvent | null {
-      return this.$store.getters["event/getEvent"];
-    },
-
-    displayName(): boolean {
-      return this.event?.config.preview_site_display_name ?? false;
-    },
-
-    displayImage(): boolean {
-      return this.event?.config.preview_site_display_image ?? false;
-    },
-
-    displayDate(): boolean {
-      return this.event?.config.preview_site_display_date ?? false;
-    },
-
-    showAlbumPageLink(): boolean {
-      return this.event?.config?.preview_link_to_album_page_from_upload_page ?? false;
-    },
-
-    welcomeText(): string {
-      return this.event?.config?.welcome_text || "תעלו ותשתפו";
-    },
-
-    albumPagePath(): string {
-      const eventPath = this.event?.path ?? this.$route.params.event_path;
-      return `/event/open-gallery/${eventPath}`;
-    },
-
-    user(): IUserInfo | null {
-      return this.$store.getters["user/getUser"];
-    },
-
-    eventDate(): string {
-      return this.$store.getters["event/getEventDate"].replaceAll("/", ".");
-    },
-  },
-
-  created() {
-    this.getEventDetails();
-  },
-
-  methods: {
-    async getEventDetails() {
-      const eventPath = String(this.$route.params.event_path || "");
-      await this.$store.dispatch("event/getEventBaseInfo", eventPath);
-      this.loading = false;
-      if (eventPath && this.canShow) {
-        trackEvent(eventPath, "upload_page_view");
-      }
-    },
   },
 });
 </script>
@@ -325,14 +442,23 @@ export default defineComponent({
   background: linear-gradient(165deg, #f6f1e8 0%, #ebe4d8 48%, #e2d8c8 100%);
   color: var(--ink, #161310);
   box-sizing: border-box;
+  overflow: hidden;
 }
 
 .upload-guest--cover {
   background-color: var(--espresso, #12100e);
-  background-repeat: no-repeat;
-  background-position: center center;
-  background-size: cover;
   color: #fff;
+}
+
+.upload-guest-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  pointer-events: none;
 }
 
 .upload-guest-scrim {
@@ -353,6 +479,12 @@ export default defineComponent({
   );
   text-align: center;
   box-sizing: border-box;
+}
+
+.upload-guest-scrim--loading .upload-guest-title--skel {
+  font-size: clamp(1.35rem, 5vw, 1.85rem);
+  font-weight: 700;
+  opacity: 0.9;
 }
 
 .upload-guest-title {
@@ -444,11 +576,16 @@ export default defineComponent({
   background: rgba(255, 255, 255, 0.24);
 }
 
-.upload-guest-hint {
-  margin: 2px 0 0;
-  font-size: 0.82rem;
-  font-weight: 600;
-  opacity: 0.85;
+.upload-guest-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .upload-guest-state {
@@ -474,6 +611,11 @@ export default defineComponent({
   color: var(--ink, #161310);
 }
 
+.upload-guest-brand--on-cover {
+  color: #fff;
+  opacity: 0.85;
+}
+
 .upload-guest-state h1 {
   margin: 0;
   font-family: "Frank Ruhl Libre", Heebo, serif;
@@ -493,10 +635,6 @@ export default defineComponent({
 }
 
 @media (min-width: 768px) {
-  .upload-guest--cover {
-    background-size: cover;
-  }
-
   .upload-guest-cta {
     font-size: 1.25rem;
     padding: 18px 24px;

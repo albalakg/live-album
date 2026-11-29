@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mock · מה כולל SnapShare · יכולות v3</title>
+  <meta name="robots" content="noindex" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font: "Heebo", "Segoe UI", Tahoma, sans-serif;
+      --brand: "Outfit", "Heebo", sans-serif;
+      --bg: #EDE6DB;
+      --paper: #FAF7F2;
+      --ink: #1A1612;
+      --muted: #5C534A;
+      --faint: #8A8075;
+      --line: rgba(26,22,18,.12);
+      --deep: #14110E;
+      --accent: #B8925A;
+      --accent-2: #C94B56;
+      --max: 1240px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --media: ../../../apps/marketing/public/media;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+      font-size: 1.05rem;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    img { display: block; max-width: 100%; }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; border: 0; background: none; cursor: pointer; color: inherit; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+
+    .mock-bar {
+      background: var(--deep);
+      color: #fff;
+      padding: 9px 16px;
+      font-size: .82rem;
+      font-weight: 600;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      justify-content: space-between;
+      align-items: center;
+      position: relative;
+      z-index: 40;
+    }
+    .mock-bar a { color: #e8c49a; text-decoration: underline; text-underline-offset: 3px; }
+    .mock-bar span { opacity: .7; font-weight: 500; }
+
+    /* Shell: split viewport */
+    .shell {
+      min-height: calc(100vh - 38px);
+      display: grid;
+      grid-template-columns: minmax(240px, 300px) 1fr;
+    }
+
+    /* —— Index (left in LTR visual = right in RTL first column) —— */
+    .index {
+      background: var(--deep);
+      color: #f3ebe3;
+      padding: 36px 28px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+      position: sticky;
+      top: 0;
+      height: calc(100vh - 38px);
+      overflow: auto;
+    }
+    .index-brand {
+      font-family: var(--brand);
+      font-weight: 800;
+      font-size: 1.05rem;
+      letter-spacing: -.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      opacity: .92;
+    }
+    .index-brand svg { width: 22px; height: 22px; }
+    .index h1 {
+      font-family: var(--brand);
+      font-weight: 800;
+      font-size: 1.85rem;
+      letter-spacing: -.03em;
+      line-height: 1.15;
+    }
+    .index h1 span {
+      display: block;
+      color: rgba(243,235,227,.45);
+      font-size: .95rem;
+      font-weight: 600;
+      letter-spacing: 0;
+      margin-top: 8px;
+      font-family: var(--font);
+      line-height: 1.45;
+    }
+    .index-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      flex: 1;
+    }
+    .index-list button {
+      width: 100%;
+      text-align: right;
+      padding: 12px 10px;
+      border-radius: 10px;
+      display: grid;
+      grid-template-columns: 2rem 1fr;
+      gap: 8px;
+      align-items: baseline;
+      color: rgba(243,235,227,.55);
+      transition: color .2s, background .2s;
+    }
+    .index-list button:hover { color: #fff; background: rgba(255,255,255,.05); }
+    .index-list button.is-on {
+      color: #fff;
+      background: rgba(255,255,255,.08);
+    }
+    .index-list .n {
+      font-family: var(--brand);
+      font-weight: 700;
+      font-size: .8rem;
+      color: var(--accent);
+      opacity: .7;
+    }
+    .index-list button.is-on .n { opacity: 1; color: #E8B978; }
+    .index-list .t { font-weight: 700; font-size: .98rem; }
+    .index-cta {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .index-cta a {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      padding: 13px 18px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: .95rem;
+      background: var(--accent-2);
+      color: #fff;
+      transition: transform .2s var(--ease);
+    }
+    .index-cta a:hover { transform: translateY(-1px); }
+    .index-cta .ghost {
+      background: transparent;
+      border: 1px solid rgba(255,255,255,.22);
+      color: rgba(243,235,227,.8);
+    }
+
+    /* —— Stage (spotlight) —— */
+    .stage {
+      position: relative;
+      background: var(--paper);
+      min-height: calc(100vh - 38px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .stage::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 70% 50% at 0% 0%, rgba(185,146,90,.14), transparent 55%),
+        radial-gradient(ellipse 50% 40% at 100% 100%, rgba(201,75,86,.08), transparent 50%);
+      pointer-events: none;
+    }
+
+    .panel {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(12px);
+      transition: opacity .45s var(--ease), transform .45s var(--ease), visibility .45s;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+    }
+    .panel.is-on {
+      opacity: 1;
+      visibility: visible;
+      transform: none;
+      pointer-events: auto;
+      z-index: 2;
+    }
+
+    .panel-top {
+      padding: 28px 36px 0;
+      position: relative;
+      z-index: 2;
+      max-width: 560px;
+      flex: 0 0 auto;
+    }
+    .kicker {
+      font-size: .78rem;
+      font-weight: 800;
+      letter-spacing: .08em;
+      color: var(--accent-2);
+      margin-bottom: 8px;
+    }
+    .panel-top h2 {
+      font-family: var(--brand);
+      font-weight: 800;
+      font-size: clamp(1.55rem, 2.8vw, 2.2rem);
+      letter-spacing: -.035em;
+      line-height: 1.1;
+      margin-bottom: 8px;
+    }
+    .panel-top .lead {
+      color: var(--muted);
+      font-size: .98rem;
+      max-width: 36em;
+      line-height: 1.45;
+    }
+
+    /* Mid band — how-it-works + capability beats */
+    .panel-mid {
+      padding: 18px 36px 4px;
+      position: relative;
+      z-index: 2;
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 16px;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0;
+      position: relative;
+      flex: 0 0 auto;
+    }
+    .step {
+      padding: 0 14px;
+      position: relative;
+    }
+    .step:first-child { padding-inline-start: 0; }
+    .step:last-child { padding-inline-end: 0; }
+    .step:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      inset-inline-end: 0;
+      top: 8px;
+      bottom: 8px;
+      width: 1px;
+      background: var(--line);
+    }
+    .step .n {
+      font-family: var(--brand);
+      font-weight: 800;
+      font-size: 1.35rem;
+      letter-spacing: -.04em;
+      color: var(--accent);
+      line-height: 1;
+      margin-bottom: 6px;
+      display: block;
+    }
+    .step h3 {
+      font-size: .92rem;
+      font-weight: 800;
+      letter-spacing: -.02em;
+      margin-bottom: 4px;
+      line-height: 1.25;
+    }
+    .step p {
+      color: var(--muted);
+      font-size: .84rem;
+      line-height: 1.4;
+      font-weight: 500;
+    }
+    .beats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px 20px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+      flex: 0 0 auto;
+    }
+    .beat h3 {
+      font-size: .82rem;
+      font-weight: 800;
+      letter-spacing: -.01em;
+      margin-bottom: 4px;
+      line-height: 1.3;
+      color: var(--ink);
+    }
+    .beat h3::before {
+      content: "";
+      display: inline-block;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent-2);
+      margin-inline-end: 7px;
+      vertical-align: middle;
+      transform: translateY(-1px);
+    }
+    .beat p {
+      color: var(--muted);
+      font-size: .8rem;
+      line-height: 1.4;
+      font-weight: 500;
+    }
+
+    /* Filmstrip gallery — peeks neighboring slides */
+    .film {
+      margin-top: auto;
+      padding: 12px 0 10px;
+      position: relative;
+      z-index: 2;
+      flex: 0 0 auto;
+    }
+    .film-track {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      padding: 0 36px 6px;
+      scrollbar-width: none;
+      cursor: grab;
+      -webkit-overflow-scrolling: touch;
+    }
+    .film-track::-webkit-scrollbar { display: none; }
+    .film-track.is-drag { cursor: grabbing; scroll-behavior: auto; }
+    .film-track.is-drag * { pointer-events: none; }
+
+    .shot {
+      flex: 0 0 clamp(220px, 34%, 360px);
+      width: clamp(220px, 34%, 360px);
+      height: clamp(140px, 24vh, 210px);
+      scroll-snap-align: center;
+      border-radius: 14px;
+      overflow: hidden;
+      position: relative;
+      background: #2a241e;
+      box-shadow: 0 12px 28px rgba(20,17,14,.16);
+      transform: scale(.94);
+      opacity: .55;
+      transition: transform .4s var(--ease), opacity .4s var(--ease);
+    }
+    .shot.is-current {
+      transform: scale(1);
+      opacity: 1;
+    }
+    .shot img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+    .shot figcaption {
+      position: absolute;
+      inset: auto 0 0 0;
+      padding: 22px 12px 10px;
+      background: linear-gradient(transparent, rgba(14,11,8,.78));
+      color: #fff;
+      font-size: .8rem;
+      font-weight: 600;
+    }
+
+    .film-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 6px 36px 14px;
+      padding-left: max(36px, 130px);
+      flex-wrap: wrap;
+    }
+    .film-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .arrow {
+      width: 42px; height: 42px;
+      border-radius: 50%;
+      border: 1.5px solid var(--line);
+      background: var(--paper);
+      display: grid;
+      place-items: center;
+      transition: background .2s, border-color .2s, transform .2s var(--ease);
+    }
+    .arrow:hover:not(:disabled) {
+      border-color: var(--ink);
+      transform: scale(1.04);
+    }
+    .arrow:disabled { opacity: .3; cursor: default; }
+    .arrow svg { width: 18px; height: 18px; }
+    .film-count {
+      font-family: var(--brand);
+      font-weight: 700;
+      font-size: .88rem;
+      color: var(--faint);
+      min-width: 3.5rem;
+      text-align: center;
+    }
+
+    .keys-hint {
+      font-size: .75rem;
+      color: var(--faint);
+      font-weight: 600;
+    }
+    .keys-hint kbd {
+      display: inline-block;
+      padding: 2px 6px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: #fff;
+      font-family: var(--brand);
+      font-size: .72rem;
+      margin-inline: 2px;
+    }
+
+    /* Narrower desktop / small laptop width */
+    @media (min-width: 901px) and (max-width: 1180px) {
+      .shell { grid-template-columns: minmax(196px, 228px) 1fr; }
+      .index { padding: 24px 16px 28px; gap: 18px; }
+      .index h1 { font-size: 1.4rem; }
+      .index h1 span { font-size: .82rem; }
+      .index-list button { padding: 10px 8px; }
+      .index-list .t { font-size: .88rem; }
+      .panel-top { padding: 22px 24px 0; }
+      .panel-mid { padding: 14px 24px 4px; gap: 12px; }
+      .step { padding: 0 10px; }
+      .step .n { font-size: 1.2rem; }
+      .step h3 { font-size: .86rem; }
+      .step p { font-size: .78rem; }
+      .beats { gap: 10px 14px; padding-top: 12px; }
+      .beat h3 { font-size: .78rem; }
+      .beat p { font-size: .76rem; }
+      .film-track { padding: 0 24px 6px; gap: 10px; }
+      .shot {
+        flex-basis: clamp(200px, 38%, 300px);
+        width: clamp(200px, 38%, 300px);
+        height: clamp(128px, 22vh, 180px);
+      }
+      .film-bar {
+        padding: 6px 24px 12px;
+        padding-left: max(24px, 120px);
+      }
+      .keys-hint { font-size: .7rem; }
+    }
+
+    /* Short desktop viewports — stop mid/film overlap */
+    @media (min-width: 901px) and (max-height: 860px) {
+      .panel-top { padding-top: 18px; }
+      .panel-top h2 { font-size: clamp(1.35rem, 2.4vw, 1.85rem); margin-bottom: 6px; }
+      .panel-top .lead { font-size: .9rem; }
+      .kicker { margin-bottom: 6px; }
+      .panel-mid { padding-top: 12px; gap: 12px; }
+      .step .n { font-size: 1.15rem; margin-bottom: 4px; }
+      .step h3 { font-size: .86rem; }
+      .step p { font-size: .78rem; }
+      .beats { gap: 8px 16px; padding-top: 10px; }
+      .beat h3 { font-size: .76rem; margin-bottom: 2px; }
+      .beat p { font-size: .74rem; }
+      .film { padding: 8px 0 6px; }
+      .shot {
+        height: clamp(120px, 20vh, 168px);
+        width: clamp(200px, 32%, 300px);
+        flex-basis: clamp(200px, 32%, 300px);
+        border-radius: 12px;
+      }
+      .shot figcaption { padding: 16px 10px 8px; font-size: .74rem; }
+      .film-bar { padding-top: 4px; padding-bottom: 10px; }
+      .arrow { width: 36px; height: 36px; }
+      .arrow svg { width: 16px; height: 16px; }
+    }
+
+    @media (min-width: 901px) and (max-height: 720px) {
+      .beats { display: none; }
+      .panel-mid { gap: 10px; }
+      .shot {
+        height: clamp(110px, 18vh, 148px);
+        width: clamp(190px, 30%, 280px);
+        flex-basis: clamp(190px, 30%, 280px);
+      }
+      .keys-hint { display: none; }
+      .film-bar { padding-left: 36px; }
+    }
+
+    /* Mobile: vertical scroll through all sections */
+    @media (max-width: 900px) {
+      html { scroll-behavior: smooth; }
+      html, body { height: auto; }
+      .shell { grid-template-columns: 1fr; }
+
+      .index {
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        height: auto;
+        max-height: none;
+        padding: 14px 16px 12px;
+        gap: 12px;
+        border-bottom: 1px solid rgba(255,255,255,.08);
+      }
+      .index-brand { font-size: .95rem; }
+      .index h1 {
+        font-size: 1.2rem;
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .index h1 span { display: none; }
+      .index-list {
+        flex-direction: row;
+        overflow-x: auto;
+        gap: 6px;
+        padding-bottom: 2px;
+        scrollbar-width: none;
+        flex: 0 0 auto;
+      }
+      .index-list::-webkit-scrollbar { display: none; }
+      .index-list button {
+        width: auto;
+        white-space: nowrap;
+        grid-template-columns: auto auto;
+        padding: 9px 12px;
+        background: rgba(255,255,255,.06);
+      }
+      .index-list button.is-on { background: rgba(255,255,255,.16); }
+      .index-cta {
+        flex-direction: row;
+        margin-top: 0;
+      }
+      .index-cta .ghost { display: none; }
+      .index-cta a { flex: 1; padding: 10px 14px; font-size: .88rem; }
+
+      .stage {
+        min-height: auto;
+        overflow: visible;
+        display: block;
+        background: var(--bg);
+      }
+      .stage::before { display: none; }
+
+      .panel,
+      .panel.is-on,
+      .panel[hidden] {
+        position: relative;
+        inset: auto;
+        display: flex !important;
+        flex-direction: column;
+        opacity: 1 !important;
+        visibility: visible !important;
+        transform: none !important;
+        pointer-events: auto !important;
+        z-index: 1;
+        min-height: auto;
+        margin: 0 0 14px;
+        background: var(--paper);
+        border-bottom: 1px solid var(--line);
+        scroll-margin-top: 140px;
+      }
+      .panel:last-child { margin-bottom: 0; border-bottom: 0; }
+
+      .panel-top { padding: 26px 20px 0; max-width: none; }
+      .panel-top h2 { font-size: 1.55rem; }
+      .panel-mid {
+        padding: 20px 20px 4px;
+        flex: 0 0 auto;
+        justify-content: flex-start;
+        gap: 20px;
+      }
+      .steps {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+      .step {
+        padding: 0;
+        display: grid;
+        grid-template-columns: 2.2rem 1fr;
+        gap: 4px 10px;
+        align-items: start;
+      }
+      .step .n {
+        grid-row: 1 / span 2;
+        font-size: 1.25rem;
+        margin-bottom: 0;
+        padding-top: 2px;
+      }
+      .step:not(:last-child)::after { display: none; }
+      .beats {
+        grid-template-columns: 1fr;
+        gap: 14px;
+        padding-top: 16px;
+      }
+      .film { margin-top: 18px; padding: 12px 0 8px; }
+      .film-track { padding: 0 20px 8px; }
+      .shot {
+        flex-basis: min(78%, 340px);
+        width: min(78%, 340px);
+        height: clamp(160px, 42vw, 210px);
+        border-radius: 14px;
+      }
+      .film-bar {
+        padding: 8px 20px 72px;
+        padding-left: 20px;
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .keys-hint { display: none; }
+
+      .mobile-footer {
+        display: block;
+        padding: 36px 20px 48px;
+        text-align: center;
+        background: var(--deep);
+        color: #f3ebe3;
+      }
+      .mobile-footer p {
+        color: rgba(243,235,227,.65);
+        margin: 8px 0 20px;
+        font-size: .95rem;
+      }
+      .mobile-footer a {
+        display: inline-flex;
+        padding: 13px 24px;
+        border-radius: 999px;
+        background: var(--accent-2);
+        color: #fff;
+        font-weight: 800;
+      }
+    }
+
+    .mobile-footer { display: none; }
+  </style>
+</head>
+<body>
+  <div class="mock-bar">
+    <strong>MOCK · יכולות v3</strong>
+    <span>PC: spotlight · מובייל: גלילה בין סעיפים</span>
+    <a href="home-promise.html">מוק הבית ←</a>
+  </div>
+
+  <div class="shell">
+    <aside class="index" aria-label="רשימת יכולות">
+      <a class="index-brand" href="home-promise.html">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="7.2" stroke="#C9A36A" stroke-width="1.8"></circle>
+          <circle cx="12" cy="12" r="2.6" fill="#DC5B66"></circle>
+        </svg>
+        SnapShare
+      </a>
+      <h1>
+        מה כולל
+        <span>בחרו יכולת — הגלריה והפרטים מתחלפים כאן. חיצים או גרירה לדפדוף בתמונות.</span>
+      </h1>
+      <ul class="index-list" id="index-list" role="tablist" aria-label="יכולות"></ul>
+      <div class="index-cta">
+        <a href="#">נסו בחינם</a>
+        <a class="ghost" href="home-promise.html">חזרה לבית</a>
+      </div>
+    </aside>
+
+    <section class="stage" id="stage" aria-live="polite">
+      <!-- panels injected -->
+    </section>
+  </div>
+
+  <footer class="mobile-footer">
+    <strong>מוכנים לנסות?</strong>
+    <p>ניסיון חינם, בלי כרטיס אשראי.</p>
+    <a href="#">נסו בחינם ←</a>
+  </footer>
+
+  <script>
+    (function () {
+      var M = "../../../apps/marketing/public/media/";
+      var features = [
+        {
+          id: "live-album",
+          title: "אלבום דיגיטלי חי",
+          kicker: "על המסך באולם",
+          lead: "רצף תמונות וסרטונים בזמן האירוע. מומלץ להקרין על מסך גדול — המסך החי כלול במסלולים בתשלום.",
+          steps: [
+            { title: "אורחים מעלים", body: "מהטלפון, בלי אפליקציה — תמונות וסרטונים נכנסים לאלבום." },
+            { title: "עולה למסך", body: "תוך שניות התוכן מופיע על המסך הגדול באולם." },
+            { title: "רצף מתחדש", body: "כל סבב בסדר אקראי — האווירה נשארת חיה לאורך כל הערב." }
+          ],
+          beats: [
+            { title: "סדר אקראי בכל סבב", body: "אין לולאה חוזרת ומשעממת — כל סיבוב מרגיש חדש לאורחים." },
+            { title: "עולה למסך תוך שניות", body: "העלאה מהטלפון מגיעה מהר למסך החי, בלי תור ארוך." },
+            { title: "מחשב + דפדפן + מסך", body: "פותחים בדפדפן, מחברים למסך — בלי ציוד מיוחד באולם." }
+          ],
+          shots: [
+            { src: M + "photo-night.jpg", cap: "המסך באולם מתעדכן בזמן אמת" },
+            { src: M + "album-22.jpg", cap: "רצף אקראי — כל סבב מרגיש חדש" },
+            { src: M + "album-10.jpg", cap: "מתאים לקבלת פנים ולארוחה" }
+          ]
+        },
+        {
+          id: "gallery",
+          title: "גלריה לשיתוף ולהורדה",
+          kicker: "אחרי האירוע — וגם באמצעו",
+          lead: "גלריה ייחודית לכל אירוע. האורחים צופים, משתפים ומורידים את מה שחשוב להם.",
+          steps: [
+            { title: "קישור אחד", body: "שולחים לאורחים קישור לגלריה הייחודית של האירוע." },
+            { title: "צופים ומשתפים", body: "כל אחד מוצא את הרגעים שלו ומשתף עם מי שרוצה." },
+            { title: "מורידים הביתה", body: "הורדה בודדת או מרוכזת — המזכרות נשארות אצל כולם." }
+          ],
+          beats: [
+            { title: "קישור אחד לכל האלבום", body: "אין בלגן של קבוצות וואטסאפ — הכל במקום אחד וברור." },
+            { title: "הורדה בודדת או מרוכזת", body: "בוחרים תמונה אחת, או מורידים את כל מה שרוצים בלחיצה." },
+            { title: "המזכרות אצל כולם", body: "גם אחרי האירוע האלבום נשאר זמין לאורחים ולמארגנים." }
+          ],
+          shots: [
+            { src: M + "album-02.jpg", cap: "כל התמונות במקום אחד" },
+            { src: M + "album-03.jpg", cap: "האורחים מורידים בקלות" },
+            { src: M + "album-04.jpg", cap: "בסוף האירוע — הורדה של הכל" },
+            { src: M + "album-12.jpg", cap: "המזכרות נשארות אצל כולם" }
+          ]
+        },
+        {
+          id: "qr-card",
+          title: "כרטיס QR מעוצב",
+          kicker: "מוכן לשולחנות",
+          lead: "קישור ייחודי וכרטיס מעוצב עם QR. סורקים מהטלפון ומעלים — בלי אפליקציה ובלי הרשמה.",
+          steps: [
+            { title: "מדפיסים כרטיס", body: "עיצוב מוכן לשולחנות, לכניסה או ליד הבר." },
+            { title: "סורקים מהטלפון", body: "האורחים פותחים את דף ההעלאה מיד — בלי הורדות." },
+            { title: "מעלים לרגע", body: "אותו QR מוביל לכל היכולות של האירוע." }
+          ],
+          beats: [
+            { title: "עיצובים להדפסה", body: "כרטיס נקי ומעוצב שיושב יפה על השולחן בלי להפריע." },
+            { title: "גם בכניסה וליד הבר", body: "ממקמים איפה שיש תנועה — יותר העלאות, פחות הסברים." },
+            { title: "אותו QR לכל היכולות", body: "העלאה, גלריה, טריוויה ודף האירוע — הכל מאותו קוד." }
+          ],
+          shots: [
+            { src: M + "qr-card.jpg", cap: "כרטיס מוכן לשולחנות" },
+            { src: M + "upload-phone.jpg", cap: "סריקה → העלאה מהטלפון" },
+            { src: M + "photo-hat.jpg", cap: "מומלץ גם בכניסה וליד הבר" }
+          ]
+        },
+        {
+          id: "moderation",
+          title: "הגנה חכמה על תמונות",
+          kicker: "שקט בראש על המסך",
+          lead: "בפרימיום — בדיקה אוטומטית של תמונות לא הולמות. סרטונים לא נבדקים אוטומטית. בכל המסלולים אפשר לאשר ידנית.",
+          steps: [
+            { title: "תמונה עולה", body: "אורח מצלם ומעלה — התוכן נכנס לתור הבדיקה." },
+            { title: "סינון אוטומטי", body: "בפרימיום תמונות לא הולמות נעצרות לפני המסך." },
+            { title: "אתם שולטים", body: "אישור ידני זמין בכל מסלול — וגם הגבלה לתמונות בלבד." }
+          ],
+          beats: [
+            { title: "אוטומטי בפרימיום", body: "פחות לחץ על המארגנים כשהמסך פתוח לכל האולם." },
+            { title: "אישור ידני בכל מסלול", body: "אפשר לבדוק ולאשר לפני שזה עולה לאלבום או למסך." },
+            { title: "הגבלה לתמונות בלבד", body: "סרטונים לא נבדקים אוטומטית — אפשר לחסום העלאת וידאו בהגדרות." }
+          ],
+          shots: [
+            { src: M + "album-11.jpg", cap: "שקט בראש כשהמסך פתוח" },
+            { src: M + "album-13.jpg", cap: "אישור ידני זמין תמיד" },
+            { src: M + "album-01.jpg", cap: "אפשר להגביל לתמונות בלבד" }
+          ]
+        },
+        {
+          id: "event-page",
+          title: "דף אירוע לאורחים",
+          kicker: "הכל במקום אחד",
+          lead: "עמוד מעוצב עם פרטי האירוע, לו״ז, גלריה ושאלות נפוצות — בלי להוריד אפליקציה.",
+          steps: [
+            { title: "בוחרים תבנית", body: "עיצוב שמתאים לסוג האירוע — חתונה, בר/בת ועוד." },
+            { title: "מוסיפים פרטים", body: "לו״ז, שאלות נפוצות, קישורים להעלאה ולטריוויה." },
+            { title: "אורחים נכנסים", body: "עמוד אחד ברור — בלי לחפש בין הודעות." }
+          ],
+          beats: [
+            { title: "תבניות לפי סוג אירוע", body: "מראה מותאם מההתחלה, בלי לבנות הכל מאפס." },
+            { title: "קישורים להעלאה וטריוויה", body: "מהדף מגיעים ישר לפעולות — העלאה, משחק, גלריה." },
+            { title: "חוויה אחת ברורה", body: "פרטים, לו״ז וזיכרונות במקום אחד שקל לשתף." }
+          ],
+          shots: [
+            { src: M + "photo-lounge.jpg", cap: "עמוד אחד ברור לאורחים" },
+            { src: M + "album-20.jpg", cap: "לו״ז, גלריה וקישורים" },
+            { src: M + "album-21.jpg", cap: "תבניות לפי סוג האירוע" }
+          ]
+        },
+        {
+          id: "selfie-search",
+          title: "חיפוש לפי סלפי",
+          kicker: "למצוא את עצמך באלבום",
+          lead: "האורחים מעלים סלפי ומוצאים את התמונות שלהם. נוח בסוף האירוע — וגם בימים שאחריו.",
+          steps: [
+            { title: "מעלים סלפי", body: "תמונה אחת של הפנים — בלי לדפדף מאות קבצים." },
+            { title: "מוצאים התאמות", body: "המערכת מחזירה תמונות מאותו אירוע שבהן אתם מופיעים." },
+            { title: "שומרים ומורידים", body: "בוחרים את הרגעים שלכם ולוקחים הביתה." }
+          ],
+          beats: [
+            { title: "בלי לדפדף מאות תמונות", body: "במיוחד באירועים גדולים — חוסכים זמן לאורחים." },
+            { title: "בתוך אותו אירוע בלבד", body: "החיפוש מוגבל לאלבום שלכם — פרטיות ודיוק." },
+            { title: "כלול במסלולים בתשלום", body: "נוח בסוף הערב וגם בימים שאחרי, כשכולם רוצים את התמונות שלהם." }
+          ],
+          shots: [
+            { src: M + "upload-phone.jpg", cap: "סלפי אחד — והתמונות שלכם" },
+            { src: M + "album-00.jpg", cap: "בלי לדפדף ידנית" },
+            { src: M + "album-23.jpg", cap: "נוח גם אחרי האירוע" }
+          ]
+        },
+        {
+          id: "trivia",
+          title: "טריוויה",
+          kicker: "חיבור + אווירה",
+          lead: "משחק חי מהטלפון. שאלות על הזוג או על האירוע — והתוצאות עולות על המסך הגדול באולם.",
+          steps: [
+            { title: "בוחרים כינוי", body: "נכנסים מהטלפון ומצטרפים למשחק תוך שניות." },
+            { title: "עונים על שאלות", body: "על הזוג, על החברים או על האירוע — בקצב חי." },
+            { title: "עולים ללוח", body: "התוצאות מופיעות על המסך הגדול ומחממות את האולם." }
+          ],
+          beats: [
+            { title: "כינוי מהטלפון", body: "בלי הרשמה מסובכת — נכנסים ומשחקים מיד." },
+            { title: "לוח תוצאות חי", body: "כולם רואים מי מוביל — אנרגיה בקבלת פנים ובשולחנות." },
+            { title: "כלול במסלולים בתשלום", body: "משחק ששובר קרח ומחבר אורחים שלא מכירים." }
+          ],
+          shots: [
+            { src: M + "album-22.jpg", cap: "האורחים משחקים מהטלפון" },
+            { src: M + "album-24.jpg", cap: "שאלות ותוצאות על המסך" },
+            { src: M + "photo-lounge.jpg", cap: "ממלא את קבלת הפנים" },
+            { src: M + "album-21.jpg", cap: "כינוי, תשובות, לוח חי" }
+          ]
+        }
+      ];
+
+      var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var mqMobile = window.matchMedia("(max-width: 900px)");
+      function isMobile() { return mqMobile.matches; }
+      var list = document.getElementById("index-list");
+      var stage = document.getElementById("stage");
+      var active = 0;
+      var panelState = [];
+      var scrollingTo = false;
+
+      features.forEach(function (f, i) {
+        var li = document.createElement("li");
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.setAttribute("role", "tab");
+        btn.setAttribute("aria-selected", i === 0 ? "true" : "false");
+        btn.id = "tab-" + f.id;
+        btn.innerHTML = '<span class="n">' + String(i + 1).padStart(2, "0") + '</span><span class="t">' + f.title + "</span>";
+        btn.addEventListener("click", function () { select(i, true); });
+        li.appendChild(btn);
+        list.appendChild(li);
+
+        var panel = document.createElement("article");
+        panel.className = "panel" + (i === 0 ? " is-on" : "");
+        panel.id = f.id;
+        panel.setAttribute("role", "tabpanel");
+        panel.setAttribute("aria-labelledby", "tab-" + f.id);
+        if (!isMobile()) panel.hidden = i !== 0;
+
+        var shotsHtml = f.shots.map(function (s, si) {
+          return (
+            '<figure class="shot' + (si === 0 ? " is-current" : "") + '">' +
+            '<img src="' + s.src + '" alt="" draggable="false" />' +
+            "<figcaption>" + s.cap + "</figcaption>" +
+            "</figure>"
+          );
+        }).join("");
+
+        var stepsHtml = f.steps.map(function (s, si) {
+          return (
+            '<div class="step">' +
+            '<span class="n">' + String(si + 1).padStart(2, "0") + "</span>" +
+            "<h3>" + s.title + "</h3>" +
+            "<p>" + s.body + "</p>" +
+            "</div>"
+          );
+        }).join("");
+
+        var beatsHtml = f.beats.map(function (b) {
+          return (
+            '<div class="beat">' +
+            "<h3>" + b.title + "</h3>" +
+            "<p>" + b.body + "</p>" +
+            "</div>"
+          );
+        }).join("");
+
+        panel.innerHTML =
+          '<div class="panel-top">' +
+          '<p class="kicker">' + f.kicker + "</p>" +
+          "<h2>" + f.title + "</h2>" +
+          '<p class="lead">' + f.lead + "</p>" +
+          "</div>" +
+          '<div class="panel-mid">' +
+          '<div class="steps">' + stepsHtml + "</div>" +
+          '<div class="beats">' + beatsHtml + "</div>" +
+          "</div>" +
+          '<div class="film">' +
+          '<div class="film-track" tabindex="0" aria-label="גלריית תמונות ל' + f.title + '">' + shotsHtml + "</div>" +
+          '<div class="film-bar">' +
+          '<div class="film-controls">' +
+          '<button type="button" class="arrow prev" aria-label="תמונה קודמת">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+          "</button>" +
+          '<span class="film-count">1 / ' + f.shots.length + "</span>" +
+          '<button type="button" class="arrow next" aria-label="תמונה הבאה">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 5l-7 7 7 7" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+          "</button>" +
+          "</div>" +
+          '<p class="keys-hint">מקלדת: <kbd>←</kbd> <kbd>→</kbd> תמונות · <kbd>↑</kbd> <kbd>↓</kbd> יכולות</p>' +
+          "</div></div>";
+
+        stage.appendChild(panel);
+        panelState.push(wireFilm(panel, f.shots.length));
+      });
+
+      function wireFilm(panel, total) {
+        var track = panel.querySelector(".film-track");
+        var shots = Array.prototype.slice.call(panel.querySelectorAll(".shot"));
+        var prev = panel.querySelector(".arrow.prev");
+        var next = panel.querySelector(".arrow.next");
+        var count = panel.querySelector(".film-count");
+        var index = 0;
+
+        function go(i) {
+          index = Math.max(0, Math.min(total - 1, i));
+          var el = shots[index];
+          var left = el.offsetLeft - (track.clientWidth - el.clientWidth) / 2;
+          track.scrollTo({ left: left, behavior: reduce ? "auto" : "smooth" });
+          sync();
+        }
+
+        function nearest() {
+          var mid = track.scrollLeft + track.clientWidth / 2;
+          var best = 0, bestD = Infinity;
+          shots.forEach(function (s, i) {
+            var c = s.offsetLeft + s.clientWidth / 2;
+            var d = Math.abs(c - mid);
+            if (d < bestD) { bestD = d; best = i; }
+          });
+          return best;
+        }
+
+        function sync() {
+          shots.forEach(function (s, i) { s.classList.toggle("is-current", i === index); });
+          count.textContent = (index + 1) + " / " + total;
+          prev.disabled = index === 0;
+          next.disabled = index === total - 1;
+        }
+
+        prev.addEventListener("click", function () { go(index - 1); });
+        next.addEventListener("click", function () { go(index + 1); });
+        track.addEventListener("scroll", function () {
+          var n = nearest();
+          if (n !== index) { index = n; sync(); }
+        }, { passive: true });
+
+        /* mouse-drag only — touch uses native horizontal scroll so page scroll stays free */
+        var drag = false, sx = 0, ss = 0, moved = false;
+        track.addEventListener("pointerdown", function (e) {
+          if (e.pointerType !== "mouse" || e.button !== 0) return;
+          drag = true; moved = false; sx = e.clientX; ss = track.scrollLeft;
+          track.classList.add("is-drag");
+          track.setPointerCapture(e.pointerId);
+        });
+        track.addEventListener("pointermove", function (e) {
+          if (!drag) return;
+          var dx = e.clientX - sx;
+          if (Math.abs(dx) > 4) moved = true;
+          track.scrollLeft = ss - dx;
+        });
+        track.addEventListener("pointerup", function (e) {
+          if (!drag) return;
+          drag = false;
+          track.classList.remove("is-drag");
+          try { track.releasePointerCapture(e.pointerId); } catch (err) {}
+          go(nearest());
+        });
+
+        shots.forEach(function (s, i) {
+          s.addEventListener("click", function () {
+            if (!moved) go(i);
+          });
+        });
+
+        sync();
+        return {
+          go: go,
+          next: function () { go(index + 1); },
+          prev: function () { go(index - 1); },
+          atEnd: function () { return index >= total - 1; },
+          atStart: function () { return index <= 0; },
+          focusTrack: function () { track.focus(); }
+        };
+      }
+
+      function markActive(i) {
+        active = i;
+        Array.prototype.forEach.call(list.querySelectorAll("button"), function (b, bi) {
+          var on = bi === i;
+          b.classList.toggle("is-on", on);
+          b.setAttribute("aria-selected", on ? "true" : "false");
+          if (on && isMobile()) {
+            b.scrollIntoView({ inline: "center", block: "nearest", behavior: reduce ? "auto" : "smooth" });
+          }
+        });
+        if (location.hash !== "#" + features[i].id) {
+          history.replaceState(null, "", "#" + features[i].id);
+        }
+      }
+
+      function select(i, fromClick) {
+        if (i < 0 || i >= features.length) return;
+        markActive(i);
+
+        if (isMobile()) {
+          Array.prototype.forEach.call(stage.querySelectorAll(".panel"), function (p) {
+            p.classList.add("is-on");
+            p.hidden = false;
+          });
+          if (fromClick) {
+            scrollingTo = true;
+            var el = document.getElementById(features[i].id);
+            el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+            window.setTimeout(function () { scrollingTo = false; }, 700);
+          }
+          return;
+        }
+
+        Array.prototype.forEach.call(stage.querySelectorAll(".panel"), function (p, pi) {
+          var on = pi === i;
+          p.classList.toggle("is-on", on);
+          p.hidden = !on;
+        });
+      }
+
+      function applyMode() {
+        var panels = stage.querySelectorAll(".panel");
+        if (isMobile()) {
+          Array.prototype.forEach.call(panels, function (p) {
+            p.hidden = false;
+            p.classList.add("is-on");
+          });
+        } else {
+          Array.prototype.forEach.call(panels, function (p, pi) {
+            var on = pi === active;
+            p.hidden = !on;
+            p.classList.toggle("is-on", on);
+          });
+        }
+      }
+
+      /* deep link */
+      var hash = (location.hash || "").replace("#", "");
+      var start = features.findIndex(function (f) { return f.id === hash; });
+      select(start >= 0 ? start : 0, false);
+      applyMode();
+      if (isMobile() && start >= 0) {
+        requestAnimationFrame(function () {
+          var el = document.getElementById(features[start].id);
+          if (el) el.scrollIntoView({ behavior: "auto", block: "start" });
+        });
+      }
+
+      if (mqMobile.addEventListener) {
+        mqMobile.addEventListener("change", applyMode);
+      } else if (mqMobile.addListener) {
+        mqMobile.addListener(applyMode);
+      }
+
+      /* Mobile: highlight chip from scroll position */
+      if ("IntersectionObserver" in window) {
+        var io = new IntersectionObserver(function (entries) {
+          if (!isMobile() || scrollingTo) return;
+          var best = null;
+          entries.forEach(function (en) {
+            if (!en.isIntersecting) return;
+            if (!best || en.intersectionRatio > best.intersectionRatio) best = en;
+          });
+          if (!best) return;
+          var idx = features.findIndex(function (f) { return f.id === best.target.id; });
+          if (idx >= 0 && idx !== active) markActive(idx);
+        }, { rootMargin: "-30% 0px -50% 0px", threshold: [0.15, 0.4, 0.7] });
+        features.forEach(function (f) {
+          var el = document.getElementById(f.id);
+          if (el) io.observe(el);
+        });
+      }
+
+      /* keyboard: desktop spotlight nav; images always */
+      window.addEventListener("keydown", function (e) {
+        var tag = (e.target && e.target.tagName) || "";
+        if (tag === "INPUT" || tag === "TEXTAREA") return;
+        if (!isMobile() && (e.key === "ArrowDown" || e.key === "j")) {
+          e.preventDefault();
+          select(Math.min(features.length - 1, active + 1), false);
+        } else if (!isMobile() && (e.key === "ArrowUp" || e.key === "k")) {
+          e.preventDefault();
+          select(Math.max(0, active - 1), false);
+        } else if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          panelState[active].next();
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          panelState[active].prev();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

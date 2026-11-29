@@ -1,12 +1,24 @@
 <template>
     <div class="main-textarea">
-        <p class="title--small">
+        <label class="title--small" :for="resolvedInputId">
             {{ title }}
-        </p>
+        </label>
         <div class="inner-textarea padding--x-small"
             :class="`brs--${borderRadius} ${readonly ? 'disabled' : ''}`">
-            <textarea :maxLength="maxLength" :rows="rows" v-model="localValue" ref="textarea" :readonly="readonly" :placeholder="placeholder"
-                    class="width--full" @input="updateValue($event?.target?.value)" />
+            <textarea
+                :id="resolvedInputId"
+                :name="name || undefined"
+                :maxLength="maxLength"
+                :rows="rows"
+                v-model="localValue"
+                ref="textarea"
+                :readonly="readonly"
+                :placeholder="placeholder"
+                :aria-description="toolParamDescription || undefined"
+                :toolparamdescription="toolParamDescription || undefined"
+                class="width--full"
+                @input="updateValue($event?.target?.value)"
+            />
         </div>
     </div>
 </template>
@@ -28,6 +40,21 @@ export default defineComponent({
 
         title: {
             type: String
+        },
+
+        name: {
+            type: String,
+            default: ""
+        },
+
+        inputId: {
+            type: String,
+            default: undefined
+        },
+
+        toolParamDescription: {
+            type: String,
+            default: ""
         },
 
         maxLength: {
@@ -56,10 +83,16 @@ export default defineComponent({
 
     data() {
         return {
+            autoInputId: `main-textarea-${Math.random().toString(36).slice(2, 9)}`,
         };
     },
 
     computed: {
+        resolvedInputId(): string {
+            if (this.inputId) return this.inputId;
+            if (this.name) return `main-textarea-${this.name}`;
+            return this.autoInputId;
+        },
         localValue: {
             get(): any {
                 return this.modelValue;
@@ -81,7 +114,9 @@ export default defineComponent({
 
 <style lang="scss" scoped>
 .main-textarea {
-    p {
+    p,
+    label.title--small {
+        display: block;
         margin-bottom: 5px;
     }
 

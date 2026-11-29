@@ -5,6 +5,65 @@ declare module '*.vue' {
   export default component
 }
 
+/** Minimal WebMCP Imperative API (experimental). */
+interface WebMCPToolAnnotations {
+  readOnlyHint?: boolean;
+  untrustedContentHint?: boolean;
+  consequentialHint?: boolean;
+  debugging?: boolean;
+}
+
+interface WebMCPJsonSchema {
+  type?: string;
+  properties?: Record<string, unknown>;
+  required?: string[];
+  [key: string]: unknown;
+}
+
+interface WebMCPToolDefinition {
+  name: string;
+  description: string;
+  inputSchema: WebMCPJsonSchema;
+  outputSchema?: WebMCPJsonSchema | null;
+  annotations?: WebMCPToolAnnotations;
+  execute: (
+    args: Record<string, unknown>,
+    options?: { signal?: AbortSignal }
+  ) => unknown | Promise<unknown>;
+}
+
+interface WebMCPRegisterToolOptions {
+  signal?: AbortSignal;
+  exposedTo?: string[];
+}
+
+interface ModelContext {
+  registerTool(
+    tool: WebMCPToolDefinition,
+    options?: WebMCPRegisterToolOptions
+  ): Promise<void>;
+  getTools(options?: { fromOrigins?: string[] }): Promise<unknown[]>;
+  executeTool(
+    tool: unknown,
+    input?: Record<string, unknown>,
+    options?: { signal?: AbortSignal }
+  ): Promise<unknown>;
+  addEventListener(
+    type: string,
+    listener: EventListenerOrEventListenerObject,
+    options?: boolean | AddEventListenerOptions
+  ): void;
+  removeEventListener(
+    type: string,
+    listener: EventListenerOrEventListenerObject,
+    options?: boolean | EventListenerOptions
+  ): void;
+}
+
+interface Document {
+  modelContext?: ModelContext;
+}
+
 declare module '@vuepic/vue-datepicker';
 declare module '@kyvg/vue3-notification';
 declare module 'qrcode.vue';

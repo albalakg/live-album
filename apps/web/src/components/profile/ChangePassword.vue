@@ -1,20 +1,13 @@
 <template>
     <div class="change-password bg--white brs--medium padding--x-large padding--large-mobile">
-        <div class="display--flex justify--space-between align--center">
-            <div class="width--half">
-                <h3 class="title--medium">
-                    החלפת סיסמה
-                </h3>
-            </div>
-            <div class="width--half text--left">
-                <MainIcon clickable :icon="icon" @onClick="toggleVisibility()" />
-            </div>
-        </div>
+        <h3 class="title--medium">
+            החלפת סיסמה
+        </h3>
         <form @submit.prevent="submit()">
             <br>
-            <MainInput v-model="form.current_password" size="medium" :type="inputType" title="סיסמה נוכחית" />
+            <MainInput v-model="form.current_password" size="medium" type="password" title="סיסמה נוכחית" />
             <br>
-            <MainInput v-model="form.new_password" hasError size="medium" :type="inputType" title="סיסמה חדשה" />
+            <MainInput v-model="form.new_password" hasError size="medium" type="password" title="סיסמה חדשה" />
             <br>
             <MainButton class="form-button" text="איפוס סיסמה" />
         </form>
@@ -24,14 +17,12 @@
 <script lang="ts">
 import MainButton from '@/components/library/buttons/MainButton.vue';
 import MainInput from '@/components/library/inputs/MainInput.vue';
-import MainIcon from '@/components/library/general/MainIcon.vue';
 import { defineComponent } from 'vue';
 export default defineComponent({
     name: 'ChangePassword',
 
     components: {
         MainInput,
-        MainIcon,
         MainButton,
     },
 
@@ -46,18 +37,7 @@ export default defineComponent({
                 new_password: ''
             },
             loading: false as boolean,
-            isTextVisible: false as boolean,
         };
-    },
-
-    computed: {
-        inputType(): string {
-            return this.isTextVisible ? 'text' : 'password';
-        },
-
-        icon(): string {
-            return this.isTextVisible ? 'visibility_off' : 'visibility';
-        },
     },
 
     methods: {
@@ -83,10 +63,6 @@ export default defineComponent({
                 this.form.new_password = '';
             }
             this.loading = false;
-        },
-
-        toggleVisibility() {
-            this.isTextVisible = !this.isTextVisible;
         },
 
         validateForm() {

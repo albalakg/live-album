@@ -1,5 +1,5 @@
 <template>
-  <div v-if="event" class="guest-gallery" :class="{ 'has-select-bar': selectMode }">
+  <main v-if="event" class="guest-gallery" :class="{ 'has-select-bar': selectMode }">
     <header class="guest-gallery-head">
       <div class="guest-gallery-head__row">
         <p class="live-pill"><i></i> LIVE</p>
@@ -7,6 +7,7 @@
           type="button"
           class="select-toggle"
           :aria-pressed="selectMode"
+          :aria-label="selectMode ? 'ביטול בחירה' : 'בחירת תמונות'"
           @click="toggleSelectMode"
         >
           {{ selectMode ? "ביטול" : "בחירה" }}
@@ -15,6 +16,15 @@
       <h1>{{ event.name }}</h1>
       <p>{{ assets.length }} תמונות באלבום</p>
     </header>
+
+    <GuestPeopleFaceSearch
+      v-if="eventPathParam"
+      :event-path="eventPathParam"
+      v-model="activePersonId"
+      :face-recognition="faceRecognition"
+      @person-assets="onPersonAssets"
+    />
+
     <div class="guest-masonry">
       <div
         v-for="(asset, index) in assets"
@@ -29,10 +39,20 @@
         <button
           type="button"
           class="tile"
+          :aria-label="tileLabel(asset, index)"
+          :aria-pressed="selectMode ? selectedIds.includes(asset.id) : undefined"
           @click="onTileClick(index)"
         >
-          <img v-if="asset.type !== 'video'" :src="asset.fullPath" alt="" />
-          <video v-else :src="asset.fullPath" muted></video>
+          <img
+            v-if="asset.type !== 'video'"
+            :src="asset.fullPath"
+            :alt="tileAlt(asset, index)"
+            width="400"
+            height="400"
+            loading="lazy"
+            decoding="async"
+          />
+          <video v-else :src="asset.fullPath" muted :aria-label="tileAlt(asset, index)"></video>
           <span v-if="selectMode" class="tile-check" aria-hidden="true">
             <span class="tile-check__mark" />
           </span>
@@ -77,7 +97,7 @@
         הורדת הכל
       </button>
     </div>
-  </div>
+  </main>
 
   <Teleport to="body">
     <div
@@ -174,7 +194,7 @@
             class="lightbox-asset"
             :class="{ 'is-loading': lightboxMediaLoading }"
             :src="lightboxMediaSrc"
-            alt=""
+            :alt="tileAlt(currentAsset, currentAssetIndex)"
             @load="onLightboxMediaLoad"
             @error="onLightboxMediaError"
           />
@@ -210,9 +230,12 @@
 </template>
 
 <script lang="ts">
-import { defineComponent } from "vue";
+import { computed, defineComponent } from "vue";
+import { useStore } from "vuex";
 import { IEventAsset } from "@/helpers/interfaces";
 import GuestAlbumCta from "@/components/event/GuestAlbumCta.vue";
+import GuestPeopleFaceSearch from "@/components/event/GuestPeopleFaceSearch.vue";
+import axios from "axios";
 import {
   downloadSingleAsset,
   eventSlugFrom,
@@ -220,6 +243,10 @@ import {
   type DownloadProgress,
 } from "@/helpers/guestGalleryDownload";
 import { trackEvent } from "@/helpers/deviceAnalytics";
+import {
+  useWebMCPTools,
+  type WebMCPToolDefinition,
+} from "@/composables/useWebMCPTool";
 
 type PendingJob =
   | { kind: "single"; index: number }
@@ -227,7 +254,74 @@ type PendingJob =
 
 export default defineComponent({
   name: "EventGuestGalleryView",
-  components: { GuestAlbumCta },
+  components: { GuestAlbumCta, GuestPeopleFaceSearch },
+  setup() {
+    const store = useStore();
+    const agentReady = computed(() => {
+      const event = store.getters["event/getEvent"];
+      return Boolean(event);
+    });
+
+    const webmcpTools = computed((): WebMCPToolDefinition[] => {
+      const event = store.getters["event/getEvent"];
+      if (!event) return [];
+      const assets = (store.getters["event/getActiveGuestAssets"] ||
+        []) as IEventAsset[];
+      return [
+        {
+          name: "get_gallery_summary",
+          description:
+            "Returns the live guest gallery summary: event name and photo/video count.",
+          inputSchema: { type: "object", properties: {} },
+          annotations: {
+            readOnlyHint: true,
+            untrustedContentHint: true,
+          },
+          execute: async () => ({
+            event_name: event.name,
+            event_path: event.path,
+            asset_count: assets.length,
+            photo_count: assets.filter((a) => a.type !== "video").length,
+            video_count: assets.filter((a) => a.type === "video").length,
+          }),
+        },
+        {
+          name: "open_photo",
+          description:
+            "Opens a gallery item by zero-based index in the lightbox viewer.",
+          inputSchema: {
+            type: "object",
+            properties: {
+              index: {
+                type: "number",
+                description: "Zero-based index into the gallery assets list.",
+              },
+            },
+            required: ["index"],
+          },
+          annotations: { readOnlyHint: false },
+          execute: async (args) => {
+            const index = Number(args.index);
+            if (!Number.isFinite(index) || index < 0 || index >= assets.length) {
+              return {
+                ok: false,
+                error: `index must be between 0 and ${Math.max(0, assets.length - 1)}`,
+              };
+            }
+            window.dispatchEvent(
+              new CustomEvent("snapshare:open-gallery-photo", {
+                detail: { index },
+              })
+            );
+            return { ok: true, index, asset_id: assets[index]?.id ?? null };
+          },
+        },
+      ];
+    });
+
+    useWebMCPTools(webmcpTools, agentReady);
+    return {};
+  },
   data() {
     return {
       loading: true as boolean,
@@ -254,14 +348,29 @@ export default defineComponent({
       progressError: "" as string,
       progressAbort: null as AbortController | null,
       pendingJob: null as PendingJob | null,
+      activePersonId: null as number | null,
+      personAssetIds: null as number[] | null,
     };
   },
   computed: {
-    assets(): IEventAsset[] {
+    allGuestAssets(): IEventAsset[] {
       return this.$store.getters["event/getActiveGuestAssets"];
+    },
+    assets(): IEventAsset[] {
+      if (!this.activePersonId || !this.personAssetIds) {
+        return this.allGuestAssets;
+      }
+      const allowed = new Set(this.personAssetIds);
+      return this.allGuestAssets.filter((a) => allowed.has(a.id));
     },
     event(): any {
       return this.$store.getters["event/getEvent"];
+    },
+    faceRecognition(): { enabled?: boolean; status?: string } | null {
+      return this.event?.face_recognition || null;
+    },
+    eventPathParam(): string {
+      return String(this.$route.params.event_path || "");
     },
     currentAsset(): IEventAsset {
       return this.assets[this.currentAssetIndex];
@@ -271,6 +380,13 @@ export default defineComponent({
     },
   },
   watch: {
+    async activePersonId(id: number | null) {
+      if (!id) {
+        this.personAssetIds = null;
+        return;
+      }
+      await this.fetchPersonAssets(id);
+    },
     isModalOpened(open: boolean) {
       if (typeof document !== "undefined") {
         document.body.classList.toggle("lightbox-open", open);
@@ -299,16 +415,64 @@ export default defineComponent({
   },
   mounted() {
     window.addEventListener("keydown", this.onKey);
+    window.addEventListener(
+      "snapshare:open-gallery-photo",
+      this.onAgentOpenPhoto
+    );
   },
   beforeUnmount() {
     if (typeof document !== "undefined") {
       document.body.classList.remove("lightbox-open");
     }
     window.removeEventListener("keydown", this.onKey);
+    window.removeEventListener(
+      "snapshare:open-gallery-photo",
+      this.onAgentOpenPhoto
+    );
     if (this.pollId) clearInterval(this.pollId);
     this.progressAbort?.abort();
   },
   methods: {
+    onAgentOpenPhoto(ev: Event) {
+      const index = Number((ev as CustomEvent).detail?.index);
+      if (!Number.isFinite(index)) return;
+      if (this.selectMode) this.toggleSelectMode();
+      this.openModal(index);
+    },
+    onPersonAssets(payload: { personId: number; assets: IEventAsset[] }) {
+      this.personAssetIds = (payload.assets || [])
+        .map((a) => a.id)
+        .filter((id) => id != null);
+    },
+    async fetchPersonAssets(personId: number) {
+      const path = this.eventPathParam;
+      if (!path || path === "preview") {
+        this.personAssetIds = [];
+        return;
+      }
+      try {
+        const res = await axios.get(`events/${path}/people/${personId}/assets`);
+        const list = res.data?.data;
+        this.personAssetIds = Array.isArray(list)
+          ? list.map((a: IEventAsset) => a.id).filter((id: number) => id != null)
+          : [];
+      } catch {
+        this.personAssetIds = [];
+      }
+    },
+    tileAlt(asset: IEventAsset, index: number): string {
+      const kind = asset.type === "video" ? "סרטון" : "תמונה";
+      return `${kind} ${index + 1} באלבום ${this.event?.name || ""}`.trim();
+    },
+    tileLabel(asset: IEventAsset, index: number): string {
+      if (this.selectMode) {
+        const selected = this.selectedIds.includes(asset.id);
+        return selected
+          ? `הסרת בחירה מ${this.tileAlt(asset, index)}`
+          : `בחירת ${this.tileAlt(asset, index)}`;
+      }
+      return `פתיחת ${this.tileAlt(asset, index)}`;
+    },
     async getEventDetails() {
       const eventPath = this.$route.params.event_path;
       if (eventPath === "preview") {

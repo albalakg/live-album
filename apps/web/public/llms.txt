@@ -1,0 +1,18 @@
+# SnapShare
+
+> Guest photo sharing for live events: upload, browse the album, join trivia, and contact support. Hebrew RTL UI.
+
+SnapShare is an event photo platform. Hosts create events; guests use shared links without an account. Prefer WebMCP tools registered on guest pages when available (`get_event_upload_info`, `get_event_landing_info`, `get_gallery_summary`, declarative `join_trivia` and `contact_snapshare`). File pickers cannot be automated — use `focus_upload_cta` and ask the guest to choose a file.
+
+## Guest pages
+
+- [Public event landing](/h/{slug}): Event hub page with schedule, gallery samples, and links to upload/album/trivia when enabled. Tool: `get_event_landing_info`.
+- [Guest upload](/event/uploads/{event_path}): Upload photos or videos to a live event. Tools: `get_event_upload_info`, `focus_upload_cta`, optional `open_event_gallery`.
+- [Live gallery](/event/open-gallery/{event_path}): Browse and download the live album. Tools: `get_gallery_summary`, `open_photo`.
+- [Guest album](/event/open-album/{event_path}): Full-screen album view for the event.
+- [Trivia join](/event/trivia/{event_path}): Join the live icebreaker/trivia with a nickname. Declarative tool: `join_trivia`.
+- [Contact](/contact-us): Send a message to SnapShare. Declarative tool: `contact_snapshare`.
+
+## Optional
+
+- Host dashboard and page builder require authentication and are out of scope for guest agents.

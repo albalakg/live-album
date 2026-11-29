@@ -7,7 +7,7 @@
   >
     <a class="skip" href="#sec-hero">דילוג לתוכן</a>
 
-    <div class="page" :class="[templateClass, isDark && 'dark']">
+    <main class="page" :class="[templateClass, isDark && 'dark']">
       <component
         :is="sectionComponents.HERO_COUNTDOWN"
         v-if="heroBlock"
@@ -29,7 +29,7 @@
         :data="footerBlock.data"
         :section-id="footerBlock.id"
       />
-    </div>
+    </main>
 
     <LandingSectionNav
       v-if="navItems.length > 1"

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Save the Date · Builder mock</title>
+    <link rel="stylesheet" href="./css/builder.css" />
+  </head>
+  <body>
+    <div id="std-builder">
+      <header class="topbar">
+        <div class="brand">
+          SnapShare
+          <small>Save the Date · מוק</small>
+        </div>
+        <div class="topbar-spacer"></div>
+        <span id="save-status">מוכן</span>
+        <div class="seg seg-desktop" aria-label="תצוגה">
+          <button type="button" data-device="phone" class="is-on">טלפון</button>
+          <button type="button" data-device="desktop">מחשב</button>
+        </div>
+        <button type="button" class="icon-btn" id="btn-undo" title="בטל (Ctrl+Z)">↩</button>
+        <button type="button" class="icon-btn" id="btn-redo" title="בצע שוב">↪</button>
+        <a class="icon-btn" href="./page.html" target="_blank" rel="noopener">תצוגה</a>
+      </header>
+
+      <div class="workspace">
+        <aside class="panel">
+          <nav class="panel-tabs" aria-label="לשוניות">
+            <button type="button" data-tab="design" class="is-on">עיצוב</button>
+            <button type="button" data-tab="content">תוכן</button>
+            <button type="button" data-tab="share">שיתוף</button>
+          </nav>
+          <div id="panel-body"></div>
+        </aside>
+
+        <div class="stage-wrap">
+          <div id="stage" data-device="phone">
+            <iframe id="preview-frame" title="תצוגה מקדימה" src="./page.html?embed=1"></iframe>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="./js/model.js"></script>
+    <script src="./js/calendar.js"></script>
+    <script src="./js/builder.js"></script>
+  </body>
+</html>

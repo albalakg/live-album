@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mock · ניהול אנשים · זיהוי פנים</title>
+    <meta name="robots" content="noindex" />
+    <link rel="stylesheet" href="./css/shared.css" />
+    <link rel="stylesheet" href="./css/organizer.css" />
+  </head>
+  <body>
+    <div class="mock-bar">
+      <span>MOCK · ניהול אנשים · מארגן</span>
+      <span>
+        <a href="./index.html">אינדקס</a> ·
+        <a href="./guest.html">אורח</a> ·
+        <a href="./SPEC.md">SPEC</a>
+      </span>
+    </div>
+
+    <div class="dev-toggles" id="devToggles">
+      <button type="button" class="btn btn-ghost" data-plan="premium">Premium</button>
+      <button type="button" class="btn btn-ghost" data-plan="classic">Classic נעול</button>
+      <button type="button" class="btn btn-ghost" data-status="ready">מוכן</button>
+      <button type="button" class="btn btn-ghost" data-status="indexing">מזהה…</button>
+      <button type="button" class="btn btn-ghost" data-status="failed">כשל + ניסיון</button>
+    </div>
+
+    <div class="shell">
+      <aside class="side" aria-label="ניווט אירוע">
+        <h2>האירוע</h2>
+        <a href="#">סקירה</a>
+        <a href="#">כל הקבצים</a>
+        <a class="on" href="#">אנשים</a>
+        <a href="#">חבילה</a>
+      </aside>
+
+      <main class="main" id="main"></main>
+    </div>
+
+    <script src="./js/model.js"></script>
+    <script src="./js/organizer.js"></script>
+  </body>
+</html>

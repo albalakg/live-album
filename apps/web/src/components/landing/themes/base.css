@@ -678,15 +678,18 @@ section[id^="sec-"], .decor-band, .quote-band { scroll-margin-top: 0; }
 }
 .g-item {
   position: relative; overflow: hidden;
+  border: 0; margin: 0; padding: 0; width: 100%;
   border-radius: var(--tile-r, 12px);
   cursor: zoom-in; background: color-mix(in srgb, var(--ink) 6%, transparent);
+  font: inherit; color: inherit; text-align: inherit;
 }
 .g-item img {
   width: 100%; height: auto; display: block; max-height: 480px; object-fit: cover;
   transition: transform .5s var(--ease);
 }
 .g-item:hover img { transform: scale(1.03); }
-.g-item figcaption {
+.g-item figcaption,
+.g-item .g-cap {
   position: absolute; right: 0; left: 0; bottom: 0;
   padding: 22px 12px 10px;
   background: linear-gradient(transparent, rgba(12,10,8,.62));

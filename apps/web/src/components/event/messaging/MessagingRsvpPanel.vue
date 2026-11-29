@@ -34,7 +34,7 @@
 
       <section class="gs-card msg-card">
         <h2>פרטי האירוע בהודעות</h2>
-        <p class="msg-sub">ריק = נלקח אוטומטית מפרטי האירוע ומ-Save the Date. שינוי כאן לא דורש אישור Meta.</p>
+        <p class="msg-sub">ריק = נלקח אוטומטית מפרטי האירוע. שינוי כאן לא דורש אישור Meta.</p>
         <div class="msg-two">
           <div v-for="f in varFields" :key="f.key" class="gs-field">
             <label class="gs-label" :for="'v-' + f.key">{{ f.label }}</label>

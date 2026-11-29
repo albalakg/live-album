@@ -1,6 +1,6 @@
 <template>
     <button
-        type="button"
+        :type="type"
         class="main-button"
         :class="{
             disabled,
@@ -61,6 +61,12 @@ export default defineComponent({
         size: {
             type: String,
             default: 'x-small'
+        },
+
+        type: {
+            type: String,
+            default: 'button',
+            validator: (value: string) => ['button', 'submit', 'reset'].includes(value),
         },
 
         tabIndex: {

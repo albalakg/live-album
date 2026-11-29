@@ -35,9 +35,9 @@
         <h3>{{ plan.title }}</h3>
         <p class="price">{{ plan.price }}</p>
         <ul>
-          <li>{{ plan.files }}</li>
-          <li>{{ plan.storage }}</li>
-          <li>תשלום אחד לאירוע</li>
+          <li v-for="(feature, index) in plan.features" :key="`${plan.slug}-${index}`">
+            {{ feature }}
+          </li>
         </ul>
         <router-link
           v-if="plan.cta && canUpgrade"
@@ -62,6 +62,7 @@ import { defineComponent } from "vue";
 import EventSubscriptionCard from "@/components/event/EventSubscriptionCard.vue";
 import Time from "@/helpers/time";
 import { StatusEnum, SubscriptionTypesEnum } from "@/helpers/enums";
+import { PLAN_FACTS } from "@snapshare/design/site";
 
 export default defineComponent({
   name: "EventPlanView",
@@ -105,8 +106,7 @@ export default defineComponent({
       slug: string;
       title: string;
       price: string;
-      files: string;
-      storage: string;
+      features: string[];
       cta: string;
       isCurrent: boolean;
     }> {
@@ -119,35 +119,24 @@ export default defineComponent({
         current === SubscriptionTypesEnum.CLASSIC || current === "קלאסי";
       const isPremium =
         current === SubscriptionTypesEnum.PREMIUM || current === "פרימיום";
-      return [
-        {
-          slug: "demo",
-          title: "נסיון",
-          price: "חינם",
-          files: "עד 10 קבצים",
-          storage: "48 שעות",
-          cta: "",
-          isCurrent: isDemo,
-        },
-        {
-          slug: "classic",
-          title: "קלאסי",
-          price: "₪200",
-          files: "עד 1,000 קבצים",
-          storage: "כ־6 חודשים",
-          cta: isDemo ? "שדרוג" : "",
-          isCurrent: isClassic,
-        },
-        {
-          slug: "premium",
-          title: "פרימיום",
-          price: "₪300",
-          files: "עד 5,000 קבצים",
-          storage: "כשנה",
-          cta: "שדרוג",
-          isCurrent: isPremium,
-        },
-      ];
+      const currentBySlug: Record<string, boolean> = {
+        demo: isDemo,
+        classic: isClassic,
+        premium: isPremium,
+      };
+      return PLAN_FACTS.map((fact) => ({
+        slug: fact.slug,
+        title: fact.nameHe,
+        price: fact.priceLabel ?? `₪${fact.price}`,
+        features: [...fact.features],
+        cta:
+          fact.slug === "premium"
+            ? "שדרוג"
+            : fact.slug === "classic" && isDemo
+              ? "שדרוג"
+              : "",
+        isCurrent: Boolean(currentBySlug[fact.slug]),
+      }));
     },
   },
 
