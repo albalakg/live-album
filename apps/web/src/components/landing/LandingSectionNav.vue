@@ -158,9 +158,10 @@ export default defineComponent({
 .lsn {
   --lsn-bg: var(--nav-bg, rgba(247, 241, 232, 0.9));
   --lsn-ink: var(--ink, #161310);
-  --lsn-muted: var(--muted, #5e564e);
-  --lsn-on-bg: var(--nav-on-bg, var(--accent, #161310));
-  --lsn-on-ink: var(--nav-on-ink, #fff);
+  --lsn-muted: var(--ss-muted-ink, var(--muted, #5e564e));
+  /* Contrast-safe pair from themes/contrastGuard.css: dark fill → light ink (+ icon), light fill → dark. */
+  --lsn-on-bg: var(--ss-nav-fill, var(--nav-on-bg, var(--accent, #161310)));
+  --lsn-on-ink: var(--ss-nav-ink, var(--nav-on-ink, #fff));
   font-family: var(--font-body, var(--font));
   color: var(--lsn-ink);
 }
@@ -332,8 +333,8 @@ export default defineComponent({
 }
 /* Active row: never inherit page --ink onto a dark --nav-on-bg chip. */
 .lsn-more-item.on {
-  background: var(--lsn-on-bg, var(--nav-on-bg, var(--accent)));
-  color: var(--lsn-on-ink, var(--nav-on-ink, #f7f1e8));
+  background: var(--lsn-on-bg);
+  color: var(--lsn-on-ink);
 }
 .lsn-more-item.on span,
 .lsn-more-item.on svg {

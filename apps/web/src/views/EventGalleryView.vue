@@ -370,7 +370,8 @@ export default defineComponent({
 }
 
 .page-head .kicker {
-  color: var(--rose, #dc5b66);
+  /* brand rose darkened for small text on cream (4.9:1; #dc5b66 was 3.2:1) */
+  color: var(--rose-ink, #b23e4b);
   font-weight: 800;
   margin: 0;
 }

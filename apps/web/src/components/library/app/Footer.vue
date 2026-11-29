@@ -122,6 +122,12 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
+/* The global `* { color:#161310 }` reset painted every un-classed footer element near-black on
+   this dark bar; inherit from .app-footer instead (class rules below still win by order). */
+.app-footer :where(div, p, span, ul, li) {
+  color: inherit;
+}
+
 .app-footer {
   background: var(--deep, #12100e);
   color: rgba(247, 242, 235, 0.7);
@@ -213,8 +219,9 @@ export default defineComponent({
   gap: 8px;
   padding-top: 20px;
   font-size: 0.85rem;
-  color: rgba(247, 242, 235, 0.45);
+  color: rgba(247, 242, 235, 0.62);
 }
+
 
 @media (max-width: 980px) {
   .foot-grid {

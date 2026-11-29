@@ -156,7 +156,7 @@ html.shot .s-calendar .page.prev,
 .s-calendar .page.prev .pb b { color: #B5ADA4; }
 .s-calendar .pb > span { font-size: calc(var(--cw) * .075); color: var(--muted); font-weight: 600; }
 .s-calendar .circ { position: absolute; inset: -14% -26% -6%; width: 152%; height: 120%; overflow: visible; pointer-events: none; }
-.s-calendar .circ path { fill: none; stroke: var(--acc); stroke-width: 3.2; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: cal-draw .9s ease-out 1.5s forwards; }
+.s-calendar .circ path { fill: none; stroke: var(--acc-ink, var(--acc)); stroke-width: 3.2; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: cal-draw .9s ease-out 1.5s forwards; }
 @keyframes cal-draw { to { stroke-dashoffset: 0; } }
 .s-calendar .mgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px 0; width: 88%; font-family: "Rubik"; font-size: calc(var(--cw) * .058); text-align: center; color: var(--ink); }
 .s-calendar .mgrid b { font-size: .8em; color: var(--acc-ink); }

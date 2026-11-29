@@ -8,6 +8,8 @@ import type {
 import templateMeta from "./templateMeta.json";
 import defaultHubConfigs from "./defaultHubConfigs.json";
 import manifest from "./manifest.json";
+// Contrast guard for every template/palette/variant (loads after base.css + section styles).
+import "../themes/contrastGuard.css";
 
 export const TEMPLATE_IDS = Object.keys(templateMeta) as string[];
 
