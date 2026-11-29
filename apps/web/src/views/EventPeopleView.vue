@@ -41,32 +41,74 @@
 
       <div v-else class="people-grid">
         <button
-          v-for="person in people"
+          v-for="person in sortedPeople"
           :key="person.id"
           type="button"
           class="person-card"
-          :class="{ 'is-selected': selectedId === person.id }"
+          :class="{
+            'is-selected': selectedId === person.id,
+            'is-unclear': isUnclear(person),
+            'is-hidden': person.is_hidden,
+          }"
           @click="selectPerson(person.id)"
         >
-          <img v-if="person.avatar" :src="person.avatar" alt="" />
-          <span v-else class="avatar-fallback" />
+          <span class="person-card__avatar">
+            <FaceAvatarCrop
+              :src="person.avatar || null"
+              :box="person.avatar_box || null"
+              :alt="person.name"
+            />
+            <span
+              v-if="person.quality_score"
+              class="score-dot"
+              :class="'score-dot--' + tierOf(person)"
+              :title="clarityText(person)"
+              >{{ person.quality_score }}</span
+            >
+          </span>
           <strong>{{ person.name }}</strong>
-          <div class="meta">
-            {{ person.photo_count }} תמונות
-            <template v-if="person.is_hidden"> · מוסתר מאורחים</template>
+          <div class="meta">{{ countLabel(person.photo_count) }}</div>
+          <div
+            v-if="person.quality_score"
+            class="clarity"
+            :class="'clarity--' + tierOf(person)"
+          >
+            <span class="clarity__bar" aria-hidden="true">
+              <span :style="{ width: person.quality_score * 10 + '%' }" />
+            </span>
+            <span class="clarity__label">{{ clarityName(person) }}</span>
           </div>
-          <span v-if="person.is_hidden" class="badge badge-warn">מוסתר</span>
+          <span v-if="person.is_hidden" class="badge badge-warn">מוסתר מאורחים</span>
+          <span v-else-if="isUnclear(person)" class="badge badge-muted"
+            >לא מוצג לאורחים</span
+          >
         </button>
       </div>
 
+      <p v-if="!loading && unclearCount" class="hint hint-small">
+        פנים עם ציון חדות נמוך (בדרך כלל אנשים מטושטשים ברקע) לא מוצגות לאורחים.
+        אפשר למזג אותן לאדם הנכון או להסתיר.
+      </p>
+
       <section v-if="selected" class="detail">
         <div class="detail-head">
-          <div>
-            <h3>{{ selected.name }}</h3>
-            <p class="meta">
-              {{ selected.photo_count }} תמונות
-              <template v-if="selected.is_hidden"> · מוסתר מאורחים</template>
-            </p>
+          <div class="detail-id">
+            <FaceAvatarCrop
+              class="detail-avatar"
+              :src="selected.avatar || null"
+              :box="selected.avatar_box || null"
+              :alt="selected.name"
+            />
+            <div>
+              <h3>{{ selected.name }}</h3>
+              <p class="meta">
+                {{ countLabel(selected.photo_count) }}
+                <template v-if="selected.quality_score">
+                  · חדות {{ selected.quality_score }}/10</template
+                >
+                <template v-if="selected.is_hidden"> · מוסתר מאורחים</template>
+              </p>
+            </div>
           </div>
           <div class="detail-actions">
             <button type="button" class="btn-ghost" :disabled="busy" @click="toggleHide">
@@ -125,18 +167,30 @@ import { defineComponent } from "vue";
 import axios from "axios";
 import { SubscriptionTypesEnum } from "@/helpers/enums";
 import { notify } from "@/helpers/notify";
+import FaceAvatarCrop from "@/components/event/FaceAvatarCrop.vue";
+import {
+  clarityLabel,
+  clarityTier,
+  photoCountLabel,
+  type FaceBox,
+  type FaceClarityTier,
+} from "@/helpers/facePeople";
 
 type Person = {
   id: number;
   name: string;
   display_name?: string | null;
   avatar?: string | null;
+  avatar_box?: FaceBox | null;
+  quality_score?: number | null;
+  is_clear?: boolean;
   photo_count: number;
   is_hidden?: boolean;
 };
 
 export default defineComponent({
   name: "EventPeopleView",
+  components: { FaceAvatarCrop },
   data() {
     return {
       loading: true,
@@ -164,6 +218,19 @@ export default defineComponent({
         this.$store.getters["user/getSubscriptionName"] ===
         SubscriptionTypesEnum.PREMIUM
       );
+    },
+    sortedPeople(): Person[] {
+      // Clear faces first, then by photo count, then by clarity.
+      return [...this.people].sort((a, b) => {
+        const ua = this.isUnclear(a) ? 1 : 0;
+        const ub = this.isUnclear(b) ? 1 : 0;
+        if (ua !== ub) return ua - ub;
+        if (b.photo_count !== a.photo_count) return b.photo_count - a.photo_count;
+        return (b.quality_score || 0) - (a.quality_score || 0);
+      });
+    },
+    unclearCount(): number {
+      return this.people.filter((p) => this.isUnclear(p)).length;
     },
     selected(): Person | null {
       return this.people.find((p) => p.id === this.selectedId) || null;
@@ -197,6 +264,21 @@ export default defineComponent({
     await this.loadPeople();
   },
   methods: {
+    countLabel(n: number): string {
+      return photoCountLabel(n);
+    },
+    tierOf(person: Person): FaceClarityTier {
+      return clarityTier(person.quality_score);
+    },
+    clarityText(person: Person): string {
+      return `${clarityLabel(person.quality_score)} · ${person.quality_score}/10`;
+    },
+    clarityName(person: Person): string {
+      return clarityLabel(person.quality_score);
+    },
+    isUnclear(person: Person): boolean {
+      return person.is_clear === false;
+    },
     async loadPeople() {
       if (!this.eventId) {
         this.loading = false;
@@ -357,35 +439,135 @@ export default defineComponent({
 }
 .people-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 14px;
 }
 .person-card {
-  text-align: start;
-  padding: 14px;
-  border-radius: 16px;
-  border: 1px solid rgba(26, 22, 18, 0.12);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+  padding: 18px 12px 14px;
+  border-radius: 18px;
+  border: 1px solid rgba(26, 22, 18, 0.1);
   background: #fff;
+  color: #1a1612;
   cursor: pointer;
   font-family: inherit;
+  transition: transform 0.15s ease, box-shadow 0.15s ease,
+    border-color 0.15s ease;
+}
+.person-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(26, 22, 18, 0.08);
 }
 .person-card.is-selected {
   border-color: #2f6fed;
   box-shadow: 0 0 0 3px rgba(47, 111, 237, 0.15);
 }
-.person-card img,
-.avatar-fallback {
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  object-fit: cover;
+.person-card.is-unclear {
+  border-style: dashed;
+  background: #faf8f5;
+}
+.person-card.is-unclear .person-card__avatar,
+.person-card.is-hidden .person-card__avatar {
+  opacity: 0.7;
+}
+.person-card__avatar {
+  position: relative;
+  width: 88px;
   margin-bottom: 10px;
-  display: block;
-  background: #e4e9ef;
+}
+.person-card__avatar .face-avatar-crop {
+  width: 88px;
+  box-shadow: 0 0 0 3px #fff, 0 0 0 4px rgba(26, 22, 18, 0.1),
+    0 6px 16px rgba(26, 22, 18, 0.12);
+}
+.score-dot {
+  position: absolute;
+  bottom: -2px;
+  inset-inline-end: -4px;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  font-weight: 800;
+  border: 2px solid #fff;
+}
+.score-dot--high {
+  background: #1f7a45;
+  color: #fff;
+}
+.score-dot--mid {
+  background: #f1e6c8;
+  color: #5a4300;
+}
+.score-dot--low {
+  background: #efe3e1;
+  color: #8a2f25;
 }
 .person-card strong {
   display: block;
-  margin-bottom: 2px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.98rem;
+}
+.clarity {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #5c534a;
+}
+.clarity__bar {
+  width: 44px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(26, 22, 18, 0.1);
+  overflow: hidden;
+}
+.clarity__bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+.clarity--high .clarity__bar span {
+  background: #1f7a45;
+}
+.clarity--mid .clarity__bar span {
+  background: #c99a1e;
+}
+.clarity--low .clarity__bar span {
+  background: #c4523c;
+}
+.person-card .badge {
+  margin-top: 8px;
+}
+.badge-muted {
+  background: rgba(26, 22, 18, 0.07);
+  color: #4a423a;
+}
+.hint-small {
+  font-size: 0.82rem;
+  margin: 10px 0 0;
+}
+.detail-id {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.detail-avatar {
+  width: 64px;
+  flex: 0 0 auto;
 }
 .detail {
   margin-top: 22px;

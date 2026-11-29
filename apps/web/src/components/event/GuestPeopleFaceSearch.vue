@@ -42,13 +42,11 @@
           :aria-pressed="modelValue === person.id"
           @click="togglePerson(person.id)"
         >
-          <img
-            v-if="person.avatar"
+          <FaceAvatarCrop
             class="face-chip__avatar"
-            :src="person.avatar"
-            alt=""
+            :src="person.avatar || null"
+            :box="person.avatar_box || null"
           />
-          <span v-else class="face-chip__avatar face-chip__avatar--empty" />
           <span class="face-chip__name">{{ person.name }}</span>
         </button>
       </div>
@@ -107,11 +105,15 @@
           <template v-else-if="sheetMode === 'match' && matchPerson">
             <h2 id="face-sheet-title">מצאנו אותך</h2>
             <div class="face-match-card">
-              <img v-if="matchPerson.avatar" :src="matchPerson.avatar" alt="" />
+              <FaceAvatarCrop
+                class="face-match-card__avatar"
+                :src="matchPerson.avatar || null"
+                :box="matchPerson.avatar_box || null"
+              />
               <div>
                 <strong>{{ matchPerson.name }}</strong>
                 <span
-                  >{{ matchPerson.photo_count }} תמונות
+                  >{{ countLabel(matchPerson.photo_count) }}
                   <template v-if="matchSimilarity"
                     >· דמיון {{ matchSimilarity }}%</template
                   ></span
@@ -147,16 +149,21 @@
 <script lang="ts">
 import { defineComponent, type PropType } from "vue";
 import axios from "axios";
+import FaceAvatarCrop from "@/components/event/FaceAvatarCrop.vue";
+import { photoCountLabel, type FaceBox } from "@/helpers/facePeople";
 
 export type FacePerson = {
   id: number;
   name: string;
   avatar?: string | null;
+  avatar_box?: FaceBox | null;
+  quality_score?: number | null;
   photo_count?: number;
 };
 
 export default defineComponent({
   name: "GuestPeopleFaceSearch",
+  components: { FaceAvatarCrop },
   props: {
     eventPath: { type: String, required: true },
     modelValue: { type: Number as PropType<number | null>, default: null },
@@ -218,6 +225,9 @@ export default defineComponent({
     }
   },
   methods: {
+    countLabel(n: number | undefined): string {
+      return photoCountLabel(n);
+    },
     async loadPeople() {
       if (!this.eventPath || this.eventPath === "preview" || !this.enabled) {
         this.people = [];
@@ -385,19 +395,16 @@ export default defineComponent({
 .face-chip__avatar {
   width: 56px;
   height: 56px;
-  border-radius: 50%;
-  object-fit: cover;
   margin: 0 auto 6px;
-  border: 2px solid transparent;
-  background: #ddd;
-  display: block;
+  box-shadow: 0 0 0 2px #fff, 0 2px 8px rgba(26, 22, 18, 0.14);
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
 }
-.face-chip__avatar--empty {
-  background: #cfd6de;
+.face-chip:hover .face-chip__avatar {
+  transform: scale(1.04);
 }
 .face-chip.is-active .face-chip__avatar {
-  border-color: #2f6fed;
-  box-shadow: 0 0 0 3px rgba(47, 111, 237, 0.18);
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #2f6fed,
+    0 4px 12px rgba(47, 111, 237, 0.25);
 }
 .face-chip__name {
   display: block;
@@ -489,16 +496,14 @@ export default defineComponent({
   background: rgba(47, 111, 237, 0.12);
   margin-bottom: 14px;
 }
-.face-match-card img {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  object-fit: cover;
+.face-match-card__avatar {
+  width: 56px;
+  flex: 0 0 auto;
 }
 .face-match-card strong {
   display: block;
 }
-.face-match-card span {
+.face-match-card div > span {
   font-size: 0.8rem;
   color: #5a6572;
 }
