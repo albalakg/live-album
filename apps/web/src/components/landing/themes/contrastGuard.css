@@ -23,6 +23,10 @@
 .landing-root .page footer {
   background: transparent;
 }
+/* …and paints footer .logo white (footer .logo { color:#fff }): follow the page ink instead. */
+.landing-root .page footer .logo {
+  color: inherit;
+}
 
 .landing-root .page,
 .landing-root .lsn {
@@ -48,7 +52,7 @@
     --ss-muted-ink: oklch(from var(--muted) min(l, .5) c h);
     --ss-cta-fill: oklch(from var(--cta-bg, var(--ink)) var(--ss-fill-l) c h);
     --ss-nav-fill: oklch(from var(--nav-on-bg, var(--accent)) var(--ss-fill-l) c h);
-    --ss-photo-acc: oklch(from var(--accent) max(l, .88) min(c, .07) h);
+    --ss-photo-acc: oklch(from var(--accent) max(l, .93) min(c, .045) h);
   }
   .landing-root .page.dark,
   .landing-root .lsn.dark {
@@ -66,7 +70,7 @@
 
 /* Accent / muted colours used as text: read the ink-safe tokens. Fills on these small text
    elements also move with them, which only ever increases contrast for their own text. */
-.landing-root .page :is(p, span, cite, b, strong, em, i, small, time, label, li, dt, dd, h1, h2, h3, h4, h5, h6, figcaption, blockquote, .kicker, .time, .mono, .no) {
+.landing-root .page :is(p, span, cite, b, strong, em, i, small, time, label, li, dt, dd, h1, h2, h3, h4, h5, h6, figcaption, blockquote, footer, .kicker, .time, .mono, .no, .vh-orn, .ornament) {
   --accent: var(--ss-acc-ink);
   --accent-2: var(--ss-acc2-ink);
   --muted: var(--ss-muted-ink);
@@ -83,6 +87,14 @@
 .landing-root .page .vh-full .vh-kick,
 .landing-root .page .hero-cinema .kicker {
   text-shadow: 0 1px 12px rgba(0, 0, 0, .45);
+}
+/* Photo heroes: a slightly deeper scrim so light ink holds 4.5:1 on bright photos too
+   (the cinema hero keeps the template's own scrim and art on top of it). */
+.landing-root .page .vh-full .vh-shade {
+  background: linear-gradient(180deg, rgba(0, 0, 0, .22) 0%, rgba(0, 0, 0, .32) 35%, rgba(0, 0, 0, .82) 100%);
+}
+.landing-root .page .hero-cinema {
+  background-image: linear-gradient(180deg, rgba(0, 0, 0, .12) 0%, rgba(0, 0, 0, .34) 45%, rgba(0, 0, 0, .5) 100%), var(--hero-scrim), var(--hero-art);
 }
 
 /* "דוגמה" / demo tags float over photos and cards: one dark pill with light ink everywhere. */
