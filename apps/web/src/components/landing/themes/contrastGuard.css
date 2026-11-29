@@ -1,0 +1,109 @@
+/*
+ * Contrast guard for every event-page template, palette and gen-2 variant.
+ * Gal's rule: text and icons on a dark surface are light, on a light surface dark.
+ *
+ * Root causes fixed here:
+ *  1. /assets/style.css paints EVERY element `* { color:#161310 }`. Inside the page that beat
+ *     inheritance, so anything without its own colour (footer text, icon paths, nested spans)
+ *     went near-black even on dark surfaces. Specificity 0 + later in the cascade = inherit wins
+ *     over `*` and still loses to every real rule.
+ *  2. Accent colours were used as-is for small text (kickers, times, numbers) and as fills under
+ *     fixed white/black ink, so mid-tone palettes (gold, olive, terra, pastel) failed.
+ *     Derived tokens below move the colour's lightness just far enough from the surface; the hue
+ *     and chroma stay the palette's own. Browsers without relative colour syntax keep the
+ *     original tokens.
+ */
+:where(.landing-root) *,
+:where(.landing-root) *::before,
+:where(.landing-root) *::after {
+  color: inherit;
+}
+
+/* The marketing CSS styles every <footer> as a black bar (footer { background: var(--deep) }). */
+.landing-root .page footer {
+  background: transparent;
+}
+
+.landing-root .page,
+.landing-root .lsn {
+  --ss-acc-ink: var(--accent);
+  --ss-acc2-ink: var(--accent-2);
+  --ss-muted-ink: var(--muted);
+  --ss-cta-fill: var(--cta-bg, var(--ink));
+  --ss-cta-ink: var(--cta-ink, var(--bg));
+  --ss-nav-fill: var(--nav-on-bg, var(--accent));
+  --ss-nav-ink: var(--nav-on-ink, #fff);
+  --ss-photo-ink: #fff;
+  --ss-photo-acc: #f3e6c8;
+}
+
+@supports (color: oklch(from red l c h)) {
+  .landing-root .page,
+  .landing-root .lsn {
+    /* fill lightness: < .6 → at most .52 (light ink), otherwise at least .7 (dark ink) */
+    --ss-fill-l: calc((1 - clamp(0, (l - .6) * 1000, 1)) * min(l, .52) + clamp(0, (l - .6) * 1000, 1) * max(l, .7));
+    --ss-ink-l: clamp(.2, (.6 - l) * 1000, .98);
+    --ss-acc-ink: oklch(from var(--accent) min(l, .48) c h);
+    --ss-acc2-ink: oklch(from var(--accent-2) min(l, .48) c h);
+    --ss-muted-ink: oklch(from var(--muted) min(l, .5) c h);
+    --ss-cta-fill: oklch(from var(--cta-bg, var(--ink)) var(--ss-fill-l) c h);
+    --ss-nav-fill: oklch(from var(--nav-on-bg, var(--accent)) var(--ss-fill-l) c h);
+    --ss-photo-acc: oklch(from var(--accent) max(l, .88) min(c, .07) h);
+  }
+  .landing-root .page.dark,
+  .landing-root .lsn.dark {
+    --ss-acc-ink: oklch(from var(--accent) max(l, .78) c h);
+    --ss-acc2-ink: oklch(from var(--accent-2) max(l, .78) c h);
+    --ss-muted-ink: oklch(from var(--muted) max(l, .72) c h);
+  }
+  /* Ink follows the (adjusted) fill: dark fill → light ink, light fill → dark ink. */
+  .landing-root .page .btn-primary,
+  .landing-root .lsn {
+    --ss-cta-ink: oklch(from var(--ss-cta-fill) var(--ss-ink-l) min(c, .03) h);
+    --ss-nav-ink: oklch(from var(--ss-nav-fill) var(--ss-ink-l) min(c, .03) h);
+  }
+}
+
+/* Accent / muted colours used as text: read the ink-safe tokens. Fills on these small text
+   elements also move with them, which only ever increases contrast for their own text. */
+.landing-root .page :is(p, span, cite, b, strong, em, i, small, time, label, li, dt, dd, h1, h2, h3, h4, h5, h6, figcaption, blockquote, .kicker, .time, .mono, .no) {
+  --accent: var(--ss-acc-ink);
+  --accent-2: var(--ss-acc2-ink);
+  --muted: var(--ss-muted-ink);
+}
+
+/* Photo / dark-stage heroes (gen-2 full-bleed, classic cinema): every ink token flips to light,
+   whatever the page polarity. */
+.landing-root .page .vh-full,
+.landing-root .page .hero-cinema {
+  --ss-acc-ink: var(--ss-photo-acc);
+  --ss-acc2-ink: var(--ss-photo-acc);
+  --ss-muted-ink: rgba(255, 255, 255, .86);
+}
+.landing-root .page .vh-full .vh-kick,
+.landing-root .page .hero-cinema .kicker {
+  text-shadow: 0 1px 12px rgba(0, 0, 0, .45);
+}
+
+/* "דוגמה" / demo tags float over photos and cards: one dark pill with light ink everywhere. */
+.landing-root .page :is(.ex-tag, .demo-tag, .vg-tag, .vh-tag) {
+  color: #f3e6c8;
+  background: rgba(18, 14, 12, .74);
+}
+
+/* SnapShare mark in the footer of dark pages sits on a light chip: draw it dark. */
+.landing-root .page.dark .efoot .logo-mark :is(circle:first-child, path) { stroke: var(--bg); }
+.landing-root .page.dark .efoot .logo-mark circle:nth-child(2) { fill: var(--bg); }
+
+/* Primary buttons: fill + ink pair (icons inherit the ink). */
+.landing-root .page .btn-primary {
+  background-color: var(--ss-cta-fill);
+  color: var(--ss-cta-ink);
+}
+
+/* "בתצוגה מקדימה" note inside the full-bleed hero sits on the photo too. */
+.landing-root .page .vh-full .vh-note,
+.landing-root .page .vx-hero:has(.vh-full) .vh-note {
+  color: rgba(255, 255, 255, .86);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, .5);
+}

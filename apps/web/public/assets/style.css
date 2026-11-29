@@ -7,6 +7,15 @@
   color: #161310;
 }
 
+/* Icons follow the text colour of their container. The rule above paints every element,
+   SVG <path>/<circle> included, #161310 — so `stroke/fill: currentColor` resolved to near-black
+   even inside light-on-dark buttons, pills and tab bars. Inherit instead (beats `*`, loses to
+   any class rule). */
+svg,
+svg * {
+  color: inherit;
+}
+
 /* body {
   overflow-x: hidden;
 } */

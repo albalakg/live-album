@@ -213,7 +213,14 @@ export default defineComponent({
   gap: 8px;
   padding-top: 20px;
   font-size: 0.85rem;
-  color: rgba(247, 242, 235, 0.45);
+  color: rgba(247, 242, 235, 0.62);
+}
+
+/* The global `* { color:#161310 }` reset painted un-classed footer text near-black on this dark bar. */
+.app-footer p,
+.app-footer span,
+.app-footer li {
+  color: inherit;
 }
 
 @media (max-width: 980px) {
