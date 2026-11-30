@@ -1047,6 +1047,11 @@ class EventService
                 $config['live_screen_options']
             );
         }
+        if (array_key_exists('photo_editor_options', $config)) {
+            $event_config->photo_editor_options = $this->normalizePhotoEditorOptions(
+                $config['photo_editor_options']
+            );
+        }
 
         $event_config->save();
     }
@@ -1067,6 +1072,7 @@ class EventService
             'image_display_time'                             => 3,
             'video_display_time'                             => 8,
             'live_screen_options'                            => null,
+            'photo_editor_options'                           => null,
         ];
     }
 
@@ -1075,7 +1081,7 @@ class EventService
      */
     private function eventConfigSelectColumns(): string
     {
-        return 'id,event_id,preview_site_display_image,preview_site_display_name,preview_site_display_date,preview_guests_assets_in_gallery,preview_owners_assets_in_gallery,preview_qr_in_gallery,displayed_gallery,video_upload_enabled,qr_card_design,qr_card_text,preview_link_to_album_page_from_upload_page,welcome_text,couple_names,venue_name,venue_address,waze_link,gift_link,image_display_time,video_display_time,live_screen_options,manual_photo_approval';
+        return 'id,event_id,preview_site_display_image,preview_site_display_name,preview_site_display_date,preview_guests_assets_in_gallery,preview_owners_assets_in_gallery,preview_qr_in_gallery,displayed_gallery,video_upload_enabled,qr_card_design,qr_card_text,preview_link_to_album_page_from_upload_page,welcome_text,couple_names,venue_name,venue_address,waze_link,gift_link,image_display_time,video_display_time,live_screen_options,photo_editor_options,manual_photo_approval';
     }
 
     /**
@@ -1114,6 +1120,35 @@ class EventService
         }
 
         return $normalized === [] ? null : $normalized;
+    }
+
+    /** Tool ids the guest photo editor knows (apps/web photo-editor/editorData.ts). */
+    private const PHOTO_EDITOR_TOOLS = ['crop', 'rotate', 'filters', 'adjust', 'text', 'draw', 'stickers', 'frames'];
+
+    /**
+     * Keep only known tool ids. NULL = every tool on.
+     *
+     * @param mixed $options JSON string or array: {"disabled_tools": ["draw", ...]}
+     * @return array|null
+     */
+    private function normalizePhotoEditorOptions($options): ?array
+    {
+        if (is_string($options)) {
+            $options = json_decode($options, true);
+        }
+        if (!is_array($options)) {
+            return null;
+        }
+        $disabled = $options['disabled_tools'] ?? [];
+        if (!is_array($disabled)) {
+            $disabled = [];
+        }
+        $disabled = array_values(array_unique(array_filter(
+            $disabled,
+            fn ($id) => is_string($id) && in_array($id, self::PHOTO_EDITOR_TOOLS, true)
+        )));
+
+        return $disabled === [] ? null : ['disabled_tools' => $disabled];
     }
 
     private function booleanEventConfigKeys(): array
