@@ -25,19 +25,33 @@ class EventGuest extends Model
         'status',
         'party_size',
         'group_key',
+        'group_id',
+        'side',
+        'notes',
         'metadata',
+        'wa_opted_out_at',
+        'rsvp_responded_at',
+        'rsvp_source',
     ];
 
     protected $casts = [
         'full_name' => 'encrypted',
         'phone'     => 'encrypted',
         'email'     => 'encrypted',
+        'notes'     => 'encrypted',
         'metadata'  => 'array',
+        'wa_opted_out_at'   => 'datetime',
+        'rsvp_responded_at' => 'datetime',
     ];
 
     public function event()
     {
         return $this->belongsTo(Event::class);
+    }
+
+    public function group()
+    {
+        return $this->belongsTo(EventGuestGroup::class, 'group_id');
     }
 
     public function whatsappCampaignGuests()

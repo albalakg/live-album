@@ -2,9 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\FromTriviaTemplateRequest;
+use App\Http\Requests\PatchTriviaQuestionRequest;
+use App\Http\Requests\ReorderTriviaQuestionsRequest;
+use App\Http\Requests\SetTriviaPhaseRequest;
+use App\Http\Requests\StoreTriviaQuestionRequest;
 use App\Http\Requests\UpdateTriviaGameRequest;
 use App\Http\Requests\UpdateTriviaQuestionsRequest;
 use App\Services\Enums\MessagesEnum;
+use App\Services\Trivia\TriviaIncompleteQuestionsException;
 use App\Services\Trivia\TriviaService;
 use Exception;
 use Illuminate\Http\Response;
@@ -54,6 +60,120 @@ class EventTriviaAdminController extends Controller
         }
     }
 
+    public function patchQuestion(int $event_id, int $question_id, PatchTriviaQuestionRequest $request)
+    {
+        try {
+            $service = new TriviaService();
+
+            return $this->successResponse(
+                MessagesEnum::TRIVIA_QUESTION_SAVED,
+                $service->patchQuestion($event_id, Auth::user()->id, $question_id, $request->validated())
+            );
+        } catch (Exception $ex) {
+            return $this->errorResponse($ex, null, $ex->getCode() ?: Response::HTTP_BAD_REQUEST);
+        }
+    }
+
+    public function storeQuestion(int $event_id, StoreTriviaQuestionRequest $request)
+    {
+        try {
+            $service = new TriviaService();
+
+            return $this->successResponse(
+                MessagesEnum::TRIVIA_QUESTION_CREATED,
+                $service->appendQuestion($event_id, Auth::user()->id, $request->validated())
+            );
+        } catch (Exception $ex) {
+            return $this->errorResponse($ex, null, $ex->getCode() ?: Response::HTTP_BAD_REQUEST);
+        }
+    }
+
+    public function destroyQuestion(int $event_id, int $question_id)
+    {
+        try {
+            $service = new TriviaService();
+
+            return $this->successResponse(
+                MessagesEnum::TRIVIA_QUESTION_DELETED,
+                $service->deleteQuestion($event_id, Auth::user()->id, $question_id)
+            );
+        } catch (Exception $ex) {
+            return $this->errorResponse($ex, null, $ex->getCode() ?: Response::HTTP_BAD_REQUEST);
+        }
+    }
+
+    public function reorderQuestions(int $event_id, ReorderTriviaQuestionsRequest $request)
+    {
+        try {
+            $service = new TriviaService();
+
+            return $this->successResponse(
+                MessagesEnum::TRIVIA_QUESTIONS_REORDERED,
+                $service->reorderQuestions($event_id, Auth::user()->id, $request->validated()['ids'] ?? [])
+            );
+        } catch (Exception $ex) {
+            return $this->errorResponse($ex, null, $ex->getCode() ?: Response::HTTP_BAD_REQUEST);
+        }
+    }
+
+    public function setPhase(int $event_id, SetTriviaPhaseRequest $request)
+    {
+        try {
+            $service = new TriviaService();
+            $data = $request->validated();
+
+            return $this->successResponse(
+                MessagesEnum::TRIVIA_PHASE_UPDATED,
+                $service->setPhase(
+                    $event_id,
+                    Auth::user()->id,
+                    $data['phase'],
+                    isset($data['question_id']) ? (int) $data['question_id'] : null
+                )
+            );
+        } catch (TriviaIncompleteQuestionsException $ex) {
+            return $this->incompleteQuestionsResponse($ex);
+        } catch (Exception $ex) {
+            return $this->errorResponse($ex, null, $ex->getCode() ?: Response::HTTP_BAD_REQUEST);
+        }
+    }
+
+    public function fromTemplate(int $event_id, FromTriviaTemplateRequest $request)
+    {
+        try {
+            $service = new TriviaService();
+            $data = $request->validated();
+
+            return $this->successResponse(
+                MessagesEnum::TRIVIA_TEMPLATE_APPLIED,
+                $service->applyTemplate(
+                    $event_id,
+                    Auth::user()->id,
+                    $data['template_id'],
+                    (bool) ($data['replace'] ?? false)
+                )
+            );
+        } catch (Exception $ex) {
+            return $this->errorResponse($ex, null, $ex->getCode() ?: Response::HTTP_BAD_REQUEST);
+        }
+    }
+
+    public function templates(int $event_id)
+    {
+        try {
+            $service = new TriviaService();
+            // Access check via empty getAdmin-style call would require a game; use EventService through getAdmin path.
+            $service->getAdmin($event_id, Auth::user()->id);
+
+            return $this->successResponse(
+                MessagesEnum::TRIVIA_FETCHED,
+                ['templates' => $service->templates()]
+            );
+        } catch (Exception $ex) {
+            return $this->errorResponse($ex, null, $ex->getCode() ?: Response::HTTP_BAD_REQUEST);
+        }
+    }
+
     public function showNow(int $event_id)
     {
         try {
@@ -63,6 +183,8 @@ class EventTriviaAdminController extends Controller
                 MessagesEnum::TRIVIA_SHOWN,
                 $service->showNow($event_id, Auth::user()->id)
             );
+        } catch (TriviaIncompleteQuestionsException $ex) {
+            return $this->incompleteQuestionsResponse($ex);
         } catch (Exception $ex) {
             return $this->errorResponse($ex, null, $ex->getCode() ?: Response::HTTP_BAD_REQUEST);
         }
@@ -108,5 +230,14 @@ class EventTriviaAdminController extends Controller
         } catch (Exception $ex) {
             return $this->errorResponse($ex, null, $ex->getCode() ?: Response::HTTP_BAD_REQUEST);
         }
+    }
+
+    private function incompleteQuestionsResponse(TriviaIncompleteQuestionsException $ex)
+    {
+        return response()->json([
+            'message' => $ex->getMessage(),
+            'status' => false,
+            'data' => ['errors' => $ex->errors],
+        ], Response::HTTP_UNPROCESSABLE_ENTITY);
     }
 }

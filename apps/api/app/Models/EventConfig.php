@@ -23,6 +23,16 @@ class EventConfig extends Model
         'qr_card_design',
         'qr_card_text',
         'preview_link_to_album_page_from_upload_page',
+        'welcome_text',
+        'couple_names',
+        'venue_name',
+        'venue_address',
+        'waze_link',
+        'gift_link',
+        'image_display_time',
+        'video_display_time',
+        'live_screen_options',
+        'manual_photo_approval',
     ];
 
     protected $casts = [
@@ -34,6 +44,10 @@ class EventConfig extends Model
         'preview_qr_in_gallery'                         => 'boolean',
         'video_upload_enabled'                          => 'boolean',
         'preview_link_to_album_page_from_upload_page'   => 'boolean',
+        'manual_photo_approval'                         => 'boolean',
+        'image_display_time'                            => 'integer',
+        'video_display_time'                            => 'integer',
+        'live_screen_options'                           => 'array',
     ];
 
     public function event()

@@ -23,7 +23,12 @@ use function Aws\boolean_value;
 
 class StoreService
 {
+    /** Set by syncConfirmedOrderEvents(): true when the confirmed order upgraded an active one (B4 email). */
+    private bool $last_sync_was_upgrade = false;
+
     private LogService $log_service;
+
+    private DiscountCodeService $discount_code_service;
 
     public function __construct(
         private ?PaymentService $payment_service = null,
@@ -33,6 +38,7 @@ class StoreService
         private ?EventService $event_service = null,
     ) {
         $this->log_service  = new LogService('payment');
+        $this->discount_code_service = new DiscountCodeService();
     }
 
     /**
@@ -123,6 +129,13 @@ class StoreService
         }
 
         $order_price = $this->calculateOrderPrice($subscription, $user_id);
+        $discount_code = $this->resolveDiscountCode($data['discount_code'] ?? null);
+        if ($discount_code) {
+            $order_price = $this->discount_code_service->applyPercent(
+                $order_price,
+                (int) $discount_code->percent
+            );
+        }
 
         if ($this->hasOrderInProgress($user_id)) {
             $order = Order::where('user_id', $user_id)
@@ -130,9 +143,13 @@ class StoreService
                 ->where('subscription_id', $subscription->id)
                 ->first();
 
+            $sameDiscount = $order
+                && (int) ($order->discount_code_id ?? 0) === (int) ($discount_code?->id ?? 0);
+
             if (
                 $order
                 && !empty($order->payment_page_link)
+                && $sameDiscount
                 && $this->isSamePrice((float) $order->price, $order_price)
                 && $this->isPaymentPageLinkFresh($order)
             ) {
@@ -159,8 +176,19 @@ class StoreService
                 $subscription,
                 $user_id,
                 StatusEnum::PENDING,
-                $order_price
+                $order_price,
+                $discount_code?->id
             );
+
+            if ($discount_code && $order_price <= 0 && (float) $subscription->price > 0) {
+                $new_order->load('subscription');
+                $this->confirmFreeOrder($new_order, $user);
+
+                return [
+                    'confirmed' => true,
+                ];
+            }
+
             $transaction_response = $this->payment_service->startTransaction($new_order, $user, $subscription);
             if(!$transaction_response) {
                 throw new Exception(MessagesEnum::PAYMENT_TRANSACTION_FAILED);
@@ -265,6 +293,12 @@ class StoreService
                 'failure_reason' => 'ההזמנה נכשלה מסיבה לא ידועה, אנו מציעים לנסות שוב',
                 'retry_url' => config('app.client_url') . '/order',
             ]);
+            $this->mail_service->send(MailService::SYSTEM_EMAILS, MailEnum::ADMIN_PAYMENT_ALERT, [
+                'kind' => 'order',
+                'id' => $order->id,
+                'reason' => 'payment callback validation failed',
+                'ip' => request()?->ip(),
+            ]);
             $this->log_service->info('Order callback: step 6b — failure mail dispatched', [
                 'order_id' => $order->id,
             ]);
@@ -289,11 +323,7 @@ class StoreService
 
         $this->log_service->info('Order callback: step 10 — DB transaction finished', ['order_id' => $order->id]);
 
-        $this->mail_service->send($user->email, MailEnum::ORDER_CONFIRMED, [
-            'order' => $order,
-            'first_name' => $user->first_name,
-            'event_url' => config('app.client_url') . '/event',
-        ]);
+        $this->sendOrderConfirmedMail($order, $user, false);
         $this->log_service->info('Order callback: step 11 — confirmation mail dispatched', [
             'order_id' => $order->id,
         ]);
@@ -369,7 +399,9 @@ class StoreService
 
         $current_order = $this->getCurrentActiveOrder($order->user_id);
 
+        $this->last_sync_was_upgrade = false;
         if ($this->isSubscriptionUpgrade($order, $current_order)) {
+            $this->last_sync_was_upgrade = true;
             $this->log_service->info('Order callback: sync events — upgrade path', [
                 'order_id' => $order->id,
                 'previous_active_order_id' => $current_order->id,
@@ -456,7 +488,7 @@ class StoreService
      * @param int $status
      * @return Order
      */
-    private function addNewOrder(Subscription $subscription, int $user_id, int $status = StatusEnum::PENDING, ?float $price = null): Order
+    private function addNewOrder(Subscription $subscription, int $user_id, int $status = StatusEnum::PENDING, ?float $price = null, ?int $discount_code_id = null): Order
     {
         $new_order = new Order();
         $new_order->user_id = $user_id;
@@ -464,8 +496,90 @@ class StoreService
         $new_order->price = $price ?? $subscription->price;
         $new_order->status = $status;
         $new_order->order_number = $this->generateOrderNumber();
+        $new_order->discount_code_id = $discount_code_id;
         $new_order->save();
 
         return $new_order;
+    }
+
+    private function resolveDiscountCode(?string $code): ?\App\Models\DiscountCode
+    {
+        $normalized = $this->discount_code_service->normalize($code);
+        if ($normalized === '') {
+            return null;
+        }
+
+        $discount = $this->discount_code_service->findActiveByCode($normalized);
+        if (!$discount) {
+            throw new Exception(MessagesEnum::DISCOUNT_CODE_INVALID);
+        }
+
+        return $discount;
+    }
+
+    private function confirmFreeOrder(Order $order, User $user): void
+    {
+        if (!$this->event_service) {
+            throw new Exception(MessagesEnum::PAYMENT_TRANSACTION_FAILED);
+        }
+
+        DB::transaction(function () use ($order) {
+            $this->syncConfirmedOrderEvents($order);
+            $this->updateOrderConfirmed($order->id);
+        });
+
+        if (!$this->mail_service) {
+            return;
+        }
+
+        try {
+            $this->sendOrderConfirmedMail($order, $user, true);
+        } catch (Exception $ex) {
+            $this->log_service->error('Failed to send free order confirmation mail', [
+                'order_id' => $order->id,
+                'error' => $ex->getMessage(),
+            ]);
+        }
+    }
+
+    /**
+     * B1 / B3 / B4 (t141u). With EMAILS_V2_ENABLED: upgrade → SubscriptionUpgradedMail, free order → FreeOrderConfirmedMail,
+     * otherwise OrderConfirmedMail. With the flag off the legacy behaviour is kept (OrderConfirmedMail for all).
+     * Deduped per order so a repeated payment callback never sends twice.
+     */
+    private function sendOrderConfirmedMail(Order $order, User $user, bool $free): void
+    {
+        $event_url = config('app.client_url') . '/event';
+        $order->loadMissing('subscription');
+
+        if (\App\Services\Mail\MailV2::enabled() && $this->last_sync_was_upgrade) {
+            $this->mail_service->send($user->email, MailEnum::SUBSCRIPTION_UPGRADED, [
+                'first_name' => $user->first_name,
+                'subscription' => $order->subscription,
+                'manage_url' => $event_url,
+            ], ['dedupe' => 'order:' . $order->id . ':confirmed']);
+            return;
+        }
+
+        if (\App\Services\Mail\MailV2::enabled() && $free) {
+            $sub = $order->subscription;
+            $hours = (int) ($sub->storage_time ?? 0);
+            $this->mail_service->send($user->email, MailEnum::FREE_ORDER_CONFIRMED, [
+                'first_name' => $user->first_name,
+                'order_id' => $order->order_number ?? $order->id,
+                'plan' => $sub->name ?? '',
+                'files_allowed' => $sub->files_allowed ?? null,
+                'storage_text' => $hours ? ($hours % 24 === 0 && $hours >= 72 ? ($hours / 24) . ' ימים' : $hours . ' שעות') : null,
+                'is_trial' => (float) ($sub->price ?? 0) <= 0,
+                'event_url' => $event_url,
+            ], ['dedupe' => 'order:' . $order->id . ':confirmed']);
+            return;
+        }
+
+        $this->mail_service->send($user->email, MailEnum::ORDER_CONFIRMED, [
+            'order' => $order,
+            'first_name' => $user->first_name,
+            'event_url' => $event_url,
+        ], ['dedupe' => 'order:' . $order->id . ':confirmed']);
     }
 }

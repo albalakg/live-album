@@ -5,7 +5,9 @@ namespace App\Jobs;
 use App\Models\EventAsset;
 use App\Services\Enums\EventAssetTypeEnum;
 use App\Services\Enums\StatusEnum;
+use App\Services\Enums\SubscriptionEnum;
 use App\Services\Helpers\LogService;
+use App\Services\FaceRecognition\EventPeopleService;
 use App\Services\Moderation\ContentModerationService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -42,8 +44,24 @@ class ModerateEventAssetJob implements ShouldQueue
             return;
         }
 
+        $peopleService = app(EventPeopleService::class);
+
         if ($asset->asset_type !== EventAssetTypeEnum::IMAGE_ID) {
             $asset->update(['status' => StatusEnum::ACTIVE]);
+            return;
+        }
+
+        $asset->loadMissing('event.order');
+        $subscriptionId = (int) ($asset->event?->order?->subscription_id ?? 0);
+        if ($subscriptionId !== SubscriptionEnum::PREMIUM_ID) {
+            LogService::init()->info('Moderation job skipped — not Premium', [
+                'event_asset_id' => $this->eventAssetId,
+                'subscription_id' => $subscriptionId,
+            ]);
+            $asset->update([
+                'status' => StatusEnum::ACTIVE,
+                'moderation_labels' => null,
+            ]);
             return;
         }
 
@@ -63,6 +81,7 @@ class ModerateEventAssetJob implements ShouldQueue
                 'status' => StatusEnum::ACTIVE,
                 'moderation_labels' => null,
             ]);
+            $peopleService->maybeDispatchIndexForAsset($asset->fresh());
             return;
         }
 

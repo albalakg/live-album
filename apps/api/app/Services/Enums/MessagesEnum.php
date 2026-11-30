@@ -83,6 +83,12 @@ class MessagesEnum extends BaseEnum
     
     const PAYMENT_TRANSACTION_FAILED = 'Payment transaction failed';
 
+    const DISCOUNT_CODE_INVALID = 'Discount code is invalid or inactive';
+
+    const DISCOUNT_CODE_NOT_FOUND = 'Discount code not found';
+
+    const DISCOUNT_CODE_ALREADY_EXISTS = 'Discount code already exists';
+
     // Info
     const LOGIN_SUCCESS = 'Logged in successfully';
 
@@ -144,6 +150,14 @@ class MessagesEnum extends BaseEnum
 
     const SUBSCRIPTIONS_FETCHED_SUCCESS = 'Subscriptions fetched successfully';
 
+    const DISCOUNT_CODES_FETCHED_SUCCESS = 'Discount codes fetched successfully';
+
+    const DISCOUNT_CODE_CREATED_SUCCESS = 'Discount code created successfully';
+
+    const DISCOUNT_CODE_UPDATED_SUCCESS = 'Discount code updated successfully';
+
+    const DISCOUNT_CODE_VERIFIED_SUCCESS = 'Discount code verified successfully';
+
     const WHATSAPP_MESSAGES_QUEUED = 'WhatsApp messages queued successfully';
 
     const WHATSAPP_GUESTS_FETCHED = 'WhatsApp guests fetched successfully';
@@ -197,10 +211,35 @@ class MessagesEnum extends BaseEnum
     const EVENT_HUB_INVALID_BLOCKS = 'Invalid event hub block configuration';
     const EVENT_HUB_CONTENT_REJECTED = 'Event hub content was rejected by moderation';
     const EVENT_HUB_SLUG_REQUIRED = 'A public URL slug is required to publish the event hub';
+    const EVENT_HUB_PUBLISHED = 'Event hub publish state updated';
+    const EVENT_HUB_SLUG_CHECKED = 'Event hub slug availability checked';
+    const EVENT_HUB_ASSETS_FETCHED = 'Event hub assets fetched successfully';
+    const EVENT_HUB_NOT_SAVED = 'Save the event hub before publishing';
+
+    const EVENT_ANALYTICS_TRACKED = 'Event analytics recorded successfully';
+
+    const EVENT_ANALYTICS_FETCHED = 'Event analytics fetched successfully';
+
+    const FACE_PEOPLE_FETCHED = 'Event people fetched successfully';
+    const FACE_PERSON_UPDATED = 'Event person updated successfully';
+    const FACE_PERSONS_MERGED = 'Event people merged successfully';
+    const FACE_RECLUSTER_STARTED = 'Face recluster started successfully';
+    const FACE_SELFIE_MATCHED = 'Selfie matched a person successfully';
+    const FACE_PERSON_NOT_FOUND = 'Person not found in this event';
+    const FACE_RECOGNITION_NOT_AVAILABLE = 'Face recognition is not available for this event';
+    const FACE_RECOGNITION_NOT_READY = 'Face recognition is still indexing';
+    const FACE_NO_MATCH = 'No matching person found for this selfie';
+    const FACE_MERGE_INVALID = 'Cannot merge a person into themselves';
 
     const TRIVIA_FETCHED = 'Trivia fetched successfully';
     const TRIVIA_UPDATED = 'Trivia updated successfully';
     const TRIVIA_QUESTIONS_UPDATED = 'Trivia questions updated successfully';
+    const TRIVIA_QUESTION_SAVED = 'Trivia question saved successfully';
+    const TRIVIA_QUESTION_CREATED = 'Trivia question created successfully';
+    const TRIVIA_QUESTION_DELETED = 'Trivia question deleted successfully';
+    const TRIVIA_QUESTIONS_REORDERED = 'Trivia questions reordered successfully';
+    const TRIVIA_PHASE_UPDATED = 'Trivia phase updated successfully';
+    const TRIVIA_TEMPLATE_APPLIED = 'Trivia template applied successfully';
     const TRIVIA_SHOWN = 'Trivia is now on screen';
     const TRIVIA_RESULTS_SHOWN = 'Trivia results are now on screen';
     const TRIVIA_PHOTOS_RESTORED = 'Photo gallery restored';
@@ -212,12 +251,29 @@ class MessagesEnum extends BaseEnum
     const TRIVIA_NOT_FOUND = 'Trivia is not configured for this event';
     const TRIVIA_QUESTIONS_REQUIRED = 'Add at least one trivia question before showing it';
     const TRIVIA_QUESTIONS_LOCKED = 'Questions cannot be edited while trivia is on screen';
+    const TRIVIA_QUESTION_CAP = 'A trivia game can have at most 40 questions';
     const TRIVIA_RESULTS_AFTER_START = 'Results time must be after the start time';
     const TRIVIA_OPTION_CORRECT_REQUIRED = 'Each question needs at least one correct answer';
     const TRIVIA_INVALID_SESSION = 'Invalid or missing trivia session';
     const TRIVIA_PLAYER_NOT_FOUND = 'Trivia player was not found';
     const TRIVIA_AVATAR_FAILED = 'Could not save the player image';
     const TRIVIA_ANSWER_LOCKED = 'Answers are closed';
+    const TRIVIA_PHASE_INVALID = 'Invalid trivia phase transition';
+    const TRIVIA_TEMPLATE_NOT_FOUND = 'Trivia template was not found';
+    const TRIVIA_TEMPLATE_HAS_QUESTIONS = 'Confirm replace to overwrite existing trivia questions';
+    const TRIVIA_TEAM_REQUIRED = 'Pick a team to join';
+    const TRIVIA_INVALID_TYPE = 'Unsupported trivia question type';
+    const TRIVIA_NICKNAME_BLOCKED = 'Please choose a different nickname';
+    const TRIVIA_PLAYER_REMOVED = 'The host removed you from this trivia game';
+    const TRIVIA_REJOIN_BLOCKED = 'The host blocked rejoining this trivia game';
+    const TRIVIA_PLAYER_UPDATED = 'Trivia player updated successfully';
+    const TRIVIA_ANSWERS_MODERATED = 'Trivia answers updated successfully';
+    const TRIVIA_LIVE_FETCHED = 'Trivia live moderation fetched successfully';
+    const TRIVIA_FX_UPDATED = 'Trivia sound and reactions updated successfully';
+    const TRIVIA_REACTION_SENT = 'Reaction sent';
+    const TRIVIA_REACTIONS_OFF = 'Reactions are turned off';
+    const TRIVIA_REACTION_RATE_LIMITED = 'Too many reactions, slow down';
+    const TRIVIA_TEXT_CHECKED = 'Text checked';
 
     // Validations
     const INVALID_PASSWORD = 'Password is required and must be minimum 8 characters, at least one lowercase letter, uppercase letter and one number';

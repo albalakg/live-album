@@ -25,8 +25,10 @@ use App\Http\Requests\UploadFileRequest;
 use App\Models\User;
 use App\Services\Enums\EventAssetTypeEnum;
 use App\Services\Enums\EventGalleryTypeEnum;
+use App\Services\Enums\SubscriptionEnum;
 use App\Services\Trivia\TriviaService;
 use App\Jobs\ModerateEventAssetJob;
+use App\Services\FaceRecognition\EventPeopleService;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
@@ -44,7 +46,13 @@ class EventService
         private ?UserService $user_service = null,
         private ?StoreService $order_service = null,
         private ?MailService $mail_service = null,
-    ) {}
+    ) {
+        // Controllers usually resolve EventService via the container; some
+        // callers (e.g. TriviaService) still `new EventService()` without DI.
+        $this->user_service ??= new UserService();
+        $this->order_service ??= new StoreService();
+        $this->mail_service ??= new MailService();
+    }
 
     /**
      * @return Collection
@@ -60,11 +68,21 @@ class EventService
      */
     public function getBaseInfo(string $event_path): ?Event
     {
-        return Event::where('path', $event_path)
-            ->select('id', 'image', 'name', 'starts_at', 'user_id', 'status')
+        $event = Event::where('path', $event_path)
+            ->select('id', 'image', 'name', 'starts_at', 'user_id', 'status', 'order_id')
             ->whereIn('status', [StatusEnum::ACTIVE, StatusEnum::READY, StatusEnum::PENDING, StatusEnum::IN_PROGRESS])
-            ->with('config:id,event_id,preview_site_display_image,preview_site_display_name,preview_site_display_date,preview_guests_assets_in_gallery,preview_owners_assets_in_gallery,video_upload_enabled,qr_card_design,qr_card_text,preview_link_to_album_page_from_upload_page')
+            ->with('config:' . $this->eventConfigSelectColumns())
             ->first();
+
+        if ($event) {
+            $event->loadMissing('order');
+            $event->setAttribute(
+                'face_recognition',
+                (new EventPeopleService())->faceRecognitionMeta($event)
+            );
+        }
+
+        return $event;
     }
 
     /**
@@ -74,11 +92,11 @@ class EventService
     public function getBaseGallery(string $event_path): ?Event
     {
         $event = Event::where('path', $event_path)
-            ->select('id', 'image', 'name', 'starts_at', 'user_id', 'status')
+            ->select('id', 'image', 'name', 'starts_at', 'user_id', 'status', 'order_id')
             ->whereIn('status', [StatusEnum::ACTIVE, StatusEnum::READY, StatusEnum::PENDING, StatusEnum::IN_PROGRESS])
             ->with(
-                'displayedAssets:id,event_id,asset_type,path', 
-                'config:id,event_id,preview_site_display_image,preview_site_display_name,preview_site_display_date,preview_guests_assets_in_gallery,preview_owners_assets_in_gallery,video_upload_enabled'
+                'displayedAssets:id,event_id,asset_type,path',
+                'config:' . $this->eventConfigSelectColumns()
             )
             ->first();
 
@@ -86,6 +104,11 @@ class EventService
             $event->setAttribute(
                 'trivia_screen',
                 (new TriviaService())->publicScreen($event, $event_path)
+            );
+            $event->loadMissing('order');
+            $event->setAttribute(
+                'face_recognition',
+                (new EventPeopleService())->faceRecognitionMeta($event)
             );
         }
 
@@ -118,10 +141,10 @@ class EventService
     {
         return Event::where('user_id', $user_id)
             ->where('status', '!=', StatusEnum::INACTIVE)
-            ->select('id', 'order_id', 'path', 'image', 'name', 'status', 'starts_at', 'finished_at')
+            ->select('id', 'order_id', 'path', 'image', 'name', 'event_type', 'status', 'starts_at', 'finished_at')
             ->with('assets:id,event_id,asset_type,path,is_displayed',
                 'activeDownloadProcess:id,path,status,event_id',
-                'config:id,event_id,preview_site_display_image,preview_site_display_name,preview_site_display_date,preview_guests_assets_in_gallery,preview_owners_assets_in_gallery,preview_qr_in_gallery,displayed_gallery,video_upload_enabled,qr_card_design,qr_card_text,preview_link_to_album_page_from_upload_page')
+                'config:' . $this->eventConfigSelectColumns())
             ->first();
     }
 
@@ -171,7 +194,7 @@ class EventService
 
         $assets = EventAsset::where('event_id', $id)
             ->whereIn('status', $statuses)
-            ->select('id', 'event_id', 'asset_type', 'path', 'is_displayed', 'status', 'moderation_labels')
+            ->select('id', 'event_id', 'asset_type', 'path', 'is_displayed', 'is_favorite', 'status', 'moderation_labels', 'created_at', 'device_id')
             ->get();
 
         $blockedCount = EventAsset::where('event_id', $id)
@@ -198,9 +221,9 @@ class EventService
     /**
      * @param int $id
      * @param int $user_id
-     * @return Collection
+     * @return array{assets: Collection, config: array<string, mixed>}
      */
-    public function getEventAssetsForGallery(int $id, int $user_id): Collection
+    public function getEventAssetsForGallery(int $id, int $user_id): array
     {
         if (!$event = Event::find($id)) {
             throw new Exception(MessagesEnum::EVENT_NOT_FOUND);
@@ -211,17 +234,30 @@ class EventService
         }
 
         $event->load('config');
+        $config = $event->config;
 
         
         $query = EventAsset::where('event_id', $id)
             ->visibleInGallery();
         
-        if(!$event->config->preview_guests_assets_in_gallery || !$event->config->preview_owners_assets_in_gallery) {
-            $query = $query->where('created_by_guest', boolval($event->config->preview_guests_assets_in_gallery));
+        if ($config && (!$config->preview_guests_assets_in_gallery || !$config->preview_owners_assets_in_gallery)) {
+            $query = $query->where('created_by_guest', boolval($config->preview_guests_assets_in_gallery));
         }
         
-        return $query->select('id', 'event_id', 'asset_type', 'path')
+        $assets = $query->select('id', 'event_id', 'asset_type', 'path')
                      ->get();
+
+        return [
+            'assets' => $assets,
+            'config' => [
+                'displayed_gallery' => $config?->displayed_gallery,
+                'image_display_time' => $config?->image_display_time,
+                'video_display_time' => $config?->video_display_time,
+                'preview_guests_assets_in_gallery' => (bool) ($config?->preview_guests_assets_in_gallery),
+                'preview_owners_assets_in_gallery' => (bool) ($config?->preview_owners_assets_in_gallery),
+                'preview_qr_in_gallery' => (bool) ($config?->preview_qr_in_gallery),
+            ],
+        ];
     }
 
     /**
@@ -283,6 +319,8 @@ class EventService
                 $event_asset->save();
             }
 
+            (new \App\Services\EventHub\EventHubCacheService())->forgetForEvent($id);
+
             return true;
         }, [
             'user_id' => $user_id,
@@ -328,6 +366,8 @@ class EventService
                     ],
                 ]);
 
+            (new \App\Services\EventHub\EventHubCacheService())->forgetForEvent($id);
+
             return true;
         }, [
             'user_id' => $user_id,
@@ -352,23 +392,61 @@ class EventService
                 throw new Exception(MessagesEnum::EVENT_NOT_AUTHORIZED);
             }
 
-            $blockedCount = EventAsset::whereIn('id', $data['assets'])
+            // Approve/unblock: blocked assets and pending manual-approval assets.
+            $approvableCount = EventAsset::whereIn('id', $data['assets'])
                 ->where('event_id', $id)
-                ->where('status', StatusEnum::BLOCKED)
+                ->whereIn('status', [StatusEnum::BLOCKED, StatusEnum::PENDING])
                 ->count();
 
-            if ($blockedCount !== count($data['assets'])) {
+            if ($approvableCount !== count($data['assets'])) {
                 throw new Exception(MessagesEnum::EVENTS_ASSETS_NOT_FOUND);
             }
 
             EventAsset::whereIn('id', $data['assets'])
                 ->where('event_id', $id)
-                ->where('status', StatusEnum::BLOCKED)
+                ->whereIn('status', [StatusEnum::BLOCKED, StatusEnum::PENDING])
                 ->update([
                     'status' => StatusEnum::ACTIVE,
                     'is_displayed' => true,
                     'moderation_labels' => null,
                 ]);
+
+            (new \App\Services\EventHub\EventHubCacheService())->forgetForEvent($id);
+
+            return true;
+        }, [
+            'user_id' => $user_id,
+            'assets_count' => count($data['assets'] ?? []),
+        ]);
+    }
+
+    public function favoriteEventAssets(int $id, array $data, int $user_id): bool
+    {
+        return $this->auditAction('assets.favorite', $id, function () use ($id, $data, $user_id) {
+            if (!$event = Event::find($id)) {
+                throw new Exception(MessagesEnum::EVENT_NOT_FOUND);
+            }
+
+            if (!$this->isAuthorizedToAccessEvent($event, $user_id)) {
+                throw new Exception(MessagesEnum::EVENT_NOT_AUTHORIZED);
+            }
+
+            $ids = $data['assets'] ?? [];
+            $favorite = array_key_exists('is_favorite', $data)
+                ? filter_var($data['is_favorite'], FILTER_VALIDATE_BOOLEAN)
+                : true;
+
+            $count = EventAsset::whereIn('id', $ids)
+                ->where('event_id', $id)
+                ->count();
+
+            if ($count !== count($ids)) {
+                throw new Exception(MessagesEnum::EVENTS_ASSETS_NOT_FOUND);
+            }
+
+            EventAsset::whereIn('id', $ids)
+                ->where('event_id', $id)
+                ->update(['is_favorite' => $favorite]);
 
             return true;
         }, [
@@ -394,6 +472,11 @@ class EventService
             }
 
             $event_config->displayed_gallery = $data['selectedAlbum'];
+            if (array_key_exists('live_screen_options', $data)) {
+                $event_config->live_screen_options = $this->normalizeLiveScreenOptions(
+                    $data['live_screen_options']
+                );
+            }
             $event_config->save();
 
             return $event_config;
@@ -556,7 +639,10 @@ class EventService
             }
 
             $event->name = $data['name'] ?? $event->name;
-            if ($data['image']) {
+            if (array_key_exists('event_type', $data)) {
+                $event->event_type = $data['event_type'];
+            }
+            if (!empty($data['image'])) {
                 $event->image = FileService::create($data['image'], "events/$event_id");
             }
 
@@ -718,8 +804,15 @@ class EventService
             $event_asset->user_agent = $request->userAgent();
             $event_asset->ip = $request->ip();
             $event_asset->created_by_guest = !boolval($user_id);
+            $device_id = $request->input('device_id');
+            if (is_string($device_id) && $device_id !== '') {
+                $event_asset->device_id = $device_id;
+            }
 
-            if ($event_asset->asset_type === EventAssetTypeEnum::IMAGE_ID && config('moderation.enabled')) {
+            $should_auto_moderate = $event_asset->asset_type === EventAssetTypeEnum::IMAGE_ID
+                && $this->eventHasAutomaticModeration($event);
+
+            if ($should_auto_moderate) {
                 $event_asset->status = StatusEnum::PENDING;
             } else {
                 $event_asset->status = StatusEnum::ACTIVE;
@@ -727,8 +820,10 @@ class EventService
 
             $event_asset->save();
 
-            if ($event_asset->asset_type === EventAssetTypeEnum::IMAGE_ID && config('moderation.enabled')) {
+            if ($should_auto_moderate) {
                 ModerateEventAssetJob::dispatch($event_asset->id);
+            } else {
+                (new EventPeopleService())->maybeDispatchIndexForAsset($event_asset);
             }
 
             if ($user_id) {
@@ -780,6 +875,7 @@ class EventService
             LogService::init()->error(MessagesEnum::FAILED_TO_DELETE_EVENT_ASSETS_FOLDER, ['id' => $event_id]);
         }
 
+        (new EventPeopleService())->purgeEventFaceData($event_id);
         EventAsset::where('event_id', $event_id)->delete();
     }
 
@@ -829,6 +925,20 @@ class EventService
         }
 
         return false;
+    }
+
+    /**
+     * Automatic Rekognition moderation is Premium-only.
+     */
+    private function eventHasAutomaticModeration(Event $event): bool
+    {
+        if (!config('moderation.enabled')) {
+            return false;
+        }
+
+        $order = $this->order_service->find($event->order_id);
+
+        return (int) ($order->subscription_id ?? 0) === SubscriptionEnum::PREMIUM_ID;
     }
 
     /**
@@ -910,8 +1020,32 @@ class EventService
 
         foreach ($this->booleanEventConfigKeys() as $key) {
             if (array_key_exists($key, $config) && $config[$key] !== null) {
-                $event_config->{$key} = $config[$key] === 'true';
+                $event_config->{$key} = $config[$key] === 'true' || $config[$key] === true;
             }
+        }
+
+        if (array_key_exists('welcome_text', $config)) {
+            $event_config->welcome_text = $config['welcome_text'];
+        }
+        foreach (['couple_names', 'venue_name', 'venue_address', 'waze_link', 'gift_link'] as $key) {
+            if (array_key_exists($key, $config)) {
+                $value = trim((string) ($config[$key] ?? ''));
+                $event_config->{$key} = $value !== '' ? $value : null;
+            }
+        }
+        if (array_key_exists('image_display_time', $config) && $config['image_display_time'] !== null) {
+            $event_config->image_display_time = (int) $config['image_display_time'];
+        }
+        if (array_key_exists('video_display_time', $config) && $config['video_display_time'] !== null) {
+            $event_config->video_display_time = (int) $config['video_display_time'];
+        }
+        if (array_key_exists('displayed_gallery', $config) && $config['displayed_gallery']) {
+            $event_config->displayed_gallery = (string) $config['displayed_gallery'];
+        }
+        if (array_key_exists('live_screen_options', $config)) {
+            $event_config->live_screen_options = $this->normalizeLiveScreenOptions(
+                $config['live_screen_options']
+            );
         }
 
         $event_config->save();
@@ -926,10 +1060,60 @@ class EventService
             'preview_guests_assets_in_gallery'  => true,
             'preview_owners_assets_in_gallery'  => true,
             'preview_qr_in_gallery'                          => true,
-            'displayed_gallery'                              => EventGalleryTypeEnum::SINGLE_GALLERY,
+            'displayed_gallery'                              => EventGalleryTypeEnum::KEN_BURNS_GALLERY,
             'video_upload_enabled'                           => true,
             'preview_link_to_album_page_from_upload_page'    => true,
+            'manual_photo_approval'                          => false,
+            'image_display_time'                             => 3,
+            'video_display_time'                             => 8,
+            'live_screen_options'                            => null,
         ];
+    }
+
+    /**
+     * Shared eager-load column list for event_configs (host + public live screen).
+     */
+    private function eventConfigSelectColumns(): string
+    {
+        return 'id,event_id,preview_site_display_image,preview_site_display_name,preview_site_display_date,preview_guests_assets_in_gallery,preview_owners_assets_in_gallery,preview_qr_in_gallery,displayed_gallery,video_upload_enabled,qr_card_design,qr_card_text,preview_link_to_album_page_from_upload_page,welcome_text,couple_names,venue_name,venue_address,waze_link,gift_link,image_display_time,video_display_time,live_screen_options,manual_photo_approval';
+    }
+
+    /**
+     * Keep only known live-screen option keys with safe types.
+     *
+     * @param mixed $options
+     * @return array|null
+     */
+    private function normalizeLiveScreenOptions($options): ?array
+    {
+        if ($options === null) {
+            return null;
+        }
+        if (!is_array($options)) {
+            return null;
+        }
+
+        $normalized = [];
+        if (isset($options['qr_corner']) && is_string($options['qr_corner'])) {
+            $normalized['qr_corner'] = $options['qr_corner'];
+        }
+        if (isset($options['ken_burns_intensity']) && is_string($options['ken_burns_intensity'])) {
+            $normalized['ken_burns_intensity'] = $options['ken_burns_intensity'];
+        }
+        if (isset($options['mosaic_size']) && is_string($options['mosaic_size'])) {
+            $normalized['mosaic_size'] = $options['mosaic_size'];
+        }
+        if (isset($options['masonry_density']) && is_string($options['masonry_density'])) {
+            $normalized['masonry_density'] = $options['masonry_density'];
+        }
+        if (array_key_exists('polaroid_count', $options) && $options['polaroid_count'] !== null) {
+            $normalized['polaroid_count'] = (int) $options['polaroid_count'];
+        }
+        if (array_key_exists('spotlight_hold_seconds', $options) && $options['spotlight_hold_seconds'] !== null) {
+            $normalized['spotlight_hold_seconds'] = (int) $options['spotlight_hold_seconds'];
+        }
+
+        return $normalized === [] ? null : $normalized;
     }
 
     private function booleanEventConfigKeys(): array
@@ -943,6 +1127,7 @@ class EventService
             'preview_qr_in_gallery',
             'video_upload_enabled',
             'preview_link_to_album_page_from_upload_page',
+            'manual_photo_approval',
         ];
     }
 
