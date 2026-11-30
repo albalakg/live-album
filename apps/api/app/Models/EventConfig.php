@@ -33,6 +33,7 @@ class EventConfig extends Model
         'video_display_time',
         'live_screen_options',
         'photo_editor_options',
+        'upload_page_options',
         'manual_photo_approval',
     ];
 
@@ -50,6 +51,7 @@ class EventConfig extends Model
         'video_display_time'                            => 'integer',
         'live_screen_options'                           => 'array',
         'photo_editor_options'                          => 'array',
+        'upload_page_options'                           => 'array',
     ];
 
     public function event()

@@ -1052,6 +1052,11 @@ class EventService
                 $config['photo_editor_options']
             );
         }
+        if (array_key_exists('upload_page_options', $config)) {
+            $event_config->upload_page_options = $this->normalizeUploadPageOptions(
+                $config['upload_page_options']
+            );
+        }
 
         $event_config->save();
     }
@@ -1073,6 +1078,7 @@ class EventService
             'video_display_time'                             => 8,
             'live_screen_options'                            => null,
             'photo_editor_options'                           => null,
+            'upload_page_options'                            => null,
         ];
     }
 
@@ -1081,7 +1087,7 @@ class EventService
      */
     private function eventConfigSelectColumns(): string
     {
-        return 'id,event_id,preview_site_display_image,preview_site_display_name,preview_site_display_date,preview_guests_assets_in_gallery,preview_owners_assets_in_gallery,preview_qr_in_gallery,displayed_gallery,video_upload_enabled,qr_card_design,qr_card_text,preview_link_to_album_page_from_upload_page,welcome_text,couple_names,venue_name,venue_address,waze_link,gift_link,image_display_time,video_display_time,live_screen_options,photo_editor_options,manual_photo_approval';
+        return 'id,event_id,preview_site_display_image,preview_site_display_name,preview_site_display_date,preview_guests_assets_in_gallery,preview_owners_assets_in_gallery,preview_qr_in_gallery,displayed_gallery,video_upload_enabled,qr_card_design,qr_card_text,preview_link_to_album_page_from_upload_page,welcome_text,couple_names,venue_name,venue_address,waze_link,gift_link,image_display_time,video_display_time,live_screen_options,photo_editor_options,upload_page_options,manual_photo_approval';
     }
 
     /**
@@ -1149,6 +1155,47 @@ class EventService
         )));
 
         return $disabled === [] ? null : ['disabled_tools' => $disabled];
+    }
+
+    /** Where the cover name/date can sit on the guest upload page. */
+    private const UPLOAD_PAGE_TEXT_POSITIONS = ['top', 'bottom'];
+
+    /**
+     * Cover text layout for the guest upload page. NULL = defaults (bottom, white).
+     *
+     * @param mixed $options JSON string or array:
+     *   {"name":{"position":"top|bottom","color":"#rrggbb"},"date":{...}}
+     * @return array|null
+     */
+    private function normalizeUploadPageOptions($options): ?array
+    {
+        if (is_string($options)) {
+            $options = json_decode($options, true);
+        }
+        if (!is_array($options)) {
+            return null;
+        }
+        $normalized = [];
+        foreach (['name', 'date'] as $key) {
+            $item = $options[$key] ?? null;
+            if (!is_array($item)) {
+                continue;
+            }
+            $out = [];
+            $position = $item['position'] ?? null;
+            if (is_string($position) && in_array($position, self::UPLOAD_PAGE_TEXT_POSITIONS, true)) {
+                $out['position'] = $position;
+            }
+            $color = $item['color'] ?? null;
+            if (is_string($color) && preg_match('/^#[0-9a-fA-F]{6}$/', $color)) {
+                $out['color'] = strtolower($color);
+            }
+            if ($out !== []) {
+                $normalized[$key] = $out;
+            }
+        }
+
+        return $normalized === [] ? null : $normalized;
     }
 
     private function booleanEventConfigKeys(): array

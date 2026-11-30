@@ -55,6 +55,8 @@ class UpdateEventRequest extends FormRequest
             ],
             // JSON string ({"disabled_tools":[...]}) so an empty list survives multipart/form-data.
             'config.photo_editor_options' => ['nullable', 'string', 'max:1000'],
+            // JSON string: {"name":{"position":"top|bottom","color":"#rrggbb"},"date":{...}}
+            'config.upload_page_options' => ['nullable', 'string', 'max:1000'],
             'config.live_screen_options' => ['nullable', 'array'],
             'config.live_screen_options.qr_corner' => [
                 'nullable',
