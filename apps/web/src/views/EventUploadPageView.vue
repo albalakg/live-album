@@ -16,6 +16,12 @@
           @toggle="toggle"
         />
 
+        <CoverTextSettings
+          v-model="coverText"
+          :show-name="config.preview_site_display_name"
+          :show-date="config.preview_site_display_date"
+        />
+
         <EventSwitchPanel
           title="עורך התמונות לאורחים"
           lede="כשאורח בוחר תמונה אחת, העורך נפתח לפני ההעלאה. כבו כלים שלא מתאימים לאירוע. כשכל הכלים כבויים, התמונות עולות בלי עורך."
@@ -56,9 +62,18 @@
             class="phone-bg"
             :style="phoneBgStyle"
           ></div>
-          <div class="phone-content">
-            <h3 v-if="config.preview_site_display_name">{{ eventName }}</h3>
-            <p v-if="config.preview_site_display_date" class="date">{{ eventDate }}</p>
+          <div class="phone-content" :class="{ 'phone-content--top': hasTopText }">
+            <div v-if="hasTopText" class="phone-top">
+              <h3 v-if="showNameAt('top')" :style="previewTextStyle('name')">{{ eventName }}</h3>
+              <p v-if="showDateAt('top')" class="date" :style="previewTextStyle('date')">
+                {{ eventDate }}
+              </p>
+            </div>
+            <div class="phone-spacer" aria-hidden="true"></div>
+            <h3 v-if="showNameAt('bottom')" :style="previewTextStyle('name')">{{ eventName }}</h3>
+            <p v-if="showDateAt('bottom')" class="date" :style="previewTextStyle('date')">
+              {{ eventDate }}
+            </p>
             <button type="button" class="phone-cta">{{ welcomePreview }}</button>
             <button
               v-if="config.preview_link_to_album_page_from_upload_page"
@@ -96,6 +111,15 @@ import {
   type EditorToolId,
 } from "@/components/photo-editor/editorData";
 import { disabledEditorTools } from "@/components/photo-editor/editorEventInfo";
+import CoverTextSettings from "@/components/event/CoverTextSettings.vue";
+import {
+  coverTextShadow,
+  uploadPageOptionsOf,
+  DEFAULT_UPLOAD_PAGE_OPTIONS,
+  type CoverTextKey,
+  type CoverTextPosition,
+  type UploadPageOptions,
+} from "@/helpers/uploadPageOptions";
 
 const EDITOR_TOOL_HINTS: Record<EditorToolId, string> = {
   crop: "יחסים קבועים, יישור והיפוך",
@@ -118,7 +142,7 @@ type ConfigKey =
 export default defineComponent({
   name: "EventUploadPageView",
 
-  components: { MainButton, CopyLinkButton, EventSwitchPanel },
+  components: { MainButton, CopyLinkButton, EventSwitchPanel, CoverTextSettings },
 
   data() {
     return {
@@ -139,12 +163,12 @@ export default defineComponent({
         {
           key: "preview_site_display_name",
           title: "שם האירוע",
-          hint: "בראש העמוד",
+          hint: "על תמונת הכיסוי · מיקום וצבע בהמשך",
         },
         {
           key: "preview_site_display_date",
           title: "התאריך",
-          hint: "ליד שם האירוע",
+          hint: "על תמונת הכיסוי · מיקום וצבע בהמשך",
         },
       ] as SwitchItem[],
       permissionSwitches: [
@@ -167,6 +191,10 @@ export default defineComponent({
         title: t.name,
         hint: EDITOR_TOOL_HINTS[t.id],
       })) as SwitchItem[],
+      coverText: {
+        name: { ...DEFAULT_UPLOAD_PAGE_OPTIONS.name },
+        date: { ...DEFAULT_UPLOAD_PAGE_OPTIONS.date },
+      } as UploadPageOptions,
       savedSnapshot: "" as string,
     };
   },
@@ -216,10 +244,13 @@ export default defineComponent({
       return `${window.location.origin}/event/uploads/${this.eventPath}`;
     },
     currentSnapshot(): string {
-      return JSON.stringify([this.config, this.editorTools]);
+      return JSON.stringify([this.config, this.editorTools, this.coverText]);
     },
     enabledEditorToolCount(): number {
       return ALL_TOOL_IDS.filter((id) => this.editorTools[id]).length;
+    },
+    hasTopText(): boolean {
+      return this.showNameAt("top") || this.showDateAt("top");
     },
     isDirty(): boolean {
       return this.currentSnapshot !== this.savedSnapshot;
@@ -247,6 +278,7 @@ export default defineComponent({
       this.config.video_upload_enabled = cfg?.video_upload_enabled ?? true;
       this.config.preview_link_to_album_page_from_upload_page =
         cfg?.preview_link_to_album_page_from_upload_page ?? false;
+      this.coverText = uploadPageOptionsOf(this.event);
       const off = disabledEditorTools(this.event);
       ALL_TOOL_IDS.forEach((id) => {
         this.editorTools[id] = !off.includes(id);
@@ -254,6 +286,17 @@ export default defineComponent({
       this.$nextTick(() => {
         this.savedSnapshot = this.currentSnapshot;
       });
+    },
+
+    showNameAt(pos: CoverTextPosition): boolean {
+      return this.config.preview_site_display_name && this.coverText.name.position === pos;
+    },
+    showDateAt(pos: CoverTextPosition): boolean {
+      return this.config.preview_site_display_date && this.coverText.date.position === pos;
+    },
+    previewTextStyle(key: CoverTextKey): Record<string, string> {
+      const color = this.coverText[key].color;
+      return { color, textShadow: coverTextShadow(color) };
     },
 
     toggleEditorTool(key: string) {
@@ -276,6 +319,7 @@ export default defineComponent({
       configPayload.photo_editor_options = JSON.stringify({
         disabled_tools: ALL_TOOL_IDS.filter((id) => !this.editorTools[id]),
       });
+      configPayload.upload_page_options = JSON.stringify(this.coverText);
       const result = await this.$store.dispatch("event/update", {
         config: configPayload,
       });
@@ -377,12 +421,31 @@ export default defineComponent({
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: flex-start;
   gap: 8px;
   padding: 28px 18px 36px;
   background: linear-gradient(180deg, transparent 20%, rgba(18, 16, 14, 0.72));
   color: #fff;
   text-align: center;
+}
+.phone-content--top {
+  background: linear-gradient(
+    180deg,
+    rgba(18, 16, 14, 0.62) 0%,
+    transparent 30%,
+    transparent 45%,
+    rgba(18, 16, 14, 0.72) 100%
+  );
+}
+.phone-top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+}
+.phone-spacer {
+  flex: 1 0 0;
 }
 .phone-content h3 {
   margin: 0;

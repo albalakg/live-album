@@ -28,9 +28,13 @@
     <div
       v-if="loading || (canShow && event)"
       class="upload-guest-scrim"
-      :class="{ 'upload-guest-scrim--loading': loading }"
+      :class="{
+        'upload-guest-scrim--loading': loading,
+        'upload-guest-scrim--top': !loading && hasTopText,
+      }"
     >
       <template v-if="loading">
+        <div class="upload-guest-spacer" aria-hidden="true"></div>
         <p class="upload-guest-brand upload-guest-brand--on-cover">SnapShare</p>
         <h1 class="upload-guest-title upload-guest-title--skel">רק רגע, מסיים לטעון…</h1>
         <button
@@ -45,8 +49,37 @@
       </template>
 
       <template v-else-if="canShow && event">
-        <h1 v-if="displayName" class="upload-guest-title">{{ event.name }}</h1>
-        <p v-if="displayDate" class="upload-guest-date">{{ eventDate }}</p>
+        <div v-if="hasTopText" class="upload-guest-top">
+          <h1
+            v-if="displayName && coverText.name.position === 'top'"
+            class="upload-guest-title"
+            :style="coverTextStyle('name')"
+          >
+            {{ event.name }}
+          </h1>
+          <p
+            v-if="displayDate && coverText.date.position === 'top'"
+            class="upload-guest-date"
+            :style="coverTextStyle('date')"
+          >
+            {{ eventDate }}
+          </p>
+        </div>
+        <div class="upload-guest-spacer" aria-hidden="true"></div>
+        <h1
+          v-if="displayName && coverText.name.position === 'bottom'"
+          class="upload-guest-title"
+          :style="coverTextStyle('name')"
+        >
+          {{ event.name }}
+        </h1>
+        <p
+          v-if="displayDate && coverText.date.position === 'bottom'"
+          class="upload-guest-date"
+          :style="coverTextStyle('date')"
+        >
+          {{ eventDate }}
+        </p>
 
         <button
           ref="uploadCta"
@@ -73,19 +106,20 @@
           :items="batch"
           :busy="isUploading"
           :can-edit="editorAvailable"
+          :album-path="showAlbumPageLink ? albumPagePath : ''"
           @edit="editBatchItem"
           @close="clearBatch"
         />
 
         <router-link
-          v-if="showAlbumPageLink"
+          v-if="showAlbumPageLink && !batch.length"
           class="upload-guest-album"
           :to="albumPagePath"
         >
           צפו באלבום
         </router-link>
         <router-link
-          v-if="showFindMeLink"
+          v-if="showFindMeLink && !batch.length"
           class="upload-guest-album upload-guest-findme"
           :to="findMePath"
         >
@@ -137,6 +171,11 @@ import {
 } from "@/components/photo-editor/editorEventInfo";
 import { ALL_TOOL_IDS } from "@/components/photo-editor/editorData";
 import { notify } from "@/helpers/notify";
+import {
+  coverTextShadow,
+  uploadPageOptionsOf,
+  type CoverTextKey,
+} from "@/helpers/uploadPageOptions";
 import { validateUploadFile } from "@/helpers/uploadValidation";
 import { getOrCreateDeviceId, trackEvent } from "@/helpers/deviceAnalytics";
 import {
@@ -198,6 +237,16 @@ export default defineComponent({
     const displayDate = computed(
       () => event.value?.config.preview_site_display_date ?? false
     );
+    const coverText = computed(() => uploadPageOptionsOf(event.value));
+    const hasTopText = computed(
+      () =>
+        (displayName.value && coverText.value.name.position === "top") ||
+        (displayDate.value && coverText.value.date.position === "top")
+    );
+    const coverTextStyle = (key: CoverTextKey) => {
+      const color = coverText.value[key].color;
+      return { color, textShadow: coverTextShadow(color) };
+    };
     const showAlbumPageLink = computed(
       () =>
         event.value?.config?.preview_link_to_album_page_from_upload_page ??
@@ -352,7 +401,6 @@ export default defineComponent({
         };
       });
       batch.value = items;
-      let ok = 0;
       for (let i = 0; i < items.length; i++) {
         const item = batch.value[i];
         item.status = "uploading";
@@ -365,19 +413,9 @@ export default defineComponent({
         });
         item.status = success ? "done" : "error";
         item.progress = success ? 100 : 0;
-        if (success) ok++;
       }
       batchCounter.value = "";
-      const failed = items.length - ok;
-      notify({
-        text: failed
-          ? `עלו ${ok} מתוך ${items.length}. ${failed} נכשלו, נסו שוב.`
-          : ok === 1
-          ? "הקובץ עלה בהצלחה"
-          : `${ok} קבצים עלו בהצלחה`,
-        type: failed ? "error" : "success",
-        duration: 5000,
-      });
+      // The sheet itself shows the result (title + per-item state); a toast would cover it.
     };
 
     const editBatchItem = (id: number) => {
@@ -450,7 +488,12 @@ export default defineComponent({
     const onEditorConfirm = async (payload: { file: File }) => {
       const batchId = editingBatchId;
       closeEditor();
-      const ok = await uploadFileWithProgress(payload.file);
+      const ok = await uploadFileWithProgress(payload.file, {
+        quiet: batchId != null,
+      });
+      if (!ok && batchId != null) {
+        notify({ text: "נכשל לעלות את הגרסה הערוכה", type: "error", duration: 5000 });
+      }
       if (ok && batchId != null) {
         const item = batch.value.find((i) => i.id === batchId);
         if (item) {
@@ -538,6 +581,9 @@ export default defineComponent({
 
     return {
       loading,
+      coverText,
+      hasTopText,
+      coverTextStyle,
       coverSrc,
       showCoverShell,
       isUploading,
@@ -615,11 +661,13 @@ export default defineComponent({
   position: relative;
   z-index: 2;
   width: 100%;
-  min-height: 100%;
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: flex-start;
   gap: 10px;
   padding: 28px 20px calc(36px + env(safe-area-inset-bottom, 0px));
   background: linear-gradient(
@@ -631,6 +679,29 @@ export default defineComponent({
   box-sizing: border-box;
 }
 
+.upload-guest-scrim--top {
+  background: linear-gradient(
+    180deg,
+    rgba(18, 16, 14, 0.62) 0%,
+    transparent 30%,
+    transparent 45%,
+    rgba(18, 16, 14, 0.72) 100%
+  );
+}
+
+.upload-guest-top {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding-top: calc(8px + env(safe-area-inset-top, 0px));
+}
+
+.upload-guest-spacer {
+  flex: 1 0 0;
+}
+
 .upload-guest-scrim--loading .upload-guest-title--skel {
   font-size: clamp(1.35rem, 5vw, 1.85rem);
   font-weight: 700;
@@ -639,6 +710,7 @@ export default defineComponent({
 
 .upload-guest-title {
   margin: 0;
+  color: #fff;
   font-size: clamp(1.75rem, 6vw, 2.4rem);
   font-weight: 900;
   letter-spacing: -0.03em;
@@ -648,6 +720,7 @@ export default defineComponent({
 
 .upload-guest-date {
   margin: 0;
+  color: #fff;
   font-size: 1.05rem;
   font-weight: 500;
   opacity: 0.92;

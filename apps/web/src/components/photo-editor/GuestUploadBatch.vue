@@ -29,22 +29,34 @@
             class="guest-batch-progress"
             :style="{ height: `${100 - item.progress}%` }"
           ></span>
+          <span
+            class="guest-batch-badge"
+            :class="{
+              'guest-batch-badge--done': item.status === 'done',
+              'guest-batch-badge--error': item.status === 'error',
+            }"
+          >
+            {{ stateLabel(item) }}
+          </span>
+          <button
+            v-if="canEdit && item.kind === 'image' && item.status === 'done'"
+            type="button"
+            class="guest-batch-edit"
+            :disabled="busy"
+            :aria-label="`עריכת תמונה ${items.indexOf(item) + 1}`"
+            @click="$emit('edit', item.id)"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 20h4L19 9l-4-4L4 16z" />
+            </svg>
+            <span>ערוך</span>
+          </button>
         </span>
-        <span class="guest-batch-state">{{ stateLabel(item) }}</span>
-        <button
-          v-if="canEdit && item.kind === 'image' && item.status === 'done'"
-          type="button"
-          class="guest-batch-edit"
-          :disabled="busy"
-          @click="$emit('edit', item.id)"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 20h4L19 9l-4-4L4 16z" />
-          </svg>
-          ערוך
-        </button>
       </li>
     </ul>
+    <router-link v-if="albumPath" class="guest-batch-album" :to="albumPath">
+      צפו באלבום
+    </router-link>
   </section>
 </template>
 
@@ -68,6 +80,7 @@ export default defineComponent({
     items: { type: Array as PropType<GuestBatchItem[]>, required: true },
     busy: { type: Boolean, default: false },
     canEdit: { type: Boolean, default: true },
+    albumPath: { type: String, default: "" },
   },
 
   emits: ["edit", "close"],
@@ -76,8 +89,12 @@ export default defineComponent({
     const title = computed(() => {
       const done = props.items.filter((i) => i.status === "done").length;
       const total = props.items.length;
-      if (done < total && props.busy) return `מעלה ${done + 1} מתוך ${total}…`;
-      return done === 1 ? "עלה קובץ אחד לאלבום" : `עלו ${done} קבצים לאלבום`;
+      const failed = props.items.filter((i) => i.status === "error").length;
+      if (props.busy && done + failed < total) {
+        return `מעלה ${done + failed + 1} מתוך ${total}…`;
+      }
+      if (failed) return `עלו ${done} מתוך ${total} · ${failed} נכשלו`;
+      return done === 1 ? "עלה קובץ אחד לאלבום ✓" : `עלו ${done} קבצים לאלבום ✓`;
     });
     const stateLabel = (item: GuestBatchItem) => {
       if (item.status === "error") return "נכשל";
@@ -156,17 +173,14 @@ export default defineComponent({
   display: none;
 }
 .guest-batch-item {
-  flex: 0 0 92px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
+  flex: 0 0 104px;
   scroll-snap-align: start;
 }
 .guest-batch-thumb {
   position: relative;
-  width: 92px;
-  height: 92px;
+  display: block;
+  width: 104px;
+  height: 128px;
   border-radius: 14px;
   overflow: hidden;
   background: #2c2824;
@@ -195,26 +209,48 @@ export default defineComponent({
   background: rgba(18, 16, 14, 0.6);
   transition: height 0.2s ease;
 }
-.guest-batch-state {
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 0.75rem;
-  font-weight: 600;
+.guest-batch-badge {
+  position: absolute;
+  top: 6px;
+  inset-inline-start: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(18, 16, 14, 0.78);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.5;
 }
+.guest-batch-badge--done {
+  background: #1f7a4d;
+  color: #fff;
+}
+.guest-batch-badge--error {
+  background: #b3261e;
+  color: #fff;
+}
+/* "ערוך" sits on the thumbnail: white pill, dark ink, always readable on any photo. */
 .guest-batch-edit {
+  position: absolute;
+  inset-inline: 6px;
+  bottom: 6px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  width: 100%;
-  min-height: 36px;
+  gap: 5px;
+  min-height: 34px;
   border: 0;
   border-radius: 999px;
   background: #fff;
   color: #161310;
   font: inherit;
   font-weight: 800;
-  font-size: 0.85rem;
+  font-size: 0.88rem;
+  box-shadow: 0 4px 14px rgba(18, 16, 14, 0.45);
   cursor: pointer;
+}
+.guest-batch-edit span {
+  color: #161310;
 }
 .guest-batch-edit svg {
   width: 15px;
@@ -224,11 +260,34 @@ export default defineComponent({
   stroke-width: 2;
   stroke-linejoin: round;
 }
-.guest-batch-edit:hover:enabled {
+.guest-batch-edit:hover:enabled,
+.guest-batch-edit:focus-visible {
   background: #f3eee6;
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.guest-batch-edit:active:enabled {
+  background: #e7dfd2;
 }
 .guest-batch-edit:disabled {
-  opacity: 0.5;
+  background: rgba(255, 255, 255, 0.7);
   cursor: default;
+}
+.guest-batch-album {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 10px;
+  min-height: 42px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  text-decoration: none;
+  font-weight: 800;
+  font-size: 0.92rem;
+}
+.guest-batch-album:hover {
+  background: rgba(255, 255, 255, 0.26);
+  color: #fff;
 }
 </style>

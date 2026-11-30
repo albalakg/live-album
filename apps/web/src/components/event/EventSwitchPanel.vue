@@ -14,7 +14,7 @@
       </div>
       <MainCheckbox
         :value="Boolean(values[item.key])"
-        @onClick.stop="$emit('toggle', item.key)"
+        @onClick="$emit('toggle', item.key)"
       />
     </div>
   </section>
