@@ -16,9 +16,11 @@
       decoding="async"
     />
 
-    <MediaEditorModal
+    <PhotoEditorModal
       :open="editorOpen"
       :file="selectedFile"
+      :event-info="editorEventInfo"
+      :disabled-tools="editorDisabledTools"
       @cancel="closeEditor"
       @confirm="onEditorConfirm"
     />
@@ -61,10 +63,19 @@
             aria-hidden="true"
           ></span>
           <span class="upload-guest-cta-text" v-if="isUploading">
-            מעלה... {{ uploadProgress }}%
+            מעלה{{ batchCounter }}... {{ uploadProgress }}%
           </span>
           <span class="upload-guest-cta-text" v-else>{{ welcomeText }}</span>
         </button>
+
+        <GuestUploadBatch
+          v-if="batch.length"
+          :items="batch"
+          :busy="isUploading"
+          :can-edit="editorAvailable"
+          @edit="editBatchItem"
+          @close="clearBatch"
+        />
 
         <router-link
           v-if="showAlbumPageLink"
@@ -87,6 +98,7 @@
           ref="fileInput"
           class="upload-guest-file"
           :accept="acceptFileTypes"
+          multiple
           :aria-label="welcomeText"
           @change="handleFileChange"
         />
@@ -115,7 +127,15 @@ import { useRoute, useRouter } from "vue-router";
 import { useStore } from "vuex";
 import { StatusEnum } from "@/helpers/enums";
 import Auth from "@/helpers/Auth";
-import MediaEditorModal from "@/components/event/MediaEditorModal.vue";
+import PhotoEditorModal from "@/components/photo-editor/PhotoEditorModal.vue";
+import GuestUploadBatch, {
+  type GuestBatchItem,
+} from "@/components/photo-editor/GuestUploadBatch.vue";
+import {
+  buildEditorEvent,
+  disabledEditorTools,
+} from "@/components/photo-editor/editorEventInfo";
+import { ALL_TOOL_IDS } from "@/components/photo-editor/editorData";
 import { notify } from "@/helpers/notify";
 import { validateUploadFile } from "@/helpers/uploadValidation";
 import { getOrCreateDeviceId, trackEvent } from "@/helpers/deviceAnalytics";
@@ -128,7 +148,8 @@ export default defineComponent({
   name: "EventUploadsView",
 
   components: {
-    MediaEditorModal,
+    PhotoEditorModal,
+    GuestUploadBatch,
   },
 
   setup() {
@@ -144,6 +165,10 @@ export default defineComponent({
     const uploadProgress = ref(0);
     const editorOpen = ref(false);
     const selectedFile = ref<File | null>(null);
+    const batch = ref<GuestBatchItem[]>([]);
+    const batchCounter = ref("");
+    let batchSeq = 0;
+    let editingBatchId: number | null = null;
 
     const event = computed(
       () => store.getters["event/getEvent"] as IEvent | null
@@ -195,6 +220,15 @@ export default defineComponent({
     );
     const findMePath = computed(() => `${albumPagePath.value}?findme=1`);
 
+    const editorEventInfo = computed(() => buildEditorEvent(event.value));
+    const editorDisabledTools = computed(() =>
+      disabledEditorTools(event.value)
+    );
+    // The owner can turn tools off one by one; with every tool off the editor is skipped.
+    const editorAvailable = computed(
+      () => editorDisabledTools.value.length < ALL_TOOL_IDS.length
+    );
+
     const videoUploadEnabled = computed(() => {
       return event.value?.config?.video_upload_enabled ?? true;
     });
@@ -241,37 +275,123 @@ export default defineComponent({
       uploadCta.value?.scrollIntoView({ block: "center", behavior: "smooth" });
     };
 
+    const revokeBatch = () => {
+      batch.value.forEach((i) => {
+        if (i.url) URL.revokeObjectURL(i.url);
+      });
+    };
+
+    const clearBatch = () => {
+      if (isUploading.value) return;
+      revokeBatch();
+      batch.value = [];
+    };
+
+    onBeforeUnmount(revokeBatch);
+
     const handleFileChange = async (ev: Event) => {
       const target = ev.target as HTMLInputElement;
-      const file = target.files?.[0];
-      if (!file) return;
+      const picked = Array.from(target.files || []);
+      if (!picked.length) return;
 
       target.value = "";
 
-      const validation = validateUploadFile(file, {
-        videoUploadEnabled: videoUploadEnabled.value,
-      });
-      if (!validation.valid) {
-        notify({
-          text: validation.error,
-          type: "error",
-          duration: 5000,
+      const valid: File[] = [];
+      for (const file of picked) {
+        const validation = validateUploadFile(file, {
+          videoUploadEnabled: videoUploadEnabled.value,
         });
+        if (!validation.valid) {
+          notify({
+            text: picked.length > 1 ? `${file.name}: ${validation.error}` : validation.error,
+            type: "error",
+            duration: 5000,
+          });
+          continue;
+        }
+        valid.push(file);
+      }
+      if (!valid.length) return;
+
+      // One photo: open the editor straight away (as before).
+      if (
+        valid.length === 1 &&
+        !valid[0].type.startsWith("video/") &&
+        editorAvailable.value
+      ) {
+        editingBatchId = null;
+        selectedFile.value = valid[0];
+        editorOpen.value = true;
         return;
       }
 
-      if (file.type.startsWith("video/")) {
-        await uploadFileWithProgress(file);
+      // A single video (or a photo when the owner turned every tool off) uploads as before.
+      if (valid.length === 1) {
+        await uploadFileWithProgress(valid[0]);
         return;
       }
 
-      selectedFile.value = file;
+      // Several files: upload directly; each photo gets an "ערוך" button.
+      await uploadBatch(valid);
+    };
+
+    const uploadBatch = async (files: File[]) => {
+      clearBatch();
+      const items: GuestBatchItem[] = files.map((file) => {
+        const kind: GuestBatchItem["kind"] = file.type.startsWith("video/")
+          ? "video"
+          : "image";
+        return {
+          id: ++batchSeq,
+          file,
+          url: kind === "image" ? URL.createObjectURL(file) : "",
+          kind,
+          status: "queued",
+          progress: 0,
+          edited: false,
+        };
+      });
+      batch.value = items;
+      let ok = 0;
+      for (let i = 0; i < items.length; i++) {
+        const item = batch.value[i];
+        item.status = "uploading";
+        batchCounter.value = items.length > 1 ? ` ${i + 1}/${items.length}` : "";
+        const success = await uploadFileWithProgress(item.file, {
+          quiet: true,
+          onProgress: (p) => {
+            item.progress = p;
+          },
+        });
+        item.status = success ? "done" : "error";
+        item.progress = success ? 100 : 0;
+        if (success) ok++;
+      }
+      batchCounter.value = "";
+      const failed = items.length - ok;
+      notify({
+        text: failed
+          ? `עלו ${ok} מתוך ${items.length}. ${failed} נכשלו, נסו שוב.`
+          : ok === 1
+          ? "הקובץ עלה בהצלחה"
+          : `${ok} קבצים עלו בהצלחה`,
+        type: failed ? "error" : "success",
+        duration: 5000,
+      });
+    };
+
+    const editBatchItem = (id: number) => {
+      const item = batch.value.find((i) => i.id === id);
+      if (!item || item.kind !== "image" || isUploading.value) return;
+      editingBatchId = id;
+      selectedFile.value = item.file;
       editorOpen.value = true;
     };
 
     const closeEditor = () => {
       editorOpen.value = false;
       selectedFile.value = null;
+      editingBatchId = null;
     };
 
     const updateUploadProgress = (ev: ProgressEvent) => {
@@ -282,41 +402,64 @@ export default defineComponent({
       );
     };
 
-    const uploadFileWithProgress = async (file: File) => {
+    const uploadFileWithProgress = async (
+      file: File,
+      opts: { quiet?: boolean; onProgress?: (p: number) => void } = {}
+    ): Promise<boolean> => {
       isUploading.value = true;
       uploadProgress.value = 0;
+      let success = false;
 
       try {
         await store.dispatch("event/uploadFile", {
           file,
           isAuth: Auth.isLogged(),
           device_id: getOrCreateDeviceId(),
-          onUploadProgress: updateUploadProgress,
+          onUploadProgress: (ev: ProgressEvent) => {
+            updateUploadProgress(ev);
+            opts.onProgress?.(uploadProgress.value);
+          },
         });
 
         uploadProgress.value = 100;
-        notify({
-          text: "הקובץ עלה בהצלחה",
-          type: "success",
-          duration: 5000,
-        });
+        success = true;
+        if (!opts.quiet) {
+          notify({
+            text: "הקובץ עלה בהצלחה",
+            type: "success",
+            duration: 5000,
+          });
+        }
       } catch (e) {
-        notify({
-          text: "נכשל לעלות את הקובץ",
-          type: "error",
-          duration: 5000,
-        });
+        if (!opts.quiet) {
+          notify({
+            text: "נכשל לעלות את הקובץ",
+            type: "error",
+            duration: 5000,
+          });
+        }
       } finally {
         isUploading.value = false;
         setTimeout(() => {
           uploadProgress.value = 0;
         }, 300);
       }
+      return success;
     };
 
     const onEditorConfirm = async (payload: { file: File }) => {
+      const batchId = editingBatchId;
       closeEditor();
-      await uploadFileWithProgress(payload.file);
+      const ok = await uploadFileWithProgress(payload.file);
+      if (ok && batchId != null) {
+        const item = batch.value.find((i) => i.id === batchId);
+        if (item) {
+          if (item.url) URL.revokeObjectURL(item.url);
+          item.file = payload.file;
+          item.url = URL.createObjectURL(payload.file);
+          item.edited = true;
+        }
+      }
     };
 
     const agentReady = computed(
@@ -408,6 +551,13 @@ export default defineComponent({
       fileInputId,
       editorOpen,
       selectedFile,
+      editorEventInfo,
+      editorDisabledTools,
+      editorAvailable,
+      batch,
+      batchCounter,
+      editBatchItem,
+      clearBatch,
       closeEditor,
       onEditorConfirm,
       canShow,

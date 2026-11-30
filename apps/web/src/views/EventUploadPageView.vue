@@ -16,6 +16,14 @@
           @toggle="toggle"
         />
 
+        <EventSwitchPanel
+          title="עורך התמונות לאורחים"
+          lede="כשאורח בוחר תמונה אחת, העורך נפתח לפני ההעלאה. כבו כלים שלא מתאימים לאירוע. כשכל הכלים כבויים, התמונות עולות בלי עורך."
+          :items="editorSwitches"
+          :values="editorTools"
+          @toggle="toggleEditorTool"
+        />
+
         <details class="more">
           <summary>הגדרות נוספות</summary>
           <EventSwitchPanel
@@ -27,7 +35,7 @@
         </details>
 
         <div class="form-actions">
-          <MainButton :loading="loading" text="שמור" />
+          <MainButton type="submit" :loading="loading" text="שמור" />
         </div>
 
         <section class="links-card">
@@ -60,6 +68,9 @@
               צפו באלבום
             </button>
             <small v-if="config.video_upload_enabled">אפשר גם סרטון</small>
+            <small v-if="enabledEditorToolCount">
+              עריכה לפני העלאה · {{ enabledEditorToolCount }} כלים
+            </small>
           </div>
         </div>
       </aside>
@@ -79,6 +90,23 @@ import EventSwitchPanel, {
   SwitchItem,
 } from "@/components/event/EventSwitchPanel.vue";
 import { IEvent } from "@/helpers/interfaces";
+import {
+  TOOLS,
+  ALL_TOOL_IDS,
+  type EditorToolId,
+} from "@/components/photo-editor/editorData";
+import { disabledEditorTools } from "@/components/photo-editor/editorEventInfo";
+
+const EDITOR_TOOL_HINTS: Record<EditorToolId, string> = {
+  crop: "יחסים קבועים, יישור והיפוך",
+  rotate: "סיבוב 90° ויישור עדין",
+  filters: "10 פילטרים מוכנים",
+  adjust: "בהירות, ניגודיות, רוויה, חמימות",
+  text: "8 גופנים בעברית",
+  draw: "מכחול, מרקר ומחק",
+  stickers: "מדבקות עם שמות ותאריך האירוע",
+  frames: "מסגרות עם שמות ותאריך האירוע",
+};
 
 type ConfigKey =
   | "preview_site_display_image"
@@ -131,6 +159,14 @@ export default defineComponent({
           hint: "קישור לאלבום מעמוד ההעלאה",
         },
       ] as SwitchItem[],
+      editorTools: Object.fromEntries(
+        ALL_TOOL_IDS.map((id) => [id, true])
+      ) as Record<EditorToolId, boolean>,
+      editorSwitches: TOOLS.map((t) => ({
+        key: t.id,
+        title: t.name,
+        hint: EDITOR_TOOL_HINTS[t.id],
+      })) as SwitchItem[],
       savedSnapshot: "" as string,
     };
   },
@@ -180,7 +216,10 @@ export default defineComponent({
       return `${window.location.origin}/event/uploads/${this.eventPath}`;
     },
     currentSnapshot(): string {
-      return JSON.stringify(this.config);
+      return JSON.stringify([this.config, this.editorTools]);
+    },
+    enabledEditorToolCount(): number {
+      return ALL_TOOL_IDS.filter((id) => this.editorTools[id]).length;
     },
     isDirty(): boolean {
       return this.currentSnapshot !== this.savedSnapshot;
@@ -208,9 +247,18 @@ export default defineComponent({
       this.config.video_upload_enabled = cfg?.video_upload_enabled ?? true;
       this.config.preview_link_to_album_page_from_upload_page =
         cfg?.preview_link_to_album_page_from_upload_page ?? false;
+      const off = disabledEditorTools(this.event);
+      ALL_TOOL_IDS.forEach((id) => {
+        this.editorTools[id] = !off.includes(id);
+      });
       this.$nextTick(() => {
         this.savedSnapshot = this.currentSnapshot;
       });
+    },
+
+    toggleEditorTool(key: string) {
+      const id = key as EditorToolId;
+      this.editorTools[id] = !this.editorTools[id];
     },
 
     toggle(key: string) {
@@ -223,6 +271,10 @@ export default defineComponent({
       const configPayload: Record<string, string> = {};
       (Object.keys(this.config) as ConfigKey[]).forEach((key) => {
         configPayload[key] = this.config[key] ? "true" : "false";
+      });
+      // Sent as a JSON string so an empty list survives multipart/form-data.
+      configPayload.photo_editor_options = JSON.stringify({
+        disabled_tools: ALL_TOOL_IDS.filter((id) => !this.editorTools[id]),
       });
       const result = await this.$store.dispatch("event/update", {
         config: configPayload,
