@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# Seed a local SnapShare API. The Laravel repo is separate and is not modified upstream.
-# Usage: SNAPSHARE_SERVER=/path/to/snapshare-server bash scripts/seed-local.sh
+# Seed a local SnapShare API in apps/api.
+# Usage: bash scripts/seed-local.sh
+# Override the app path with SNAPSHARE_SERVER=/path/to/laravel if needed.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-SERVER="${SNAPSHARE_SERVER:-$HOME/snapshare-server}"
+SERVER="${SNAPSHARE_SERVER:-$ROOT/apps/api}"
 PHOTOS="$ROOT/apps/web/public/assets/marketing/album-02.jpg,$ROOT/apps/web/public/assets/marketing/album-03.jpg,$ROOT/apps/web/public/assets/marketing/album-13.jpg,$ROOT/apps/web/public/assets/marketing/photo-hat.jpg"
 
 if [[ ! -f "$SERVER/artisan" ]]; then
-  echo "Clone https://github.com/albalakg/snapshare-server into $SERVER first." >&2
+  echo "Laravel app not found at $SERVER (expected apps/api/artisan)." >&2
   exit 1
 fi
 

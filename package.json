@@ -5,7 +5,7 @@
     "dev": "node scripts/dev.mjs",
     "dev:web": "pnpm --filter @snapshare/web dev",
     "dev:marketing": "pnpm --filter @snapshare/marketing dev",
-    "dev:api": "pnpm --filter @snapshare/api dev",
+    "dev:api": "php apps/api/artisan serve --host=127.0.0.1 --port=8000",
     "build:web": "pnpm --filter @snapshare/web build",
     "build:marketing": "pnpm --filter @snapshare/marketing build",
     "test": "node scripts/phase1-check.mjs",

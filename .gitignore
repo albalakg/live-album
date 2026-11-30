@@ -2,3 +2,19 @@
 node_modules/
 **/dist/
 dist/
+
+# Laravel API. apps/api/.gitignore also covers these; kept at the root
+# so they stay ignored if that file is missing.
+apps/api/.env
+apps/api/.env.backup
+apps/api/.env.production
+apps/api/vendor/
+apps/api/node_modules/
+apps/api/storage/*.key
+apps/api/storage/logs/*.log
+apps/api/public/storage
+apps/api/public/hot
+apps/api/public/build
+apps/api/public/files
+apps/api/public/events
+apps/api/auth.json
