@@ -16,9 +16,11 @@
       decoding="async"
     />
 
-    <MediaEditorModal
+    <PhotoEditorModal
       :open="editorOpen"
       :file="selectedFile"
+      :event-info="editorEventInfo"
+      :disabled-tools="editorDisabledTools"
       @cancel="closeEditor"
       @confirm="onEditorConfirm"
     />
@@ -26,9 +28,13 @@
     <div
       v-if="loading || (canShow && event)"
       class="upload-guest-scrim"
-      :class="{ 'upload-guest-scrim--loading': loading }"
+      :class="{
+        'upload-guest-scrim--loading': loading,
+        'upload-guest-scrim--top': !loading && hasTopText,
+      }"
     >
       <template v-if="loading">
+        <div class="upload-guest-spacer" aria-hidden="true"></div>
         <p class="upload-guest-brand upload-guest-brand--on-cover">SnapShare</p>
         <h1 class="upload-guest-title upload-guest-title--skel">רק רגע, מסיים לטעון…</h1>
         <button
@@ -43,8 +49,37 @@
       </template>
 
       <template v-else-if="canShow && event">
-        <h1 v-if="displayName" class="upload-guest-title">{{ event.name }}</h1>
-        <p v-if="displayDate" class="upload-guest-date">{{ eventDate }}</p>
+        <div v-if="hasTopText" class="upload-guest-top">
+          <h1
+            v-if="displayName && coverText.name.position === 'top'"
+            class="upload-guest-title"
+            :style="coverTextStyle('name')"
+          >
+            {{ event.name }}
+          </h1>
+          <p
+            v-if="displayDate && coverText.date.position === 'top'"
+            class="upload-guest-date"
+            :style="coverTextStyle('date')"
+          >
+            {{ eventDate }}
+          </p>
+        </div>
+        <div class="upload-guest-spacer" aria-hidden="true"></div>
+        <h1
+          v-if="displayName && coverText.name.position === 'bottom'"
+          class="upload-guest-title"
+          :style="coverTextStyle('name')"
+        >
+          {{ event.name }}
+        </h1>
+        <p
+          v-if="displayDate && coverText.date.position === 'bottom'"
+          class="upload-guest-date"
+          :style="coverTextStyle('date')"
+        >
+          {{ eventDate }}
+        </p>
 
         <button
           ref="uploadCta"
@@ -61,20 +96,30 @@
             aria-hidden="true"
           ></span>
           <span class="upload-guest-cta-text" v-if="isUploading">
-            מעלה... {{ uploadProgress }}%
+            מעלה{{ batchCounter }}... {{ uploadProgress }}%
           </span>
           <span class="upload-guest-cta-text" v-else>{{ welcomeText }}</span>
         </button>
 
+        <GuestUploadBatch
+          v-if="batch.length"
+          :items="batch"
+          :busy="isUploading"
+          :can-edit="editorAvailable"
+          :album-path="showAlbumPageLink ? albumPagePath : ''"
+          @edit="editBatchItem"
+          @close="clearBatch"
+        />
+
         <router-link
-          v-if="showAlbumPageLink"
+          v-if="showAlbumPageLink && !batch.length"
           class="upload-guest-album"
           :to="albumPagePath"
         >
           צפו באלבום
         </router-link>
         <router-link
-          v-if="showFindMeLink"
+          v-if="showFindMeLink && !batch.length"
           class="upload-guest-album upload-guest-findme"
           :to="findMePath"
         >
@@ -87,6 +132,7 @@
           ref="fileInput"
           class="upload-guest-file"
           :accept="acceptFileTypes"
+          multiple
           :aria-label="welcomeText"
           @change="handleFileChange"
         />
@@ -115,8 +161,21 @@ import { useRoute, useRouter } from "vue-router";
 import { useStore } from "vuex";
 import { StatusEnum } from "@/helpers/enums";
 import Auth from "@/helpers/Auth";
-import MediaEditorModal from "@/components/event/MediaEditorModal.vue";
+import PhotoEditorModal from "@/components/photo-editor/PhotoEditorModal.vue";
+import GuestUploadBatch, {
+  type GuestBatchItem,
+} from "@/components/photo-editor/GuestUploadBatch.vue";
+import {
+  buildEditorEvent,
+  disabledEditorTools,
+} from "@/components/photo-editor/editorEventInfo";
+import { ALL_TOOL_IDS } from "@/components/photo-editor/editorData";
 import { notify } from "@/helpers/notify";
+import {
+  coverTextShadow,
+  uploadPageOptionsOf,
+  type CoverTextKey,
+} from "@/helpers/uploadPageOptions";
 import { validateUploadFile } from "@/helpers/uploadValidation";
 import { getOrCreateDeviceId, trackEvent } from "@/helpers/deviceAnalytics";
 import {
@@ -128,7 +187,8 @@ export default defineComponent({
   name: "EventUploadsView",
 
   components: {
-    MediaEditorModal,
+    PhotoEditorModal,
+    GuestUploadBatch,
   },
 
   setup() {
@@ -144,6 +204,10 @@ export default defineComponent({
     const uploadProgress = ref(0);
     const editorOpen = ref(false);
     const selectedFile = ref<File | null>(null);
+    const batch = ref<GuestBatchItem[]>([]);
+    const batchCounter = ref("");
+    let batchSeq = 0;
+    let editingBatchId: number | null = null;
 
     const event = computed(
       () => store.getters["event/getEvent"] as IEvent | null
@@ -173,6 +237,16 @@ export default defineComponent({
     const displayDate = computed(
       () => event.value?.config.preview_site_display_date ?? false
     );
+    const coverText = computed(() => uploadPageOptionsOf(event.value));
+    const hasTopText = computed(
+      () =>
+        (displayName.value && coverText.value.name.position === "top") ||
+        (displayDate.value && coverText.value.date.position === "top")
+    );
+    const coverTextStyle = (key: CoverTextKey) => {
+      const color = coverText.value[key].color;
+      return { color, textShadow: coverTextShadow(color) };
+    };
     const showAlbumPageLink = computed(
       () =>
         event.value?.config?.preview_link_to_album_page_from_upload_page ??
@@ -194,6 +268,15 @@ export default defineComponent({
         event.value?.face_recognition?.status === "ready"
     );
     const findMePath = computed(() => `${albumPagePath.value}?findme=1`);
+
+    const editorEventInfo = computed(() => buildEditorEvent(event.value));
+    const editorDisabledTools = computed(() =>
+      disabledEditorTools(event.value)
+    );
+    // The owner can turn tools off one by one; with every tool off the editor is skipped.
+    const editorAvailable = computed(
+      () => editorDisabledTools.value.length < ALL_TOOL_IDS.length
+    );
 
     const videoUploadEnabled = computed(() => {
       return event.value?.config?.video_upload_enabled ?? true;
@@ -241,37 +324,112 @@ export default defineComponent({
       uploadCta.value?.scrollIntoView({ block: "center", behavior: "smooth" });
     };
 
+    const revokeBatch = () => {
+      batch.value.forEach((i) => {
+        if (i.url) URL.revokeObjectURL(i.url);
+      });
+    };
+
+    const clearBatch = () => {
+      if (isUploading.value) return;
+      revokeBatch();
+      batch.value = [];
+    };
+
+    onBeforeUnmount(revokeBatch);
+
     const handleFileChange = async (ev: Event) => {
       const target = ev.target as HTMLInputElement;
-      const file = target.files?.[0];
-      if (!file) return;
+      const picked = Array.from(target.files || []);
+      if (!picked.length) return;
 
       target.value = "";
 
-      const validation = validateUploadFile(file, {
-        videoUploadEnabled: videoUploadEnabled.value,
-      });
-      if (!validation.valid) {
-        notify({
-          text: validation.error,
-          type: "error",
-          duration: 5000,
+      const valid: File[] = [];
+      for (const file of picked) {
+        const validation = validateUploadFile(file, {
+          videoUploadEnabled: videoUploadEnabled.value,
         });
+        if (!validation.valid) {
+          notify({
+            text: picked.length > 1 ? `${file.name}: ${validation.error}` : validation.error,
+            type: "error",
+            duration: 5000,
+          });
+          continue;
+        }
+        valid.push(file);
+      }
+      if (!valid.length) return;
+
+      // One photo: open the editor straight away (as before).
+      if (
+        valid.length === 1 &&
+        !valid[0].type.startsWith("video/") &&
+        editorAvailable.value
+      ) {
+        editingBatchId = null;
+        selectedFile.value = valid[0];
+        editorOpen.value = true;
         return;
       }
 
-      if (file.type.startsWith("video/")) {
-        await uploadFileWithProgress(file);
+      // A single video (or a photo when the owner turned every tool off) uploads as before.
+      if (valid.length === 1) {
+        await uploadFileWithProgress(valid[0]);
         return;
       }
 
-      selectedFile.value = file;
+      // Several files: upload directly; each photo gets an "ערוך" button.
+      await uploadBatch(valid);
+    };
+
+    const uploadBatch = async (files: File[]) => {
+      clearBatch();
+      const items: GuestBatchItem[] = files.map((file) => {
+        const kind: GuestBatchItem["kind"] = file.type.startsWith("video/")
+          ? "video"
+          : "image";
+        return {
+          id: ++batchSeq,
+          file,
+          url: kind === "image" ? URL.createObjectURL(file) : "",
+          kind,
+          status: "queued",
+          progress: 0,
+          edited: false,
+        };
+      });
+      batch.value = items;
+      for (let i = 0; i < items.length; i++) {
+        const item = batch.value[i];
+        item.status = "uploading";
+        batchCounter.value = items.length > 1 ? ` ${i + 1}/${items.length}` : "";
+        const success = await uploadFileWithProgress(item.file, {
+          quiet: true,
+          onProgress: (p) => {
+            item.progress = p;
+          },
+        });
+        item.status = success ? "done" : "error";
+        item.progress = success ? 100 : 0;
+      }
+      batchCounter.value = "";
+      // The sheet itself shows the result (title + per-item state); a toast would cover it.
+    };
+
+    const editBatchItem = (id: number) => {
+      const item = batch.value.find((i) => i.id === id);
+      if (!item || item.kind !== "image" || isUploading.value) return;
+      editingBatchId = id;
+      selectedFile.value = item.file;
       editorOpen.value = true;
     };
 
     const closeEditor = () => {
       editorOpen.value = false;
       selectedFile.value = null;
+      editingBatchId = null;
     };
 
     const updateUploadProgress = (ev: ProgressEvent) => {
@@ -282,41 +440,69 @@ export default defineComponent({
       );
     };
 
-    const uploadFileWithProgress = async (file: File) => {
+    const uploadFileWithProgress = async (
+      file: File,
+      opts: { quiet?: boolean; onProgress?: (p: number) => void } = {}
+    ): Promise<boolean> => {
       isUploading.value = true;
       uploadProgress.value = 0;
+      let success = false;
 
       try {
         await store.dispatch("event/uploadFile", {
           file,
           isAuth: Auth.isLogged(),
           device_id: getOrCreateDeviceId(),
-          onUploadProgress: updateUploadProgress,
+          onUploadProgress: (ev: ProgressEvent) => {
+            updateUploadProgress(ev);
+            opts.onProgress?.(uploadProgress.value);
+          },
         });
 
         uploadProgress.value = 100;
-        notify({
-          text: "הקובץ עלה בהצלחה",
-          type: "success",
-          duration: 5000,
-        });
+        success = true;
+        if (!opts.quiet) {
+          notify({
+            text: "הקובץ עלה בהצלחה",
+            type: "success",
+            duration: 5000,
+          });
+        }
       } catch (e) {
-        notify({
-          text: "נכשל לעלות את הקובץ",
-          type: "error",
-          duration: 5000,
-        });
+        if (!opts.quiet) {
+          notify({
+            text: "נכשל לעלות את הקובץ",
+            type: "error",
+            duration: 5000,
+          });
+        }
       } finally {
         isUploading.value = false;
         setTimeout(() => {
           uploadProgress.value = 0;
         }, 300);
       }
+      return success;
     };
 
     const onEditorConfirm = async (payload: { file: File }) => {
+      const batchId = editingBatchId;
       closeEditor();
-      await uploadFileWithProgress(payload.file);
+      const ok = await uploadFileWithProgress(payload.file, {
+        quiet: batchId != null,
+      });
+      if (!ok && batchId != null) {
+        notify({ text: "נכשל לעלות את הגרסה הערוכה", type: "error", duration: 5000 });
+      }
+      if (ok && batchId != null) {
+        const item = batch.value.find((i) => i.id === batchId);
+        if (item) {
+          if (item.url) URL.revokeObjectURL(item.url);
+          item.file = payload.file;
+          item.url = URL.createObjectURL(payload.file);
+          item.edited = true;
+        }
+      }
     };
 
     const agentReady = computed(
@@ -395,6 +581,9 @@ export default defineComponent({
 
     return {
       loading,
+      coverText,
+      hasTopText,
+      coverTextStyle,
       coverSrc,
       showCoverShell,
       isUploading,
@@ -408,6 +597,13 @@ export default defineComponent({
       fileInputId,
       editorOpen,
       selectedFile,
+      editorEventInfo,
+      editorDisabledTools,
+      editorAvailable,
+      batch,
+      batchCounter,
+      editBatchItem,
+      clearBatch,
       closeEditor,
       onEditorConfirm,
       canShow,
@@ -465,11 +661,13 @@ export default defineComponent({
   position: relative;
   z-index: 2;
   width: 100%;
-  min-height: 100%;
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: flex-start;
   gap: 10px;
   padding: 28px 20px calc(36px + env(safe-area-inset-bottom, 0px));
   background: linear-gradient(
@@ -481,6 +679,29 @@ export default defineComponent({
   box-sizing: border-box;
 }
 
+.upload-guest-scrim--top {
+  background: linear-gradient(
+    180deg,
+    rgba(18, 16, 14, 0.62) 0%,
+    transparent 30%,
+    transparent 45%,
+    rgba(18, 16, 14, 0.72) 100%
+  );
+}
+
+.upload-guest-top {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding-top: calc(8px + env(safe-area-inset-top, 0px));
+}
+
+.upload-guest-spacer {
+  flex: 1 0 0;
+}
+
 .upload-guest-scrim--loading .upload-guest-title--skel {
   font-size: clamp(1.35rem, 5vw, 1.85rem);
   font-weight: 700;
@@ -489,6 +710,7 @@ export default defineComponent({
 
 .upload-guest-title {
   margin: 0;
+  color: #fff;
   font-size: clamp(1.75rem, 6vw, 2.4rem);
   font-weight: 900;
   letter-spacing: -0.03em;
@@ -498,6 +720,7 @@ export default defineComponent({
 
 .upload-guest-date {
   margin: 0;
+  color: #fff;
   font-size: 1.05rem;
   font-weight: 500;
   opacity: 0.92;

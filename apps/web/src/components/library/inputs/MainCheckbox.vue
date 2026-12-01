@@ -5,7 +5,10 @@
     role="switch"
     :aria-checked="value"
     :aria-disabled="disabled"
-    @click.stop="submit()"
+    :tabindex="disabled ? -1 : 0"
+    @click.stop="submit($event)"
+    @keydown.space.prevent="submit($event)"
+    @keydown.enter.prevent="submit($event)"
   >
     <input
       ref="input"
@@ -15,7 +18,7 @@
       :checked="value"
       :disabled="disabled"
       tabindex="-1"
-      @click.stop.prevent="submit()"
+      @click.stop.prevent="submit($event)"
     />
     <span class="snap-switch__track" aria-hidden="true">
       <span class="snap-switch__thumb"></span>
@@ -57,9 +60,11 @@ export default defineComponent({
   },
 
   methods: {
-    submit() {
+    // Always emit the native event: callers may use `@onClick.stop` / `$event`,
+    // and Vue's `.stop` modifier on a component event calls $event.stopPropagation().
+    submit(event?: Event) {
       if (this.disabled) return;
-      this.$emit("onClick");
+      this.$emit("onClick", event ?? new Event("click"));
     },
 
     toggle() {
@@ -76,6 +81,12 @@ export default defineComponent({
   flex: none;
   cursor: pointer;
   touch-action: manipulation;
+}
+
+.snap-switch:focus-visible {
+  outline: 2px solid #161310;
+  outline-offset: 3px;
+  border-radius: 999px;
 }
 
 .snap-switch.disabled {

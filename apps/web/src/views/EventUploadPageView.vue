@@ -16,6 +16,20 @@
           @toggle="toggle"
         />
 
+        <CoverTextSettings
+          v-model="coverText"
+          :show-name="config.preview_site_display_name"
+          :show-date="config.preview_site_display_date"
+        />
+
+        <EventSwitchPanel
+          title="עורך התמונות לאורחים"
+          lede="כשאורח בוחר תמונה אחת, העורך נפתח לפני ההעלאה. כבו כלים שלא מתאימים לאירוע. כשכל הכלים כבויים, התמונות עולות בלי עורך."
+          :items="editorSwitches"
+          :values="editorTools"
+          @toggle="toggleEditorTool"
+        />
+
         <details class="more">
           <summary>הגדרות נוספות</summary>
           <EventSwitchPanel
@@ -27,7 +41,7 @@
         </details>
 
         <div class="form-actions">
-          <MainButton :loading="loading" text="שמור" />
+          <MainButton type="submit" :loading="loading" text="שמור" />
         </div>
 
         <section class="links-card">
@@ -48,9 +62,18 @@
             class="phone-bg"
             :style="phoneBgStyle"
           ></div>
-          <div class="phone-content">
-            <h3 v-if="config.preview_site_display_name">{{ eventName }}</h3>
-            <p v-if="config.preview_site_display_date" class="date">{{ eventDate }}</p>
+          <div class="phone-content" :class="{ 'phone-content--top': hasTopText }">
+            <div v-if="hasTopText" class="phone-top">
+              <h3 v-if="showNameAt('top')" :style="previewTextStyle('name')">{{ eventName }}</h3>
+              <p v-if="showDateAt('top')" class="date" :style="previewTextStyle('date')">
+                {{ eventDate }}
+              </p>
+            </div>
+            <div class="phone-spacer" aria-hidden="true"></div>
+            <h3 v-if="showNameAt('bottom')" :style="previewTextStyle('name')">{{ eventName }}</h3>
+            <p v-if="showDateAt('bottom')" class="date" :style="previewTextStyle('date')">
+              {{ eventDate }}
+            </p>
             <button type="button" class="phone-cta">{{ welcomePreview }}</button>
             <button
               v-if="config.preview_link_to_album_page_from_upload_page"
@@ -60,6 +83,9 @@
               צפו באלבום
             </button>
             <small v-if="config.video_upload_enabled">אפשר גם סרטון</small>
+            <small v-if="enabledEditorToolCount">
+              עריכה לפני העלאה · {{ enabledEditorToolCount }} כלים
+            </small>
           </div>
         </div>
       </aside>
@@ -79,6 +105,32 @@ import EventSwitchPanel, {
   SwitchItem,
 } from "@/components/event/EventSwitchPanel.vue";
 import { IEvent } from "@/helpers/interfaces";
+import {
+  TOOLS,
+  ALL_TOOL_IDS,
+  type EditorToolId,
+} from "@/components/photo-editor/editorData";
+import { disabledEditorTools } from "@/components/photo-editor/editorEventInfo";
+import CoverTextSettings from "@/components/event/CoverTextSettings.vue";
+import {
+  coverTextShadow,
+  uploadPageOptionsOf,
+  DEFAULT_UPLOAD_PAGE_OPTIONS,
+  type CoverTextKey,
+  type CoverTextPosition,
+  type UploadPageOptions,
+} from "@/helpers/uploadPageOptions";
+
+const EDITOR_TOOL_HINTS: Record<EditorToolId, string> = {
+  crop: "יחסים קבועים, יישור והיפוך",
+  rotate: "סיבוב 90° ויישור עדין",
+  filters: "10 פילטרים מוכנים",
+  adjust: "בהירות, ניגודיות, רוויה, חמימות",
+  text: "8 גופנים בעברית",
+  draw: "מכחול, מרקר ומחק",
+  stickers: "מדבקות עם שמות ותאריך האירוע",
+  frames: "מסגרות עם שמות ותאריך האירוע",
+};
 
 type ConfigKey =
   | "preview_site_display_image"
@@ -90,7 +142,7 @@ type ConfigKey =
 export default defineComponent({
   name: "EventUploadPageView",
 
-  components: { MainButton, CopyLinkButton, EventSwitchPanel },
+  components: { MainButton, CopyLinkButton, EventSwitchPanel, CoverTextSettings },
 
   data() {
     return {
@@ -111,12 +163,12 @@ export default defineComponent({
         {
           key: "preview_site_display_name",
           title: "שם האירוע",
-          hint: "בראש העמוד",
+          hint: "על תמונת הכיסוי · מיקום וצבע בהמשך",
         },
         {
           key: "preview_site_display_date",
           title: "התאריך",
-          hint: "ליד שם האירוע",
+          hint: "על תמונת הכיסוי · מיקום וצבע בהמשך",
         },
       ] as SwitchItem[],
       permissionSwitches: [
@@ -131,6 +183,18 @@ export default defineComponent({
           hint: "קישור לאלבום מעמוד ההעלאה",
         },
       ] as SwitchItem[],
+      editorTools: Object.fromEntries(
+        ALL_TOOL_IDS.map((id) => [id, true])
+      ) as Record<EditorToolId, boolean>,
+      editorSwitches: TOOLS.map((t) => ({
+        key: t.id,
+        title: t.name,
+        hint: EDITOR_TOOL_HINTS[t.id],
+      })) as SwitchItem[],
+      coverText: {
+        name: { ...DEFAULT_UPLOAD_PAGE_OPTIONS.name },
+        date: { ...DEFAULT_UPLOAD_PAGE_OPTIONS.date },
+      } as UploadPageOptions,
       savedSnapshot: "" as string,
     };
   },
@@ -180,7 +244,13 @@ export default defineComponent({
       return `${window.location.origin}/event/uploads/${this.eventPath}`;
     },
     currentSnapshot(): string {
-      return JSON.stringify(this.config);
+      return JSON.stringify([this.config, this.editorTools, this.coverText]);
+    },
+    enabledEditorToolCount(): number {
+      return ALL_TOOL_IDS.filter((id) => this.editorTools[id]).length;
+    },
+    hasTopText(): boolean {
+      return this.showNameAt("top") || this.showDateAt("top");
     },
     isDirty(): boolean {
       return this.currentSnapshot !== this.savedSnapshot;
@@ -208,9 +278,30 @@ export default defineComponent({
       this.config.video_upload_enabled = cfg?.video_upload_enabled ?? true;
       this.config.preview_link_to_album_page_from_upload_page =
         cfg?.preview_link_to_album_page_from_upload_page ?? false;
+      this.coverText = uploadPageOptionsOf(this.event);
+      const off = disabledEditorTools(this.event);
+      ALL_TOOL_IDS.forEach((id) => {
+        this.editorTools[id] = !off.includes(id);
+      });
       this.$nextTick(() => {
         this.savedSnapshot = this.currentSnapshot;
       });
+    },
+
+    showNameAt(pos: CoverTextPosition): boolean {
+      return this.config.preview_site_display_name && this.coverText.name.position === pos;
+    },
+    showDateAt(pos: CoverTextPosition): boolean {
+      return this.config.preview_site_display_date && this.coverText.date.position === pos;
+    },
+    previewTextStyle(key: CoverTextKey): Record<string, string> {
+      const color = this.coverText[key].color;
+      return { color, textShadow: coverTextShadow(color) };
+    },
+
+    toggleEditorTool(key: string) {
+      const id = key as EditorToolId;
+      this.editorTools[id] = !this.editorTools[id];
     },
 
     toggle(key: string) {
@@ -224,6 +315,11 @@ export default defineComponent({
       (Object.keys(this.config) as ConfigKey[]).forEach((key) => {
         configPayload[key] = this.config[key] ? "true" : "false";
       });
+      // Sent as a JSON string so an empty list survives multipart/form-data.
+      configPayload.photo_editor_options = JSON.stringify({
+        disabled_tools: ALL_TOOL_IDS.filter((id) => !this.editorTools[id]),
+      });
+      configPayload.upload_page_options = JSON.stringify(this.coverText);
       const result = await this.$store.dispatch("event/update", {
         config: configPayload,
       });
@@ -325,12 +421,31 @@ export default defineComponent({
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: flex-start;
   gap: 8px;
   padding: 28px 18px 36px;
   background: linear-gradient(180deg, transparent 20%, rgba(18, 16, 14, 0.72));
   color: #fff;
   text-align: center;
+}
+.phone-content--top {
+  background: linear-gradient(
+    180deg,
+    rgba(18, 16, 14, 0.62) 0%,
+    transparent 30%,
+    transparent 45%,
+    rgba(18, 16, 14, 0.72) 100%
+  );
+}
+.phone-top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+}
+.phone-spacer {
+  flex: 1 0 0;
 }
 .phone-content h3 {
   margin: 0;
