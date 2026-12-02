@@ -14,7 +14,8 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       <p class="sec-sub">אפשר לחזור לעמוד הבית, או לפתוח ניסיון חינם.</p>
       <p style="margin-top:18px;display:flex;gap:12px;flex-wrap:wrap;">
         <a class="btn btn-primary" href="/">לעמוד הבית</a>
-        <a class="btn btn-ghost" href={appPath("/order")}>נסו בחינם</a>
+        <a class="btn btn-ghost auth-guest" href={appPath("/order")}>נסו בחינם</a>
+        <a class="btn btn-ghost auth-user" href={appPath("/event")}>לאירוע שלי</a>
       </p>
     </div>
   </section>

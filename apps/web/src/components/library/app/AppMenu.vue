@@ -114,8 +114,8 @@ export default defineComponent({
           weight: "500",
         },
         {
-          text: "האלבום החי",
-          url: "/#album",
+          text: "יכולות",
+          url: "/#capabilities",
           color: "dark",
           weight: "500",
         },
@@ -158,12 +158,20 @@ export default defineComponent({
           color: "pink",
           weight: "800",
         });
-        this.links.unshift({
-          text: "פרופיל",
-          url: "/profile",
-          color: "dark",
-          weight: "500",
-        });
+        this.links.unshift(
+          {
+            text: "לאירוע",
+            url: "/event",
+            color: "dark",
+            weight: "800",
+          },
+          {
+            text: "פרופיל",
+            url: "/profile",
+            color: "dark",
+            weight: "500",
+          }
+        );
       } else {
         this.links.unshift({
           text: "התחבר",

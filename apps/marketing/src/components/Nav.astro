@@ -22,15 +22,17 @@ import { appPath } from "../lib/appUrl";
       <ul class="nav-links">
         <li><a href="/#events">לכל אירוע</a></li>
         <li><a href="/#how">איך זה עובד</a></li>
-        <li><a href="/#album">האלבום החי</a></li>
-        <li><a href="/features">יכולות</a></li>
+        <li><a href="/#capabilities">יכולות</a></li>
         <li><a href="/pricing">מחירים</a></li>
         <li><a href="/faq">שאלות</a></li>
       </ul>
     </nav>
     <div class="nav-cta">
-      <a class="btn btn-ghost" href="/#how">איך זה עובד</a>
-      <a class="btn btn-primary" href={appPath("/order")}>נסו בחינם</a>
+      <span class="nav-hello auth-user" aria-live="polite">שלום<span class="nav-hello-name" data-user-greeting></span></span>
+      <a class="btn btn-ghost auth-user" href={appPath("/logout")}>התנתק</a>
+      <a class="btn btn-primary auth-user" href={appPath("/event")}>לאירוע</a>
+      <a class="btn btn-ghost auth-guest" href={appPath("/login")}>התחברות</a>
+      <a class="btn btn-primary auth-guest" href={appPath("/order")}>נסו בחינם</a>
       <button class="burger" type="button" aria-label="תפריט" aria-expanded="false" aria-controls="mobile-menu" id="burger">
         <span></span>
       </button>
@@ -38,23 +40,29 @@ import { appPath } from "../lib/appUrl";
   </div>
 </header>
 <div class="mobile-menu" id="mobile-menu" hidden>
+  <p class="mobile-hello auth-user">שלום<span data-user-greeting></span> · מחוברים לחשבון</p>
+  <a class="btn btn-primary auth-user" href={appPath("/event")}>לאירוע</a>
   <a href="/#events">לכל אירוע</a>
   <a href="/#how">איך זה עובד</a>
-  <a href="/#album">האלבום החי</a>
-  <a href="/features">יכולות</a>
+  <a href="/#capabilities">יכולות</a>
   <a href="/pricing">מחירים</a>
   <a href="/faq">שאלות</a>
   <a href="/blog">בלוג</a>
   <a href={appPath("/qr-cards")}>כרטיסי QR</a>
-  <a href={appPath("/login")}>התחברות</a>
-  <a href={appPath("/signup")}>הרשמה</a>
-  <a class="btn btn-primary" href={appPath("/order")}>נסו בחינם</a>
+  <a class="auth-guest" href={appPath("/login")}>התחברות</a>
+  <a class="auth-guest" href={appPath("/signup")}>הרשמה</a>
+  <a class="auth-user" href={appPath("/logout")}>התנתק</a>
+  <a class="btn btn-primary auth-guest" href={appPath("/order")}>נסו בחינם</a>
 </div>
 <script is:inline>
   (function () {
     var nav = document.getElementById("nav");
     var burger = document.getElementById("burger");
     var menu = document.getElementById("mobile-menu");
+    var userName = document.documentElement.getAttribute("data-user-name") || "";
+    document.querySelectorAll("[data-user-greeting]").forEach(function (el) {
+      el.textContent = userName ? ", " + userName : "";
+    });
     if (!nav || !burger || !menu) return;
     var onScroll = function () {
       nav.classList.toggle("scrolled", window.scrollY > 8);

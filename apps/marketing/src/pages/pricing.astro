@@ -132,7 +132,8 @@ const schema = graph([
     <div class="wrap">
       <h2>מתחילים בחינם.</h2>
       <p>בלי כרטיס אשראי. כשתהיו מוכנים לאירוע עצמו, תבחרו קלאסי או פרימיום.</p>
-      <a class="btn btn-on-dark" href={appPath("/order?subscription=demo")}>נסו בחינם</a>
+      <a class="btn btn-on-dark auth-guest" href={appPath("/order?subscription=demo")}>נסו בחינם</a>
+      <a class="btn btn-on-dark auth-user" href={appPath("/event")}>לאירוע שלי</a>
     </div>
   </section>
 </BaseLayout>
