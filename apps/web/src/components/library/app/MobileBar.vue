@@ -2,7 +2,8 @@
   <header class="mobile-bar">
     <a class="logo" :href="homeHref">SnapShare</a>
     <div class="actions">
-      <router-link class="cta" to="/order">נסו בחינם</router-link>
+      <router-link v-if="isLoggedIn" class="cta" to="/event">לאירוע</router-link>
+      <router-link v-else class="cta" to="/order">נסו בחינם</router-link>
       <button type="button" class="menu" @click="toggleMenu" :aria-label="isMenuOpen ? 'סגירה' : 'תפריט'">
         <MainIcon size="1.6em" :background="false" :icon="menuIcon" color="#161310" />
       </button>
@@ -23,6 +24,10 @@ export default defineComponent({
   },
 
   computed: {
+    isLoggedIn(): boolean {
+      return !!this.$store.getters["user/getUser"];
+    },
+
     isMenuOpen(): boolean {
       return this.$store.getters["app/getMenuState"];
     },

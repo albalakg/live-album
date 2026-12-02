@@ -1,0 +1,165 @@
+/* Homepage v3 + signed-in nav state. Loaded after @snapshare/design/mock.css (BaseLayout). */
+/* SIGNED-IN STATE (html[data-auth] is set in <head> by BaseLayout) */
+html[data-auth="in"] .auth-guest { display: none !important; }
+html:not([data-auth="in"]) .auth-user { display: none !important; }
+.nav-hello {
+  font-weight: 700; font-size: .92rem; color: var(--muted);
+  white-space: nowrap; padding-inline-end: 4px;
+}
+.nav-hello-name { color: var(--ink); }
+.mobile-hello {
+  font-weight: 700; font-size: 1rem; color: var(--muted);
+  padding: 4px 8px 0;
+}
+.mobile-menu .mobile-hello + .btn { margin-top: 8px; margin-bottom: 8px; }
+@media (max-width: 1180px) { .nav-hello { display: none !important; } }
+
+/* HERO ART: transparent looping video (WebM VP9 + alpha), still poster on Safari/iOS and reduced motion */
+.hero-art {
+  position: relative;
+  width: min(100%, 560px);
+  aspect-ratio: 1 / 1;
+  margin-inline: auto;
+}
+.hero-art::before {
+  content: ""; position: absolute; inset: 8%; z-index: -1; border-radius: 50%;
+  background: radial-gradient(closest-side, var(--glow), transparent 75%);
+  filter: blur(8px);
+}
+.hero-loop, .hero-loop-still {
+  width: 100%; height: 100%; object-fit: contain; display: block;
+  background: transparent;
+}
+.hero-loop[hidden], .hero-loop-still[hidden] { display: none; }
+
+/* EVENTS (per event type) */
+.ev-panel {
+  margin-top: 36px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+.ev-tabs {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 70%, #fff);
+}
+.ev-tab {
+  appearance: none; border: 1.5px solid var(--line); background: #fff;
+  color: var(--ink); font-weight: 700; font-size: .95rem; font-family: inherit;
+  padding: 10px 16px; border-radius: 999px; cursor: pointer;
+  transition: background .2s, color .2s, border-color .2s, transform .15s;
+}
+.ev-tab:hover { border-color: var(--ink); transform: translateY(-1px); }
+.ev-tab[aria-selected="true"],
+.ev-tab[aria-selected="true"]:hover {
+  background: var(--deep); color: #fff; border-color: var(--deep);
+}
+.ev-pane {
+  display: grid; grid-template-columns: 1.1fr .9fr; gap: 32px;
+  padding: 40px; align-items: center;
+}
+.ev-pane[hidden] { display: none; }
+.ev-label {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-weight: 800; font-size: .85rem; color: var(--ink);
+}
+.ev-label::before {
+  content: ""; width: 10px; height: 10px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent-2), var(--accent));
+}
+.ev-copy h3 {
+  font-size: clamp(1.5rem, 2.8vw, 2.1rem);
+  font-weight: 900; letter-spacing: -.02em; line-height: 1.2;
+  margin: 8px 0 12px;
+}
+.ev-copy p:not(.ev-label) { color: var(--muted); font-size: 1.06rem; }
+.ev-features {
+  list-style: none; display: grid; gap: 10px;
+  padding: 22px; border-radius: 20px;
+  background: var(--bg); border: 1px solid var(--line);
+}
+.ev-features li {
+  display: flex; align-items: center; gap: 10px;
+  font-weight: 700; color: var(--ink);
+}
+.ev-features svg {
+  width: 26px; height: 26px; flex: none; padding: 5px;
+  border-radius: 50%; color: var(--ink); background: var(--accent-soft);
+}
+
+/* HOW IT WORKS (4 steps) */
+.how-steps {
+  list-style: none; counter-reset: none;
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 40px;
+}
+.how-step {
+  position: relative;
+  background: rgba(255,255,255,.05);
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 22px; padding: 26px 22px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.how-num {
+  width: 40px; height: 40px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--accent); color: var(--deep);
+  font-family: var(--brand); font-weight: 800; font-size: 1.1rem;
+}
+.how-step h3 { font-weight: 800; font-size: 1.2rem; color: #fff; }
+.how-step p { color: rgba(247,242,235,.78); font-size: .98rem; flex: 1; }
+.how-tags { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.how-tags li {
+  font-size: .8rem; font-weight: 700; color: #F7F2EB;
+  border: 1px solid rgba(255,255,255,.22); border-radius: 999px;
+  padding: 3px 10px;
+}
+
+/* CAPABILITIES (taste of the system) */
+#capabilities { background: var(--bg); }
+.cap-grid {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-top: 36px;
+}
+.cap {
+  background: #fff; border: 1px solid var(--line); border-radius: 20px;
+  padding: 20px 18px; display: flex; flex-direction: column; gap: 8px;
+  transition: transform .2s, box-shadow .2s;
+}
+.cap:hover { transform: translateY(-3px); box-shadow: var(--shadow-sm); }
+.cap-ico {
+  width: 44px; height: 44px; border-radius: 14px;
+  display: grid; place-items: center;
+  background: var(--deep); color: #F3E2C4;
+}
+.cap-ico svg { width: 24px; height: 24px; }
+.cap h3 { font-weight: 800; font-size: 1.02rem; line-height: 1.3; color: var(--ink); }
+.cap p { color: var(--muted); font-size: .9rem; }
+.cap-more { margin-top: 22px; text-align: center; }
+.cap-more a {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-weight: 800; color: var(--ink); text-decoration: underline;
+  text-underline-offset: 4px; text-decoration-color: var(--accent-2);
+}
+.cap-more a:hover { text-decoration-thickness: 2px; }
+#capabilities { scroll-margin-top: calc(var(--nav) + 12px); }
+
+@media (max-width: 1100px) {
+  .cap-grid { grid-template-columns: repeat(3, 1fr); }
+  .how-steps { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 980px) {
+  .ev-pane { grid-template-columns: 1fr; padding: 26px 22px; gap: 20px; }
+  .ev-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 14px 16px; }
+  .ev-tabs::-webkit-scrollbar { display: none; }
+  .ev-tab { flex: none; }
+  .hero-art { width: min(100%, 420px); }
+}
+@media (max-width: 640px) {
+  .cap-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .cap { padding: 16px 14px; }
+  .how-steps { grid-template-columns: 1fr; }
+  .hero-art { width: min(100%, 340px); }
+}

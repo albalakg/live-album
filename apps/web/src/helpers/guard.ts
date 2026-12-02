@@ -22,7 +22,8 @@ class Guard {
       return;
     }
 
-    next("/");
+    // Already signed in: go to the dashboard, not back to the marketing homepage.
+    next("/event");
   }
 
   local(to: RouteLocationNormalized, from: RouteLocationNormalized, next: NavigationGuardNext): void {

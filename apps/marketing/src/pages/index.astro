@@ -3,16 +3,14 @@ import { appPath } from "../lib/appUrl";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import PricingCards from "../components/PricingCards.astro";
 import FaqList from "../components/FaqList.astro";
-import EventTypeSwitcher from "@snapshare/design/EventTypeSwitcher.vue";
-import HowItWorksDemo from "@snapshare/design/HowItWorksDemo.vue";
 import LiveAlbumDemo from "@snapshare/design/LiveAlbumDemo.vue";
 import { FAQ_ITEMS } from "../data/faq";
 import { FEATURES } from "../data/features";
 import { faqNode, graph, organizationNode, productNode, websiteNode } from "../lib/schema";
 
-const title = "SnapShare | מזכרות, חיבור ואווירה באירוע שלכם";
+const title = "SnapShare | ניהול אירועים חכם, מההזמנה ועד האלבום";
 const description =
-  "האורחים סורקים QR ומעלים תמונות מהטלפון. הכל מופיע על המסך באולם, ונשמר באלבום חי אחד. בלי אפליקציה. ניסיון חינם, בלי כרטיס אשראי.";
+  "מערכת אחת לכל האירוע: אישורי הגעה בוואטסאפ, הושבה חכמה, דף אירוע, מסך חי, טריוויה ואלבום שכל האורחים מעלים אליו. בלי אפליקציה. ניסיון חינם, בלי כרטיס אשראי.";
 /** Short teaser on home; full list lives on /faq. */
 const HOME_FAQ_ITEMS = FAQ_ITEMS.slice(0, 5);
 const schema = graph([
@@ -21,26 +19,112 @@ const schema = graph([
   productNode(),
   faqNode(HOME_FAQ_ITEMS),
 ]);
+
+/** "לכל סוג של אירוע": the same system, different highlights per celebration. Only capabilities that exist in the app. */
+const EVENT_TYPES = [
+  {
+    id: "wedding",
+    label: "חתונה",
+    title: "מההזמנה הראשונה ועד האלבום המשותף.",
+    text: "מזמינים בוואטסאפ, רואים מי מגיע, מסדרים את השולחנות בשיבוץ חכם, ובערב עצמו כל האורחים מעלים תמונות למסך באולם.",
+    features: ["Save the Date", "אישורי הגעה בוואטסאפ", "הושבה חכמה עם AI", "עמוד העלאה ועורך תמונות", "מסך חי באולם", "חיפוש תמונות לפי סלפי"],
+  },
+  {
+    id: "barmitzvah",
+    label: "בר / בת מצווה",
+    title: "חגיגה שגם החברים משתתפים בה.",
+    text: "דף אירוע בעיצוב שלכם, טריוויה על חתן או כלת המצווה עם לוח תוצאות על המסך, ואלבום שכל המשפחה מקבלת.",
+    features: ["דף אירוע מעוצב", "אישורי הגעה בוואטסאפ", "טריוויה לאורחים", "מסך חי באולם", "אלבום לכל המשפחה"],
+  },
+  {
+    id: "brit",
+    label: "ברית / בריתה",
+    title: "אירוע קטן, תכנון מהיר.",
+    text: "כמה ימים מראש, בלי טבלאות: הזמנה בוואטסאפ, אישורי הגעה שמתעדכנים לבד, ואלבום אחד לכל התמונות של היום.",
+    features: ["הזמנה ואישורי הגעה בוואטסאפ", "דף אירוע", "כרטיסי QR לשולחנות", "אלבום משותף"],
+  },
+  {
+    id: "birthday",
+    label: "יום הולדת",
+    title: "מסיבה שכולם זוכרים.",
+    text: "החברים סורקים QR, מעלים ועורכים תמונות מהטלפון, ומתחרים בטריוויה על מי שחוגג. הכל עולה למסך בזמן אמת.",
+    features: ["עמוד העלאה ועורך תמונות", "טריוויה לאורחים", "מסך חי", "אלבום לכולם"],
+  },
+  {
+    id: "corporate",
+    label: "אירוע חברה",
+    title: "כנס או ערב צוות, בלי בלגן.",
+    text: "רשימת מוזמנים ואישורים במקום אחד, הושבה לפי צוותים, טריוויה שמחממת את הקהל ובדיקת תוכן לפני שמשהו עולה למסך.",
+    features: ["רשימת מוזמנים ואישורים", "הושבה לפי קבוצות", "טריוויה לצוות", "בדיקת תוכן", "מסך חי"],
+  },
+  {
+    id: "festival",
+    label: "פסטיבל ומסיבה",
+    title: "קהל גדול, מסך אחד חי.",
+    text: "QR בכל עמדה, מסך ענק שמתמלא ברגעים של הקהל, סינון תוכן אוטומטי, וכל אחד מוצא את התמונות שלו לפי סלפי.",
+    features: ["כרטיסי QR לכל עמדה", "מסך חי", "בדיקת תוכן אוטומטית", "חיפוש לפי סלפי", "אלבום להורדה"],
+  },
+];
+
+/** "איך זה עובד": the whole event, start to finish. */
+const STEPS = [
+  {
+    title: "פותחים אירוע",
+    text: "בוחרים סוג אירוע ותאריך, ומקבלים דף אירוע, Save the Date וכרטיסי QR בעיצוב שמתאים לחגיגה.",
+    tags: ["דף אירוע", "Save the Date", "QR"],
+  },
+  {
+    title: "מזמינים בוואטסאפ",
+    text: "שולחים הזמנה לכל המוזמנים. האורחים מאשרים בהודעה, ואתם רואים מי מגיע ובכמה, בלי לרדוף אחרי אף אחד.",
+    tags: ["הזמנות", "אישורי הגעה", "תזכורות"],
+  },
+  {
+    title: "מסדרים את האולם",
+    text: "שיבוץ חכם עם AI מסדר את השולחנות לפי הקבוצות והבקשות שלכם. כל אורח מקבל קישור לשולחן שלו.",
+    tags: ["מפת הושבה", "שיבוץ חכם", "קישור לשולחן"],
+  },
+  {
+    title: "חוגגים ושומרים את הרגעים",
+    text: "ביום עצמו: מעלים ועורכים תמונות, משחקים בטריוויה ורואים הכל על המסך. אחר כך: אלבום אחד לכולם, עם חיפוש לפי פנים.",
+    tags: ["מסך חי", "טריוויה", "אלבום"],
+  },
+];
+
+/** A taste of the system: real modules in the app today. */
+const CAPABILITIES = [
+  { icon: "whatsapp", title: "אישורי הגעה בוואטסאפ", text: "הזמנה, תזכורת ואישור הגעה בהודעה. הרשימה מתעדכנת לבד." },
+  { icon: "seating", title: "הושבה חכמה עם AI", text: "מפת אולם, שיבוץ אוטומטי לפי קבוצות, וקישור אישי לשולחן." },
+  { icon: "page", title: "Save the Date ודף אירוע", text: "עיצוב לפי סוג האירוע, עם כל הפרטים, המיקום והקישורים." },
+  { icon: "upload", title: "עמוד העלאה ועורך תמונות", text: "סורקים QR, מעלים כמה תמונות יחד ועורכים אותן מהטלפון." },
+  { icon: "screen", title: "מסך חי באולם", text: "כל תמונה שעולה מופיעה על המסך תוך שניות." },
+  { icon: "face", title: "זיהוי פנים", text: "כל אורח מוצא את התמונות שלו לפי סלפי." },
+  { icon: "trivia", title: "טריוויה לאורחים", text: "שאלות על בעלי השמחה ולוח תוצאות חי על המסך." },
+  { icon: "shield", title: "בדיקת תוכן", text: "סינון אוטומטי ואישור ידני, כדי שרק מה שמתאים יעלה." },
+  { icon: "qr", title: "כרטיסי QR מעוצבים", text: "להדפסה לשולחנות, לכניסה וליד הבר." },
+  { icon: "album", title: "אלבום לכולם", text: "בסוף האירוע כל התמונות בקישור אחד, להורדה ולשיתוף." },
+];
 ---
 <BaseLayout title={title} description={description} path="/" schema={schema}>
   <section class="hero" id="top">
     <div class="wrap">
       <div class="hero-copy">
-        <p class="eyebrow">
-          <span class="live-mini"><i></i> LIVE</span>
-          לכל סוג של אירוע
-        </p>
-        <h1>מזכרות, חיבור ואווירה <span class="line2">— בזמן אמת.</span></h1>
-        <p class="lead">האורחים סורקים QR ומעלים תמונות וסרטונים מהטלפון. הכל מופיע על המסך באולם, ונשמר באלבום חי אחד. בלי אפליקציה, בלי הרשמה לאורחים.</p>
-        <div class="hero-actions">
+        <p class="eyebrow">ניהול אירועים חכם · לכל סוג של אירוע</p>
+        <h1>כל האירוע שלכם, <span class="line2">במקום אחד.</span></h1>
+        <p class="lead">מההזמנה ואישורי ההגעה בוואטסאפ, דרך הושבה חכמה, ועד מסך חי, טריוויה ואלבום שכל האורחים מעלים אליו. בלי אפליקציה, ובלי אקסלים.</p>
+        <div class="hero-actions auth-guest">
           <a class="btn btn-primary" href={appPath("/order")}>נסו בחינם <span class="chev" aria-hidden="true">←</span></a>
           <a class="btn btn-on-dark-ghost" href="#how">תראו איך זה עובד</a>
         </div>
-        <p class="hero-note"><strong>בלי כרטיס אשראי.</strong> ניסיון חינם · תשלום אחד לאירוע, בלי מנוי.</p>
+        <div class="hero-actions auth-user">
+          <a class="btn btn-primary" href={appPath("/event")}>לאירוע שלי <span class="chev" aria-hidden="true">←</span></a>
+          <a class="btn btn-on-dark-ghost" href="#capabilities">מה עוד אפשר לעשות</a>
+        </div>
+        <p class="hero-note auth-guest"><strong>בלי כרטיס אשראי.</strong> ניסיון חינם · תשלום אחד לאירוע, בלי מנוי.</p>
+        <p class="hero-note auth-user"><strong>אתם מחוברים.</strong> כל הכלים של האירוע מחכים בלוח הבקרה.</p>
         <div class="trust-row">
           <span>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            מסך חי כלול
+            אישורי הגעה בוואטסאפ
           </span>
           <span>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -48,38 +132,58 @@ const schema = graph([
           </span>
           <span>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            בלי אפליקציה
+            בלי אפליקציה לאורחים
           </span>
         </div>
       </div>
-      <div class="venue" aria-label="הדמיה של מסך חי באירוע">
-        <div class="bezel">
-          <div class="screen-bar">
-            <span class="live-pill"><i></i> LIVE</span>
-            <span class="title">החתונה של עמית וגל</span>
-          </div>
-          <div class="wall" id="hero-wall">
-            <figure>
-              <img src="/media/photo-night.jpg" alt="עמית וגל בסלפי בערב החתונה" />
-              <span class="tag">עכשיו על המסך</span>
-            </figure>
-            <figure>
-              <img src="/media/photo-lounge.jpg" alt="עמית וגל בסלפי על הדשא" />
-            </figure>
-            <figure>
-              <img src="/media/album-02.jpg" alt="נשיקה בשקיעה" />
-              <span class="new-tag">חדש</span>
-            </figure>
-            <figure>
-              <img src="/media/album-11.jpg" alt="החתן והכלה באירוע" />
-            </figure>
-            <figure>
-              <img src="/media/album-02.jpg" alt="נשיקה בשקיעה" />
-            </figure>
-          </div>
-          <div class="bezel-foot"><b></b></div>
-        </div>
-        <p class="caption-float">דוגמה מאלבום אמיתי · החתונה של עמית וגל</p>
+      <div class="hero-art" role="img" aria-label="איורים מתחלפים: חופה וטבעות, ברית, בר מצווה, פסטיבל, עוגת יום הולדת ומסיבה">
+        <video
+          class="hero-loop"
+          id="hero-loop"
+          width="720"
+          height="720"
+          autoplay
+          muted
+          loop
+          playsinline
+          preload="auto"
+          poster="/media/hero-event-loop-poster.webp"
+          aria-hidden="true"
+        >
+          <source src="/media/hero-event-loop.webm" type="video/webm" />
+        </video>
+        <img
+          class="hero-loop-still"
+          id="hero-loop-still"
+          src="/media/hero-event-loop-poster.webp"
+          width="720"
+          height="720"
+          alt=""
+          aria-hidden="true"
+          hidden
+        />
+        <script is:inline>
+          /* WebM with alpha plays in Chrome, Edge and Firefox. Safari (and every iOS browser, all WebKit)
+             would paint the transparent parts black, so they get the still poster instead.
+             Reduced motion also gets the still. */
+          (function () {
+            var video = document.getElementById("hero-loop");
+            var still = document.getElementById("hero-loop-still");
+            if (!video || !still) return;
+            var ua = navigator.userAgent || "";
+            var iOS = /iP(hone|ad|od)/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+            var safari = /AppleWebKit/.test(ua) && !/Chrome|Chromium|CriOS|Edg|OPR|Android|FxiOS/.test(ua);
+            var reduced = false;
+            try { reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+            if (iOS || safari || reduced) {
+              video.removeAttribute("autoplay");
+              while (video.firstChild) video.removeChild(video.firstChild);
+              video.load();
+              video.hidden = true;
+              still.hidden = false;
+            }
+          })();
+        </script>
       </div>
     </div>
   </section>
@@ -87,20 +191,113 @@ const schema = graph([
   <section id="events">
     <div class="wrap">
       <p class="sec-kicker reveal">לכל סוג של אירוע</p>
-      <h2 class="sec-title reveal">אותו רעיון פשוט.<br />האווירה — לפי החגיגה שלכם.</h2>
-      <p class="sec-sub reveal">בחרו סוג אירוע ותראו איך המסר משתנה. המוצר נשאר אותו מוצר: האורחים מעלים, המסך חי, והמזכרות נשארות אצל כולם.</p>
-      <EventTypeSwitcher client:visible assetBase="/media" />
+      <h2 class="sec-title reveal">מערכת אחת.<br />מתאימה את עצמה לחגיגה שלכם.</h2>
+      <p class="sec-sub reveal">חתונה, בר מצווה, ברית או פסטיבל: בוחרים סוג אירוע, ומקבלים את הכלים שהכי מתאימים לו. מהתכנון ועד הרגע האחרון על הרחבה.</p>
+      <div class="ev-panel" id="ev-panel">
+        <div class="ev-tabs" role="tablist" aria-label="סוג האירוע">
+          {EVENT_TYPES.map((type, index) => (
+            <button
+              type="button"
+              class="ev-tab"
+              role="tab"
+              id={`ev-tab-${type.id}`}
+              aria-controls={`ev-pane-${type.id}`}
+              aria-selected={index === 0 ? "true" : "false"}
+              tabindex={index === 0 ? "0" : "-1"}
+              data-ev={type.id}
+            >
+              {type.label}
+            </button>
+          ))}
+        </div>
+        {EVENT_TYPES.map((type, index) => (
+          <div
+            class="ev-pane"
+            role="tabpanel"
+            id={`ev-pane-${type.id}`}
+            aria-labelledby={`ev-tab-${type.id}`}
+            data-event={type.id}
+            hidden={index !== 0}
+          >
+            <div class="ev-copy">
+              <p class="ev-label">{type.label}</p>
+              <h3>{type.title}</h3>
+              <p>{type.text}</p>
+            </div>
+            <ul class="ev-features" aria-label={`מה מתאים ל${type.label}`}>
+              {type.features.map((feature) => (
+                <li>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  {feature}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
     </div>
   </section>
 
-  <HowItWorksDemo client:visible assetBase="/media" />
+  <section id="how">
+    <div class="wrap">
+      <div class="how-head">
+        <div>
+          <p class="sec-kicker reveal">איך זה עובד</p>
+          <h2 class="sec-title reveal">מההזמנה הראשונה<br />ועד התמונה האחרונה.</h2>
+          <p class="sec-sub reveal">ארבעה שלבים, מערכת אחת. כל מה שהיה מפוזר בין אקסלים, קבוצות וואטסאפ וצלמים, מסודר במקום אחד.</p>
+        </div>
+      </div>
+      <ol class="how-steps">
+        {STEPS.map((step, index) => (
+          <li class="how-step reveal">
+            <span class="how-num" aria-hidden="true">{index + 1}</span>
+            <h3>{step.title}</h3>
+            <p>{step.text}</p>
+            <ul class="how-tags">
+              {step.tags.map((tag) => <li>{tag}</li>)}
+            </ul>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section id="capabilities">
+    <div class="wrap">
+      <p class="sec-kicker reveal">טעימה מהיכולות</p>
+      <h2 class="sec-title reveal">הרבה יותר מאלבום.</h2>
+      <p class="sec-sub reveal">כמה מהכלים שמחכים לכם במערכת. מפעילים רק את מה שמתאים לאירוע שלכם.</p>
+      <div class="cap-grid">
+        {CAPABILITIES.map((cap) => (
+          <article class="cap reveal">
+            <span class="cap-ico" aria-hidden="true">
+              {cap.icon === "whatsapp" && (<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 18.8z"/><path d="M9 10.5c.5 1.6 1.9 3 3.5 3.5l1.2-1.1 2 .8v1.6c-3.6.4-7.9-3.9-7.5-7.5h1.6l.8 2z"/></svg>)}
+              {cap.icon === "seating" && (<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><circle cx="12" cy="3.5" r="1.5"/><circle cx="12" cy="20.5" r="1.5"/><circle cx="3.5" cy="12" r="1.5"/><circle cx="20.5" cy="12" r="1.5"/></svg>)}
+              {cap.icon === "page" && (<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>)}
+              {cap.icon === "upload" && (<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 15V8M9 10.5L12 7.5l3 3"/></svg>)}
+              {cap.icon === "screen" && (<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>)}
+              {cap.icon === "face" && (<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="10" r="3"/><path d="M7.5 17c1-2 2.6-3 4.5-3s3.5 1 4.5 3"/></svg>)}
+              {cap.icon === "trivia" && (<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.4"/><path d="M12 17h.01"/></svg>)}
+              {cap.icon === "shield" && (<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>)}
+              {cap.icon === "qr" && (<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg>)}
+              {cap.icon === "album" && (<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 16l5-4 4 3 3-2 6 5"/></svg>)}
+            </span>
+            <h3>{cap.title}</h3>
+            <p>{cap.text}</p>
+          </article>
+        ))}
+      </div>
+      <p class="cap-more reveal"><a href="/features">לכל היכולות <span class="chev" aria-hidden="true">←</span></a></p>
+    </div>
+  </section>
+
   <LiveAlbumDemo client:visible assetBase="/media" orderHref={appPath("/order")} />
 
   <section id="promise">
     <div class="wrap">
       <p class="sec-kicker reveal">למה זה עובד</p>
       <h2 class="sec-title reveal">מזכרות. חיבור. אווירה.</h2>
-      <p class="sec-sub reveal">שלוש המילים האלה הן כל המוצר — בכל אירוע, בכל גודל.</p>
+      <p class="sec-sub reveal">מה שהאורחים לוקחים איתם הביתה, בכל אירוע ובכל גודל.</p>
       <div class="pillars">
         <article class="pillar reveal">
           <div class="pillar-ico" aria-hidden="true">
@@ -169,30 +366,48 @@ const schema = graph([
 
   <section class="final" id="cta">
     <div class="wrap">
-      <h2>מוכנים לראות את האירוע שלכם על המסך?</h2>
-      <p>פתחו ניסיון חינם, בלי כרטיס אשראי. תשלום אחד לאירוע, בלי מנוי — כשתהיו מוכנים.</p>
-      <a class="btn btn-on-dark" href={appPath("/order")}>נסו בחינם ←</a>
+      <div class="auth-guest">
+        <h2>מוכנים לתכנן את האירוע הבא?</h2>
+        <p>פתחו ניסיון חינם, בלי כרטיס אשראי. כל הכלים של האירוע מחכים במקום אחד.</p>
+        <a class="btn btn-on-dark" href={appPath("/order")}>נסו בחינם ←</a>
+      </div>
+      <div class="auth-user">
+        <h2>האירוע שלכם מחכה.</h2>
+        <p>האורחים, ההושבה, ההודעות והתמונות, הכל בלוח הבקרה.</p>
+        <a class="btn btn-on-dark" href={appPath("/event")}>לאירוע שלי ←</a>
+      </div>
     </div>
   </section>
 </BaseLayout>
 
 <script is:inline>
+  /* "לכל סוג של אירוע" tabs. Without JS the first event type stays visible. */
   (function () {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    var sides = document.querySelectorAll("#hero-wall figure img");
-    var pool = ["/media/album-10.jpg","/media/album-11.jpg","/media/album-22.jpg","/media/album-23.jpg","/media/photo-hat.jpg","/media/album-13.jpg"];
-    var pi = 0;
-    setInterval(function () {
-      if (sides.length < 3) return;
-      var slot = 1 + (pi % (sides.length - 1));
-      var img = sides[slot];
-      img.style.transition = "opacity .5s";
-      img.style.opacity = "0";
-      setTimeout(function () {
-        img.src = pool[pi % pool.length];
-        img.style.opacity = "1";
-        pi++;
-      }, 400);
-    }, 4500);
+    var panel = document.getElementById("ev-panel");
+    if (!panel) return;
+    var tabs = Array.prototype.slice.call(panel.querySelectorAll(".ev-tab"));
+    var select = function (tab, focus) {
+      tabs.forEach(function (other) {
+        var on = other === tab;
+        other.setAttribute("aria-selected", on ? "true" : "false");
+        other.setAttribute("tabindex", on ? "0" : "-1");
+        var pane = document.getElementById(other.getAttribute("aria-controls"));
+        if (pane) pane.hidden = !on;
+      });
+      if (focus) tab.focus();
+    };
+    tabs.forEach(function (tab, index) {
+      tab.addEventListener("click", function () { select(tab, false); });
+      tab.addEventListener("keydown", function (event) {
+        var key = event.key;
+        /* RTL: ArrowLeft moves to the next tab, ArrowRight to the previous one. */
+        var step = key === "ArrowLeft" ? 1 : key === "ArrowRight" ? -1 : 0;
+        if (key === "Home") { event.preventDefault(); select(tabs[0], true); return; }
+        if (key === "End") { event.preventDefault(); select(tabs[tabs.length - 1], true); return; }
+        if (!step) return;
+        event.preventDefault();
+        select(tabs[(index + step + tabs.length) % tabs.length], true);
+      });
+    });
   })();
 </script>
