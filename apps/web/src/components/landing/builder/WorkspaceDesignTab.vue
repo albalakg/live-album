@@ -27,30 +27,33 @@
         </div>
       </div>
       <p class="grp-sub">{{ list.length }} עיצובים · ההחלפה מיידית, והתוכן שלכם נשאר</p>
-      <div class="tgrid">
-        <button
-          v-for="t in list"
-          :key="t.id"
-          type="button"
-          class="tcard"
-          :class="{ on: t.id === templateId }"
-          :aria-pressed="t.id === templateId ? 'true' : 'false'"
-          @click="$emit('template', t.id)"
-        >
-          <span class="tthumb"
-            ><img :src="thumb(t.id)" alt="" loading="lazy" /><i v-if="t.id === templateId" class="tcheck"
-              ><BuilderIcon name="check" /></i
-          ></span>
-          <span class="tname">{{ t.name_he }}</span>
-          <span v-if="isGen2(t)" class="tmeta">
-            <span class="tsw" aria-hidden="true"
-              ><i v-for="(c, ci) in swatchesOf(t)" :key="ci" :style="{ background: c }"></i></span
-            ><span class="tfont" :style="{ fontFamily: `'${t.default_font}', serif` }">{{ t.default_font }}</span>
-          </span>
-          <span v-if="isGen2(t)" class="ttype tpreset">{{ presetLine(t) }}</span>
-          <span v-else class="ttype">{{ typeHe(t.type) }} · תבנית קודמת</span>
-        </button>
-      </div>
+      <template v-for="g in groups" :key="g.id">
+        <h4 class="tgroup-h">{{ g.title }}<small>{{ g.items.length }}</small></h4>
+        <div class="tgrid">
+          <button
+            v-for="t in g.items"
+            :key="t.id"
+            type="button"
+            class="tcard"
+            :class="{ on: t.id === templateId }"
+            :aria-pressed="t.id === templateId ? 'true' : 'false'"
+            @click="$emit('template', t.id)"
+          >
+            <span class="tthumb"
+              ><img :src="thumb(t.id)" alt="" loading="lazy" /><i v-if="t.id === templateId" class="tcheck"
+                ><BuilderIcon name="check" /></i
+            ></span>
+            <span class="tname">{{ t.name_he }}</span>
+            <span v-if="isGen2(t)" class="tmeta">
+              <span class="tsw" aria-hidden="true"
+                ><i v-for="(c, ci) in swatchesOf(t)" :key="ci" :style="{ background: c }"></i></span
+              ><span class="tfont" :style="{ fontFamily: `'${t.default_font}', serif` }">{{ t.default_font }}</span>
+            </span>
+            <span v-if="isGen2(t)" class="ttype tpreset">{{ presetLine(t) }}</span>
+            <span v-else class="ttype">{{ typeHe(t.type) }}</span>
+          </button>
+        </div>
+      </template>
       <p class="grp-note tnote">התבנית קובעת צבעים, גופנים וסגנון ברירת מחדל לפתיחה, לגלריה וללו״ז. התוכן לא משתנה.</p>
     </section>
     <section class="grp">
@@ -106,7 +109,7 @@ export default defineComponent({
     templateId: { type: String, required: true },
     paletteId: { type: String, required: true },
     fontId: { type: String, required: true },
-    /** The page's template when the builder opened: an old (pre-gen-2) one stays listed for that page only. */
+    /** The page's template when the builder opened (all templates are listed now; kept for the parent binding). */
     loadedTemplateId: { type: String, default: "" },
     filter: { type: Array as PropType<string[]>, required: true },
     filterOpen: { type: Boolean, default: false },
@@ -117,15 +120,18 @@ export default defineComponent({
     const msEl = ref<HTMLElement | null>(null);
     const isGen2 = (t: TemplateMeta) => t.generation === 2;
     const typesOf = (t: TemplateMeta) => (t.types && t.types.length ? t.types : [t.type]);
-    /** The 9 gen-2 templates; the 14 old ones are hidden unless this page already uses one. */
-    const all = computed(() =>
-      listTemplates().filter(
-        (t) => isGen2(t) || t.id === props.templateId || (props.loadedTemplateId && t.id === props.loadedTemplateId)
-      )
-    );
+    /** All 23 templates: the 9 style templates and the 14 event-type ones (wedding-1 … festival-2). */
+    const all = computed(() => listTemplates());
     const cats = CATEGORIES.filter((c) => c.id !== "all");
     const list = computed(() =>
       all.value.filter((t) => !props.filter.length || typesOf(t).some((x) => props.filter.includes(x)))
+    );
+    /** Two shelves in the grid: style templates first, then the event-type templates. */
+    const groups = computed(() =>
+      [
+        { id: "styles", title: "עיצובים כלליים", items: list.value.filter(isGen2) },
+        { id: "types", title: "תבניות לפי סוג אירוע", items: list.value.filter((t) => !isGen2(t)) },
+      ].filter((g) => g.items.length)
     );
     const presetLine = (t: TemplateMeta) =>
       VARIANT_BLOCK_TYPES.map((type) => variantLabel(type, presetFor(t.id, type))).join(" · ");
@@ -159,6 +165,7 @@ export default defineComponent({
       msEl,
       cats,
       list,
+      groups,
       typeHe,
       filterLabel,
       countFor,
@@ -207,6 +214,23 @@ export default defineComponent({
 }
 .tpreset {
   font-size: 11.5px;
+}
+.tgroup-h {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 16px 2px 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.tgroup-h:first-of-type {
+  margin-top: 6px;
+}
+.tgroup-h small {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--muted);
 }
 .tnote {
   display: block;
