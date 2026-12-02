@@ -67,7 +67,13 @@ class MessagingService
             'inbox' => [
                 'unread' => WhatsAppMessage::where('event_id', $event_id)->where('direction', 'in')->whereNull('read_by_host_at')->count(),
                 'suggestions' => WhatsAppMessage::where('event_id', $event_id)->where('direction', 'in')->whereNotNull('suggestion')->whereNull('handled')->count(),
+                'attention' => count((new GuestMessagesService())->attention($event_id, $user_id)['items']),
+                'auto' => WhatsAppMessage::where('event_id', $event_id)->where('direction', 'in')->where('handled', 'auto')->count(),
+                'auto_today' => WhatsAppMessage::where('event_id', $event_id)->where('direction', 'in')->where('handled', 'auto')->where('created_at', '>=', now()->subDay())->count(),
             ],
+            'channels' => $this->channelSplit($event_id),
+            'setup_completed' => (new GuestMessagesService())->setupCompleted($event_id, $settings),
+            'event_type' => $event->event_type,
             'funnel' => $this->funnel($event_id),
             'settings' => $this->formatSettings($settings),
         ];
@@ -85,6 +91,16 @@ class MessagingService
         )->first();
 
         return ['sent' => (int) $row->sent, 'delivered' => (int) $row->delivered, 'read' => (int) $row->read, 'replied' => (int) $row->replied, 'failed' => (int) $row->failed, 'sms' => (int) $row->sms];
+    }
+
+    /** Accepted messages per channel + RSVP answers per source (tracking split, guest messages v2). */
+    public function channelSplit(int $event_id): array
+    {
+        $by = WhatsAppSendRecipient::where('event_id', $event_id)->whereIn('status', ['sent', 'delivered', 'read'])
+            ->select('channel', DB::raw('COUNT(*) as c'))->groupBy('channel')->pluck('c', 'channel');
+        $src = EventGuest::where('event_id', $event_id)->whereNotNull('rsvp_source')->select('rsvp_source', DB::raw('COUNT(*) as c'))->groupBy('rsvp_source')->pluck('c', 'rsvp_source');
+
+        return ['whatsapp' => (int) ($by['whatsapp'] ?? 0), 'sms' => (int) ($by['sms'] ?? 0), 'answers' => $src];
     }
 
     public function analytics(int $event_id, int $user_id): array
@@ -123,23 +139,27 @@ class MessagingService
             ->join('seating_tables as t', 't.id', '=', 'a.table_id')->join('seating_plans as p', 'p.id', '=', 'a.plan_id')
             ->where('p.event_id', $event_id)->pluck('t.label', 'a.guest_id');
         $last = WhatsAppSendRecipient::where('event_id', $event_id)->whereIn('status', ['sent', 'delivered', 'read', 'failed'])
-            ->orderBy('id')->get(['guest_id', 'status', 'replied_at'])->keyBy('guest_id');
+            ->orderBy('id')->get(['guest_id', 'status', 'replied_at', 'channel', 'sent_at', 'delivered_at', 'read_at'])->keyBy('guest_id');
         $groups = \App\Models\EventGuestGroup::where('event_id', $event_id)->orderBy('name')->get(['id', 'name', 'side']);
 
         return [
             'per_guest' => $limit,
             'groups' => $groups,
-            'guests' => $guests->map(function ($g) use ($usage, $tables, $last, $limit) {
+            'default_channel' => $settings->channel(),
+            'guests' => $guests->map(function ($g) use ($usage, $tables, $last, $limit, $settings) {
                 $u = $usage[$g->id] ?? ['used' => 0, 'reserved' => 0];
                 $l = $last[$g->id] ?? null;
 
                 return [
                     'id' => $g->id, 'full_name' => $g->full_name, 'status' => (int) $g->status, 'side' => $g->side, 'group_id' => $g->group_id ? (int) $g->group_id : null,
-                    'party_size' => (int) $g->party_size, 'has_phone' => (bool) $g->phone_hash, 'opted_out' => (bool) $g->wa_opted_out_at,
+                    'party_size' => (int) $g->party_size, 'has_phone' => (bool) $g->phone_hash, 'opted_out' => (bool) $g->wa_opted_out_at, 'phone' => $g->phone ?: null,
                     'table_label' => isset($tables[$g->id]) ? (string) $tables[$g->id] : null,
                     'used' => $u['used'], 'pending' => $u['reserved'], 'left' => max(0, $limit - $u['used'] - $u['reserved']),
                     'last_status' => $l?->replied_at ? 'replied' : $l?->status, 'rsvp_source' => $g->rsvp_source,
                     'answers' => (array) (($g->metadata['rsvp'] ?? null) ?: new \stdClass()),
+                    'channel' => $settings->channelFor((int) $g->id), 'override' => $settings->overrideFor((int) $g->id),
+                    'last_channel' => $l?->channel, 'last_sent_at' => optional($l?->sent_at)->toIso8601String(),
+                    'last_read_at' => optional($l?->read_at)->toIso8601String(),
                 ];
             })->values(),
         ];
@@ -158,10 +178,19 @@ class MessagingService
     {
         MessagingContext::event($event_id, $user_id);
         $s = MessagingContext::settings($event_id);
-        foreach (['quiet_hours_enabled', 'shabbat_guard_enabled', 'sms_fallback_enabled'] as $k) {
+        foreach (['quiet_hours_enabled', 'shabbat_guard_enabled', 'sms_fallback_enabled', 'holidays_guard_enabled', 'auto_apply_ai', 'daily_digest_enabled'] as $k) {
             if (array_key_exists($k, $data)) {
                 $s->{$k} = (bool) $data[$k];
             }
+        }
+        if (array_key_exists('default_channel', $data)) {
+            $s->default_channel = in_array($data['default_channel'], \App\Models\EventWhatsAppSetting::CHANNELS, true) ? $data['default_channel'] : null;
+        }
+        if (array_key_exists('guest_overrides', $data)) {
+            $s->guest_overrides = GuestMessagesService::cleanOverrides($event_id, (array) $data['guest_overrides']) ?: null;
+        }
+        if (array_key_exists('caterer_phone', $data)) {
+            $s->caterer_phone = trim((string) $data['caterer_phone']) !== '' ? mb_substr(trim((string) $data['caterer_phone']), 0, 32) : null;
         }
         if (array_key_exists('variables', $data)) {
             $vars = [];
@@ -209,6 +238,10 @@ class MessagingService
             'sms_fallback_enabled' => (bool) $s->sms_fallback_enabled, 'sms_available' => ProviderFactory::smsAvailable(), 'variables' => (array) ($s->variables ?? []) ?: new \stdClass(),
             'rsvp_config' => MessagingContext::rsvpConfig($s), 'quiet_hours' => config('whatsapp_messaging.quiet_hours'), 'shabbat' => config('whatsapp_messaging.shabbat'),
             'test_sends_used' => (int) $s->test_sends_used, 'test_sends_limit' => (int) config('whatsapp_messaging.test_sends_per_event'),
+            'default_channel' => $s->channel(), 'holidays_guard_enabled' => $s->holidaysOn(), 'holidays_available' => QuietHoursGuard::holidaysAvailable(),
+            'auto_apply_ai' => $s->autoApplyOn(), 'daily_digest_enabled' => $s->daily_digest_enabled !== false,
+            'guest_overrides' => (array) ($s->guest_overrides ?? []) ?: new \stdClass(), 'caterer_phone' => $s->caterer_phone,
+            'setup_completed_at' => optional($s->setup_completed_at)->toIso8601String(),
         ];
     }
 
@@ -330,17 +363,7 @@ class MessagingService
             throw new MessagingHttpException('Message not found', 404);
         }
         if ($apply) {
-            $s = $changes ?? (array) $msg->suggestion;
-            $answers = [];
-            if (isset($s['status'])) {
-                $answers['status'] = [1 => 'yes', 2 => 'no', 3 => 'maybe'][(int) $s['status']] ?? null;
-            }
-            foreach (['party_size', 'meal', 'allergies'] as $k) {
-                if (isset($s[$k])) {
-                    $answers[$k] = $s[$k];
-                }
-            }
-            $answers = array_filter($answers, fn ($v) => $v !== null);
+            $answers = InboundService::answersFrom($changes ?? (array) $msg->suggestion);
             if (!$answers) {
                 throw new MessagingHttpException('Nothing to apply', 422);
             }

@@ -6,12 +6,16 @@ use Carbon\Carbon;
 use Carbon\CarbonInterface;
 
 /**
- * D7: Israel quiet hours (21:30–08:30) + Shabbat guard (Fri 15:00 – Sat 20:30), Asia/Jerusalem.
- * Both ON by default per event; the host can turn either off, or override a single send.
+ * D7: Israel quiet hours (21:30–08:30) + Shabbat guard (Fri 15:00 – Sat 20:30) + Jewish holidays (eve 15:00 – day
+ * 20:30), Asia/Jerusalem. All ON by default per event; the host can turn each off, override a single send, or set a
+ * per-guest rule (always = no guard, strict = every guard) — guest messages v2.
  */
 class QuietHoursGuard
 {
-    public function __construct(private bool $quiet = true, private bool $shabbat = true)
+    /** Yom tov days (PHP calendar ext month numbers: 1 Tishrei, 8 Nisan, 10 Sivan). */
+    private const HOLIDAYS = [[1, 1], [1, 2], [1, 10], [1, 15], [1, 22], [8, 15], [8, 21], [10, 6]];
+
+    public function __construct(private bool $quiet = true, private bool $shabbat = true, private bool $holidays = false)
     {
     }
 
@@ -20,7 +24,26 @@ class QuietHoursGuard
         return new self(
             $settings ? (bool) $settings->quiet_hours_enabled : true,
             $settings ? (bool) $settings->shabbat_guard_enabled : true,
+            $settings ? ($settings->holidays_guard_enabled ?? true) !== false : true,
         );
+    }
+
+    /** Event defaults with the guest's own rule applied (always | strict | none). */
+    public static function forGuest(?object $settings, ?string $rule): self
+    {
+        if ($rule === 'always') {
+            return new self(false, false, false);
+        }
+        if ($rule === 'strict') {
+            return new self(true, true, true);
+        }
+
+        return self::forSettings($settings);
+    }
+
+    public static function holidaysAvailable(): bool
+    {
+        return function_exists('jdtojewish') && function_exists('gregoriantojd');
     }
 
     /** @return string[] conflicts at the given moment: quiet | shabbat */
@@ -33,6 +56,9 @@ class QuietHoursGuard
         }
         if ($this->shabbat && $this->inShabbat($local)) {
             $out[] = 'shabbat';
+        }
+        if ($this->holidays && $this->inHoliday($local)) {
+            $out[] = 'holiday';
         }
 
         return $out;
@@ -87,5 +113,27 @@ class QuietHoursGuard
         }
 
         return false;
+    }
+
+    private function isHoliday(Carbon $day): bool
+    {
+        if (!self::holidaysAvailable()) {
+            return false;
+        }
+        [$m, $d] = array_map('intval', explode('/', jdtojewish(gregoriantojd($day->month, $day->day, $day->year))));
+
+        return in_array([$m, $d], self::HOLIDAYS, true);
+    }
+
+    /** Same window as Shabbat: from 15:00 on the eve until 20:30 on the holiday itself. */
+    private function inHoliday(Carbon $local): bool
+    {
+        $cfg = config('whatsapp_messaging.shabbat');
+        $now = $local->hour * 60 + $local->minute;
+        if ($this->isHoliday($local) && $now < $this->minutes($cfg['end'] ?? '20:30')) {
+            return true;
+        }
+
+        return $this->isHoliday($local->copy()->addDay()) && $now >= $this->minutes($cfg['start'] ?? '15:00');
     }
 }

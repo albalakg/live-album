@@ -74,6 +74,7 @@ export const VARIABLES: { key: string; label: string }[] = [
 export const CONFLICT_LABEL: Record<string, string> = {
   quiet: "שעות שקט (21:30–08:30)",
   shabbat: "שבת (שישי 15:00 – מוצ״ש 20:30)",
+  holiday: "חג (מערב החג 15:00 עד 20:30 ביום החג)",
 };
 
 const SERVER_MESSAGES: Record<string, string> = {
@@ -93,6 +94,9 @@ const SERVER_MESSAGES: Record<string, string> = {
   "Please choose whether you are coming": "בחרו אם אתם מגיעים.",
   "This timing is already in the past for the event date": "התזמון הזה כבר עבר ביחס לתאריך האירוע.",
   "This guest opted out of messages": "האורח ביקש להסיר אותו מההודעות.",
+  "Sending the report on WhatsApp is not available yet. Download the file and send it yourself.": "שליחת הדוח בוואטסאפ עוד לא זמינה. אפשר להוריד את הקובץ ולשלוח אותו בעצמכם.",
+  "Update not found": "העדכון לא נמצא. אולי כבר טופל.",
+  "Nothing to apply": "אין מה לעדכן בתשובה הזו.",
 };
 
 export function msgError(err: unknown, fallback: string): string {

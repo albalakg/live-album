@@ -416,6 +416,10 @@ class EmailTriggers
             if (!$event->starts_at || \Carbon\Carbon::parse($event->starts_at)->isPast()) {
                 return;
             }
+            // Guest messages v2: the host can turn the morning summary off (event_whatsapp_settings.daily_digest_enabled).
+            if (\App\Models\EventWhatsAppSetting::where('event_id', $event->id)->where('daily_digest_enabled', false)->exists()) {
+                return;
+            }
             $days = (int) now()->startOfDay()->diffInDays(\Carbon\Carbon::parse($event->starts_at)->startOfDay(), false);
             if ($days > 7 && now()->timezone('Asia/Jerusalem')->dayOfWeek !== \Carbon\Carbon::SUNDAY) {
                 return;

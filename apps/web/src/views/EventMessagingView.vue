@@ -1,346 +1,263 @@
 <template>
-  <div class="gs-ui msg-ui messaging-page">
-    <header class="msg-page-head">
-      <div>
-        <h1>הודעות WhatsApp לאורחים</h1>
-        <p>תבניות חכמות, אישורי הגעה עם בוט, תור שליחה שאפשר לשנות עד הרגע האחרון, ותיבת תגובות.</p>
+  <div class="gm-ui guest-messages-page">
+    <header class="topbar">
+      <div class="tb-title">
+        <h1>הודעות לאורחים</h1>
+        <p v-if="ov">
+          <span v-if="ov.provider === 'mock'" class="sample" title="הספק מדומה בשרת הזה. לא נשלחות הודעות אמיתיות">מצב בדיקה</span>
+          {{ ov.event.name }}<template v-if="eventDate"> · {{ eventDate }}</template><span class="hide-m-inline"> · {{ ov.guests.total }} הזמנות</span>
+        </p>
       </div>
-      <div class="msg-head-actions">
-        <span v-if="overview && overview.provider === 'mock'" class="b b-amber" title="WHATSAPP_* לא מוגדר — נשלח לספק מדומה">מצב בדיקה · לא נשלחות הודעות אמיתיות</span>
-        <button class="gs-btn" type="button" @click="go('packages')">חבילות ומכסה</button>
-        <button class="gs-btn msg-btn-green" type="button" @click="compose('rsvp_invite')">+ הודעה חדשה</button>
-      </div>
+      <button v-if="ov && !isSetup" class="inbox-btn" type="button" :aria-label="'תגובות שמחכות לכם: ' + attentionCount" @click="go('inbox')">
+        <MessagesIcon name="chat" />
+        <span class="inbox-txt">תגובות</span><span v-if="attentionCount" class="dot-count">{{ attentionCount }}</span>
+      </button>
     </header>
 
-    <nav class="msg-tabs" aria-label="אזורי הודעות">
-      <router-link v-for="t in tabs" :key="t.key" :to="'/event/messages/' + t.key" :class="{ active: tab === t.key }" :aria-current="tab === t.key ? 'page' : undefined">
-        {{ t.label }}<span v-if="t.count" class="msg-count">{{ t.count }}</span>
-      </router-link>
+    <nav v-if="ov && !isSetup" class="stages" aria-label="שלבים">
+      <button v-for="(s, i) in stages" :key="s.key" type="button" :class="{ on: activeStage === s.key, done: s.key === 'plan' && activeStage !== 'plan' }" :aria-current="activeStage === s.key ? 'step' : undefined" @click="go(s.key)">
+        <i>{{ i + 1 }}</i><span><b>{{ s.label }}</b><small>{{ s.sub }}</small></span>
+        <em v-if="nowStage === s.key" class="here">אתם כאן</em>
+      </button>
     </nav>
 
-    <div v-if="locked" class="gs-card msg-card">
-      <h2>הודעות WhatsApp עדיין לא זמינות</h2>
-      <p class="msg-sub">הפיצ׳ר כבוי בשרת הזה (WHATSAPP_MESSAGING_ENABLED).</p>
+    <div class="view">
+      <div v-if="state.locked" class="card">
+        <div class="h2">הודעות לאורחים עדיין לא זמינות</div>
+        <p class="sub">הפיצ׳ר כבוי בשרת הזה, או שאין לכם גישה לאירוע.</p>
+      </div>
+      <div v-else-if="state.error" class="err" role="alert">{{ state.error }} <button class="btn btn-sm btn-ghost" type="button" @click="load">נסו שוב</button></div>
+      <p v-else-if="!ov || !state.audience" class="empty">טוען…</p>
+      <template v-else>
+        <MessagesSetupWizard v-if="isSetup" :step="setupStep" @step="setStep" @finish="go('plan')" @topup="openSheet('topup')" @exceptions="openSheet('exceptions')" />
+        <MessagesPlanStage v-else-if="tab === 'plan'" @edit="edit" @topup="openSheet('topup')" @exceptions="openSheet('exceptions')" @library="openSheet('library')" @compose="compose" />
+        <MessagesTrackStage v-else-if="tab === 'track'" @edit="edit" @topup="openSheet('topup')" @resend="openSheet('resend')" @exceptions="openSheet('exceptions')" @go="go" />
+        <MessagesPendingStage v-else-if="tab === 'pending'" :filter="pendingFilter" @filter="go('pending', $event)" @resend="resend" @exceptions="openSheet('exceptions')" />
+        <MessagesRepliesStage v-else-if="tab === 'inbox'" :filter="inboxFilter" @filter="go('inbox', $event)" />
+        <MessagesFinishStage v-else-if="tab === 'finish'" @go="go" @caterer="openSheet('caterer')" @edit="edit" @compose="compose" />
+      </template>
     </div>
-    <p v-else-if="loadError" class="msg-note red" role="alert">{{ loadError }} <button class="gs-btn gs-btn-sm" type="button" @click="loadAll">נסו שוב</button></p>
-    <p v-else-if="!overview" class="msg-empty">טוען…</p>
 
-    <template v-else>
-      <MessagingDashboardPanel v-if="tab === 'dashboard'" :overview="overview" @go="go" @compose="compose" />
-      <MessagingTemplatesPanel v-else-if="tab === 'templates'" :templates="templates" :dev-tools="overview.dev_tools" @use="useTemplate" @dev-approve="devApproveTemplate" />
-      <MessagingComposerPanel
-        v-else-if="tab === 'compose' && audience"
-        :key="composerKey"
-        :event-id="eventId"
-        :templates="templates"
-        :audience="audience"
-        :overview="overview"
-        :initial-template-key="composeKey"
-        :initial-step="composerStep"
-        :edit-send="editSend"
-        :initial-segment="composeSegment"
-        @done="onComposed"
-        @reload="reloadEdit"
-        @open-guest="openGuest"
-      />
-      <MessagingRsvpPanel v-else-if="tab === 'rsvp'" :key="'rsvp-' + settingsKey" :event-id="eventId" :settings="overview.settings" :auto="overview.event.vars" @saved="onSettings" />
-      <section v-else-if="tab === 'audience' && audience" class="gs-card msg-card">
-        <div class="msg-card-head">
-          <div>
-            <h2>פילוח נמענים</h2>
-            <p class="msg-sub">כל האורחים מרשימת האורחים של האירוע, עם מכסה ותור לכל אורח</p>
-          </div>
-          <button class="gs-btn msg-btn-green" type="button" @click="composeTo">הודעה לקהל הזה ←</button>
-        </div>
-        <MessagingAudiencePicker v-model="audienceSegment" :guests="audience.guests" :groups="audience.groups" :per-guest="audience.per_guest" @open-guest="openGuest" />
-      </section>
-      <MessagingAutomationsPanel v-else-if="tab === 'automations'" :event-id="eventId" :automations="automations" :event-date="eventDate" @changed="onAutomations" @go="go" />
-      <MessagingQueuePanel
-        v-else-if="tab === 'queue'"
-        :event-id="eventId"
-        :sends="sends"
-        :dev-tools="overview.dev_tools"
-        @changed="onQueueChanged"
-        @edit="editFromQueue"
-        @open-guest="openGuest"
-        @dev-approve="devApproveSend"
-        @dev-delivery="devDelivery"
-      />
-      <MessagingAnalyticsPanel v-else-if="tab === 'analytics' && analytics" :data="analytics" />
-      <MessagingInboxPanel v-else-if="tab === 'inbox'" :key="'inbox-' + inboxKey" :event-id="eventId" :threads="threads" :guests="audience ? audience.guests : []" :dev-tools="overview.dev_tools" @changed="onInbox" @open-guest="openGuest" />
-      <MessagingPackagesPanel
-        v-else-if="tab === 'packages'"
-        :quota="overview.quota"
-        :dev-tools="overview.dev_tools"
-        :checkout-mock="overview.checkout?.driver === 'mock'"
-        :busy="buying"
-        @buy="buy"
-        @dev-entitlement="devEntitlement"
-      />
+    <template v-if="ov && state.audience">
+      <MessagesEditorSheet v-if="sheet === 'edit' && sheetKey" :key="'e-' + sheetKey" :item-key="sheetKey" @close="closeSheet" @resend="openSheet('resend')" @exceptions="openSheet('exceptions')" />
+      <MessagesEditorSheet v-else-if="sheet === 'compose' && sheetKey" :key="'c-' + sheetKey" :item-key="sheetKey" is-new :guest-ids="handoffIds" @close="closeSheet" @exceptions="openSheet('exceptions')" />
+      <MessagesTopupSheet v-else-if="sheet === 'topup'" @close="closeSheet" />
+      <MessagesResendSheet v-else-if="sheet === 'resend'" :guest-ids="resendIds" @close="closeSheet" @topup="openSheet('topup')" />
+      <MessagesCatererSheet v-else-if="sheet === 'caterer'" @close="closeSheet" />
+      <MessagesExceptionsSheet v-else-if="sheet === 'exceptions'" @close="closeSheet" />
+      <MessagesLibrarySheet v-else-if="sheet === 'library' || (sheet === 'compose' && !sheetKey)" @close="closeSheet" @compose="compose" />
     </template>
-
-    <MessagingGuestDrawer v-if="drawerGuest" :event-id="eventId" :guest="drawerGuest" @close="drawerGuest = null" @go-queue="goQueue" />
   </div>
 </template>
 
 <script lang="ts">
 import { defineComponent } from "vue";
-import MessagingDashboardPanel from "@/components/event/messaging/MessagingDashboardPanel.vue";
-import MessagingTemplatesPanel from "@/components/event/messaging/MessagingTemplatesPanel.vue";
-import MessagingComposerPanel from "@/components/event/messaging/MessagingComposerPanel.vue";
-import MessagingRsvpPanel from "@/components/event/messaging/MessagingRsvpPanel.vue";
-import MessagingAudiencePicker from "@/components/event/messaging/MessagingAudiencePicker.vue";
-import MessagingAutomationsPanel from "@/components/event/messaging/MessagingAutomationsPanel.vue";
-import MessagingQueuePanel from "@/components/event/messaging/MessagingQueuePanel.vue";
-import MessagingAnalyticsPanel from "@/components/event/messaging/MessagingAnalyticsPanel.vue";
-import MessagingInboxPanel from "@/components/event/messaging/MessagingInboxPanel.vue";
+import MessagesIcon from "@/components/event/guest-messages/MessagesIcon.vue";
+import MessagesSetupWizard from "@/components/event/guest-messages/MessagesSetupWizard.vue";
+import MessagesPlanStage from "@/components/event/guest-messages/MessagesPlanStage.vue";
+import MessagesTrackStage from "@/components/event/guest-messages/MessagesTrackStage.vue";
+import MessagesPendingStage from "@/components/event/guest-messages/MessagesPendingStage.vue";
+import MessagesRepliesStage from "@/components/event/guest-messages/MessagesRepliesStage.vue";
+import MessagesFinishStage from "@/components/event/guest-messages/MessagesFinishStage.vue";
+import MessagesEditorSheet from "@/components/event/guest-messages/MessagesEditorSheet.vue";
+import MessagesTopupSheet from "@/components/event/guest-messages/MessagesTopupSheet.vue";
+import MessagesResendSheet from "@/components/event/guest-messages/MessagesResendSheet.vue";
+import MessagesCatererSheet from "@/components/event/guest-messages/MessagesCatererSheet.vue";
+import MessagesExceptionsSheet from "@/components/event/guest-messages/MessagesExceptionsSheet.vue";
+import MessagesLibrarySheet from "@/components/event/guest-messages/MessagesLibrarySheet.vue";
+import { eventIso, gm, journeyItems, loadAll, PendingFilter, refresh } from "@/helpers/messaging/store";
+import { daysUntil, ddmmyyyy, JOURNEY } from "@/helpers/messaging/journey";
 import { takeComposeHandoff } from "@/helpers/search/handoff";
-import MessagingPackagesPanel from "@/components/event/messaging/MessagingPackagesPanel.vue";
-import { AddonProductKey, startAddonCheckout } from "@/helpers/addons/api";
-import MessagingGuestDrawer from "@/components/event/messaging/MessagingGuestDrawer.vue";
-import { messagingApi } from "@/helpers/messaging/api";
-import { AnalyticsResponse, AudienceResponse, Automation, InboxThread, MessagingSend, MessagingSettings, MessagingTemplate, Overview, Segment } from "@/helpers/messaging/types";
-import { errStatus, msgError } from "@/helpers/messaging/labels";
-import { notify } from "@/helpers/notify";
+import { Overview } from "@/helpers/messaging/types";
 
-const TABS = ["dashboard", "templates", "compose", "rsvp", "audience", "automations", "queue", "analytics", "inbox", "packages"] as const;
+const TABS = ["setup", "plan", "track", "pending", "inbox", "finish"] as const;
 type Tab = (typeof TABS)[number];
-type Step = "content" | "audience" | "schedule";
+type Stage = "plan" | "track" | "finish";
+/** Old tab names from v1 links (search palette, emails, bookmarks). */
+const ALIASES: Record<string, Tab> = { dashboard: "track", templates: "plan", compose: "plan", rsvp: "plan", audience: "plan", automations: "plan", queue: "plan", analytics: "track", packages: "plan" };
+const SHEETS = ["edit", "compose", "topup", "resend", "caterer", "exceptions", "library"];
 
 export default defineComponent({
   name: "EventMessagingView",
   components: {
-    MessagingDashboardPanel,
-    MessagingTemplatesPanel,
-    MessagingComposerPanel,
-    MessagingRsvpPanel,
-    MessagingAudiencePicker,
-    MessagingAutomationsPanel,
-    MessagingQueuePanel,
-    MessagingAnalyticsPanel,
-    MessagingInboxPanel,
-    MessagingPackagesPanel,
-    MessagingGuestDrawer,
+    MessagesIcon,
+    MessagesSetupWizard,
+    MessagesPlanStage,
+    MessagesTrackStage,
+    MessagesPendingStage,
+    MessagesRepliesStage,
+    MessagesFinishStage,
+    MessagesEditorSheet,
+    MessagesTopupSheet,
+    MessagesResendSheet,
+    MessagesCatererSheet,
+    MessagesExceptionsSheet,
+    MessagesLibrarySheet,
   },
   data() {
-    return {
-      overview: null as Overview | null,
-      buying: false,
-      templates: [] as MessagingTemplate[],
-      audience: null as AudienceResponse | null,
-      sends: [] as MessagingSend[],
-      automations: [] as Automation[],
-      eventDate: null as string | null,
-      analytics: null as AnalyticsResponse | null,
-      threads: [] as InboxThread[],
-      locked: false,
-      loadError: "",
-      composeKey: "rsvp_invite",
-      composerStep: "content" as Step,
-      composerKey: 0,
-      editSend: null as MessagingSend | null,
-      audienceSegment: { statuses: [0, 3] } as Segment,
-      composeSegment: null as Segment | null,
-      drawerGuest: null as { id: number; full_name: string } | null,
-      settingsKey: 0,
-      inboxKey: 0,
-    };
+    return { handoffIds: [] as number[], resendIds: [] as number[], poll: 0 };
   },
   computed: {
+    state() {
+      return gm;
+    },
+    ov(): Overview | null {
+      return gm.overview;
+    },
     eventId(): number {
       return Number(this.$store.getters["event/getEvent"]?.id || 0);
     },
-    tab(): Tab {
-      const t = String(this.$route.params.tab || "dashboard") as Tab;
-      return (TABS as readonly string[]).includes(t) ? t : "dashboard";
+    eventDate(): string {
+      const iso = eventIso();
+      return iso ? ddmmyyyy(new Date(iso)) : "";
     },
-    tabs(): { key: Tab; label: string; count?: number }[] {
-      const o = this.overview;
+    setupDone(): boolean {
+      return !!this.ov?.setup_completed;
+    },
+    /** Where the host is in time: plan until the invitation went out, track until ~3 days before, then finish. */
+    nowStage(): Stage {
+      const d = daysUntil(eventIso());
+      if (d !== null && d <= 3) return "finish";
+      const invite = journeyItems().find((i) => i.def.key === "rsvp_invite");
+      return invite && invite.state === "sent" ? "track" : "plan";
+    },
+    tab(): Tab {
+      const raw = String(this.$route.params.tab || "");
+      const t = (ALIASES[raw] || raw) as Tab;
+      if ((TABS as readonly string[]).includes(t)) return t;
+      return this.setupDone ? this.nowStage : "setup";
+    },
+    isSetup(): boolean {
+      return this.tab === "setup";
+    },
+    setupStep(): number {
+      const s = Number(this.$route.query.step || 1);
+      return s >= 1 && s <= 4 ? s : 1;
+    },
+    activeStage(): Stage {
+      if (this.tab === "inbox" || this.tab === "pending") return "track";
+      return this.tab === "plan" || this.tab === "track" || this.tab === "finish" ? this.tab : "plan";
+    },
+    stages(): { key: Stage; label: string; sub: string }[] {
       return [
-        { key: "dashboard", label: "סקירה ומכסה" },
-        { key: "templates", label: "תבניות חכמות" },
-        { key: "compose", label: this.editSend ? "עריכת הודעה בתור" : "עורך הודעה" },
-        { key: "rsvp", label: "שאלון ופרטים" },
-        { key: "audience", label: "פילוח נמענים" },
-        { key: "automations", label: "אוטומציות" },
-        { key: "queue", label: "תור השליחה", count: o?.queue.upcoming || 0 },
-        { key: "analytics", label: "אנליטיקה" },
-        { key: "inbox", label: "תיבת תגובות", count: o?.inbox.unread || 0 },
-        { key: "packages", label: "חבילות" },
+        { key: "plan", label: "תכנון", sub: "מה יוצא ומתי" },
+        { key: "track", label: "מעקב", sub: "מי ענה ומי לא" },
+        { key: "finish", label: "סיום", sub: "סגירה ותודות" },
       ];
+    },
+    attentionCount(): number {
+      return gm.attention.length;
+    },
+    sheet(): string {
+      const s = String(this.$route.query.sheet || "");
+      return SHEETS.includes(s) ? s : "";
+    },
+    sheetKey(): string {
+      return String(this.$route.query.key || "");
+    },
+    pendingFilter(): PendingFilter {
+      const f = String(this.$route.query.f || "all");
+      return (["all", "read", "unread", "failed"].includes(f) ? f : "all") as PendingFilter;
+    },
+    inboxFilter(): "need" | "auto" | "all" {
+      const f = String(this.$route.query.f || "need");
+      return (["need", "auto", "all"].includes(f) ? f : "need") as "need" | "auto" | "all";
     },
   },
   watch: {
     eventId() {
-      this.loadAll();
-    },
-    tab() {
-      this.loadTab();
-      this.revealTab();
+      this.load();
     },
   },
-  mounted() {
-    if (this.$route.query.from === "search") {
+  async mounted() {
+    const raw = String(this.$route.params.tab || "");
+    if (raw === "compose" && this.$route.query.from === "search") {
       const ids = takeComposeHandoff(this.eventId);
-      if (ids && ids.length) {
-        this.composeKey = "custom_manual";
-        this.composeSegment = { guest_ids: ids };
-      }
+      this.handoffIds = ids || [];
     }
-    this.loadAll();
-    this.revealTab();
+    await this.load();
+    this.applyLegacy(raw);
+    // replies and auto-updates arrive from the webhook; keep the inbox count fresh while the page is open
+    this.poll = window.setInterval(() => {
+      if (document.visibilityState === "visible" && gm.overview) refresh(["attention", "auto", "overview"]).catch(() => undefined);
+    }, 60000);
+  },
+  beforeUnmount() {
+    window.clearInterval(this.poll);
   },
   methods: {
-    /** Mobile: keep the active tab visible in the horizontally scrolling tab row. */
-    revealTab() {
-      this.$nextTick(() => {
-        const row = this.$el?.querySelector?.(".msg-tabs") as HTMLElement | null;
-        const el = row?.querySelector(".active") as HTMLElement | null;
-        if (!row || !el || row.scrollWidth <= row.clientWidth) return;
-        el.scrollIntoView({ inline: "center", block: "nearest" });
-      });
+    async load() {
+      await loadAll(this.eventId);
     },
-    go(tab: Tab) {
-      if (tab !== "compose") this.editSend = null;
-      this.$router.push("/event/messages/" + tab);
-    },
-    async loadAll() {
-      if (!this.eventId) return;
-      this.loadError = "";
-      try {
-        const [overview, templates, audience] = await Promise.all([
-          messagingApi.overview(this.eventId),
-          messagingApi.templates(this.eventId),
-          messagingApi.audience(this.eventId),
-        ]);
-        this.overview = overview;
-        this.templates = templates;
-        this.audience = audience;
-        await this.loadTab();
-      } catch (e) {
-        if (errStatus(e) === 403) this.locked = true;
-        else this.loadError = msgError(e, "לא הצלחנו לטעון את מסך ההודעות");
+    applyLegacy(raw: string) {
+      if (raw === "compose") {
+        this.$router.replace({ path: "/event/messages/plan", query: this.handoffIds.length ? { sheet: "compose", key: "custom_manual" } : { sheet: "library" } });
+      } else if (raw === "rsvp") {
+        this.$router.replace({ path: "/event/messages/plan", query: { sheet: "edit", key: "rsvp_invite" } });
+      } else if (raw === "packages") {
+        this.$router.replace({ path: "/event/messages/plan", query: { sheet: "topup" } });
+      } else if (raw === "queue" && this.$route.query.send) {
+        const id = Number(this.$route.query.send);
+        const a = gm.automations.find((x) => x.send_id === id);
+        this.$router.replace({ path: "/event/messages/plan", query: a && JOURNEY[a.key] ? { sheet: "edit", key: a.key } : {} });
+      } else if (ALIASES[raw]) {
+        this.$router.replace({ path: "/event/messages/" + ALIASES[raw] });
       }
     },
-    async loadTab() {
-      if (!this.eventId || !this.overview) return;
-      try {
-        if (this.tab === "queue") this.sends = await messagingApi.queue(this.eventId);
-        if (this.tab === "automations") {
-          const r = await messagingApi.automations(this.eventId);
-          this.automations = r.automations;
-          this.eventDate = r.event_date;
-        }
-        if (this.tab === "analytics") this.analytics = await messagingApi.analytics(this.eventId);
-        if (this.tab === "inbox") {
-          this.threads = await messagingApi.inbox(this.eventId);
-          this.inboxKey++;
-        }
-        if (this.tab === "templates") this.templates = await messagingApi.templates(this.eventId);
-      } catch (e) {
-        notify({ type: "error", text: msgError(e, "הטעינה נכשלה") });
-      }
+    go(tab: string, f?: string) {
+      this.$router.push({ path: "/event/messages/" + tab, query: f && f !== "all" && f !== "need" ? { f } : {} });
     },
-    async refreshOverview() {
-      const [o, a] = await Promise.all([messagingApi.overview(this.eventId), messagingApi.audience(this.eventId)]);
-      this.overview = o;
-      this.audience = a;
+    setStep(step: number) {
+      this.$router.push({ path: "/event/messages/setup", query: { step: String(step) } });
     },
-    compose(key = "rsvp_invite") {
-      this.editSend = null;
-      this.composeKey = key;
-      this.composerStep = "content";
-      this.composerKey++;
-      this.go("compose");
+    openSheet(name: string, key?: string) {
+      this.$router.push({ path: this.$route.path, query: { ...this.$route.query, sheet: name, ...(key ? { key } : { key: undefined }) } });
     },
-    useTemplate(t: MessagingTemplate) {
-      this.compose(t.is_system ? t.key : t.base_key || "custom_manual");
+    closeSheet() {
+      const q = { ...this.$route.query };
+      delete q.sheet;
+      delete q.key;
+      this.handoffIds = [];
+      this.resendIds = [];
+      this.$router.replace({ path: this.$route.path, query: q });
     },
-    composeTo() {
-      this.compose("custom_manual");
+    edit(key: string) {
+      this.openSheet("edit", key);
     },
-    async onComposed(send: MessagingSend) {
-      this.editSend = null;
-      await this.refreshOverview();
-      this.go("queue");
-      if (this.tab === "queue") this.sends = await messagingApi.queue(this.eventId);
-      return send;
+    compose(key: string) {
+      this.openSheet("compose", key);
     },
-    editFromQueue(s: MessagingSend, part: Step) {
-      this.editSend = s;
-      this.composerStep = part;
-      this.composerKey++;
-      this.$router.push("/event/messages/compose");
-    },
-    async reloadEdit() {
-      if (!this.editSend) return;
-      this.editSend = await messagingApi.show(this.eventId, this.editSend.id);
-      this.composerKey++;
-    },
-    async onQueueChanged() {
-      this.sends = await messagingApi.queue(this.eventId);
-      this.refreshOverview();
-    },
-    async onAutomations() {
-      const r = await messagingApi.automations(this.eventId);
-      this.automations = r.automations;
-      this.refreshOverview();
-    },
-    async onInbox(opts?: { silent?: boolean }) {
-      if (!opts?.silent) this.threads = await messagingApi.inbox(this.eventId);
-      this.overview = await messagingApi.overview(this.eventId);
-    },
-    onSettings(s: MessagingSettings) {
-      if (this.overview) this.overview.settings = s;
-      notify({ type: "success", text: "השאלון וההגדרות נשמרו" });
-      this.refreshOverview();
-    },
-    openGuest(g: { id: number; full_name: string }) {
-      this.drawerGuest = { id: g.id, full_name: g.full_name };
-    },
-    goQueue() {
-      this.drawerGuest = null;
-      this.go("queue");
-    },
-    async devApproveTemplate(t: MessagingTemplate) {
-      if (!t.id) return;
-      await messagingApi.devTemplate(this.eventId, t.id, "approved");
-      this.templates = await messagingApi.templates(this.eventId);
-    },
-    async devApproveSend(s: MessagingSend) {
-      if (s.template_id) await messagingApi.devTemplate(this.eventId, s.template_id, "approved");
-      notify({ type: "success", text: "אושר במצב בדיקה. ההודעה תצא בסבב השליחה הבא." });
-      this.onQueueChanged();
-    },
-    async devDelivery(s: MessagingSend) {
-      await messagingApi.devDelivery(this.eventId, s.id, "read");
-      this.onQueueChanged();
-    },
-    async buy(p: { product: AddonProductKey; quantity: number }) {
-      if (this.buying) return;
-      this.buying = true;
-      try {
-        await startAddonCheckout(this.eventId, p.product, p.quantity);
-      } catch (e) {
-        this.buying = false;
-        notify({ text: msgError(e, "לא הצלחנו לפתוח את דף התשלום"), type: "error", duration: 5000 });
-      }
-    },
-    async devEntitlement(p: { pro_addon?: boolean; topups?: number }) {
-      await messagingApi.devEntitlement(this.eventId, p);
-      await this.refreshOverview();
+    resend(ids: number[]) {
+      this.resendIds = ids || [];
+      this.openSheet("resend");
     },
   },
 });
 </script>
 
 <style lang="scss">
-@import "@/styles/guests-seating.scss";
-@import "@/styles/messaging.scss";
+@use "@/styles/guest-messages.scss";
 
-.messaging-page {
-  padding: 8px 4px 40px;
-  max-width: 1280px;
-  margin: 0 auto;
+/* The host column clips sideways overflow, which turns it into a scroll box and breaks the sticky stage bar and
+   bottom action bar. Clip without creating a scroll box while this page is shown. */
+.event-content:has(.gm-ui) {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+/* Keep the floating help button clear of this page's bottom action bar (its main button sits on the left). */
+body:has(.gm-ui .bbar) .assist,
+body:has(.gm-ui .bbar) .assist-fab--wa {
+  bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+}
+/* Phones: the host bottom tabs are fixed at the bottom, so the action bar sits right above them. */
+@media (max-width: 900px) {
+  .gm-ui .bbar {
+    bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: 10px;
+  }
+  body:has(.gm-ui .bbar) .assist,
+  body:has(.gm-ui .bbar) .assist-fab--wa {
+    bottom: calc(176px + env(safe-area-inset-bottom, 0px));
+  }
 }
 </style>

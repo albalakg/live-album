@@ -72,7 +72,8 @@ class Dispatcher
         if (!$this->templateReady($send)) {
             return 0;
         }
-        if (!$send->override_quiet && !QuietHoursGuard::forSettings($settings)->allowed(now())) {
+        $eventAllowed = $send->override_quiet || QuietHoursGuard::forSettings($settings)->allowed(now());
+        if (!$eventAllowed && !$this->hasAlwaysGuests($settings)) {
             return 0; // held until the next allowed slot
         }
         if ($send->audience_mode === 'dynamic') {
@@ -91,8 +92,11 @@ class Dispatcher
             if (!$fresh || !$this->active($fresh) || !$this->templateReady($fresh)) {
                 break;
             }
-            if (!$fresh->override_quiet && !QuietHoursGuard::forSettings($settings)->allowed(now())) {
-                break;
+            if (!$fresh->override_quiet) {
+                $gid = (int) WhatsAppSendRecipient::where('id', $rid)->value('guest_id');
+                if (!QuietHoursGuard::forGuest($settings, $settings->overrideFor($gid)['rules'])->allowed(now())) {
+                    continue; // this guest's rule holds it; the rest of the batch can still go out
+                }
             }
             $claimed = WhatsAppSendRecipient::where('id', $rid)->where('status', 'pending')->where('locked', false)
                 ->update(['status' => 'sending', 'claimed_version' => $fresh->version, 'updated_at' => now()]);
@@ -161,6 +165,13 @@ class Dispatcher
             }
         }
         $rendered = VariableResolver::render($latest->body, $vars);
+        // Guest messages v2: the host picks the channel (event default + per-guest override). SMS-first goes out as a
+        // short text with the personal link; without a real SMS provider it stays on WhatsApp.
+        if ($settings->channelFor((int) $guest->id) === 'sms' && ProviderFactory::smsAvailable()) {
+            $result = $this->sms->send($to, $this->smsText(trim(VariableResolver::render($latest->header, $vars) . "\n" . $rendered), $vars));
+
+            return $this->recordResult($latest, $r, $event, $guest, $vars, $rendered, $result, 'sms');
+        }
         $result = $this->wa->sendTemplate($to, [
             'meta_name' => $template?->meta_name, 'language' => $template?->language ?? 'he',
             'header' => $latest->header, 'body' => $latest->body, 'buttons' => $latest->buttons ?? [],
@@ -172,6 +183,11 @@ class Dispatcher
             $channel = 'sms';
         }
 
+        return $this->recordResult($latest, $r, $event, $guest, $vars, $rendered, $result, $channel);
+    }
+
+    private function recordResult(WhatsAppSend $latest, WhatsAppSendRecipient $r, Event $event, EventGuest $guest, array $vars, string $rendered, ProviderResult $result, string $channel): bool
+    {
         if ($result->ok) {
             $r->update([
                 'status' => 'sent', 'channel' => $channel, 'locked' => true, 'credited' => true, 'provider_message_id' => $result->id,
@@ -187,6 +203,17 @@ class Dispatcher
         }
 
         $r->update(['status' => 'failed', 'error' => ($result->errorCode ? $result->errorCode . ': ' : '') . $result->error]);
+
+        return false;
+    }
+
+    private function hasAlwaysGuests($settings): bool
+    {
+        foreach ((array) ($settings->guest_overrides ?? []) as $o) {
+            if (($o['rules'] ?? null) === 'always') {
+                return true;
+            }
+        }
 
         return false;
     }

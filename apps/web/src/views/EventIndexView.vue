@@ -53,7 +53,7 @@
 import Sidebar from "@/components/library/app/SideBar.vue";
 import MobileScrollBar from "@/components/library/app/MobileScrollBar.vue";
 import { defineComponent } from "vue";
-import { isSearchEnabled, isSeatingEnabled, isWhatsAppEnabled, isWhatsAppMessagingEnabled } from "@/helpers/features";
+import { isSearchEnabled, isSeatingEnabled, isWhatsAppMessagingEnabled } from "@/helpers/features";
 import SearchCommandPalette from "@/components/search/SearchCommandPalette.vue";
 import SearchTriggerButton from "@/components/search/SearchTriggerButton.vue";
 import { IMobileScrollBarItem } from "@/helpers/interfaces";
@@ -193,9 +193,6 @@ export default defineComponent({
           ? [{ text: "הודעות לאורחים", path: "/event/messages", isActive: false }]
           : []),
         { text: "חבילה", path: "/event/plan", isActive: false },
-        ...(isWhatsAppEnabled()
-          ? [{ text: "WhatsApp", path: "/event/whatsapp", isActive: false }]
-          : []),
       ];
 
       return items.map((item) => {

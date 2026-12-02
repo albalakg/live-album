@@ -9,5 +9,8 @@ Route::post('rsvp/{token}', [P::class, 'submitRsvp'])->middleware('throttle:rsvp
 Route::get('hubs/{slug}/rsvp', [P::class, 'hubRsvpConfig'])->middleware('throttle:rsvp-read');
 Route::post('hubs/{slug}/rsvp', [P::class, 'hubRsvp'])->middleware('throttle:rsvp-hub-submit');
 
+// Caterer meal report (guest messages v2): 14-day signed link sent with the WhatsApp summary.
+Route::get('messaging/caterer/{event_id}', [P::class, 'catererCsv'])->whereNumber('event_id')->middleware(['signed', 'throttle:rsvp-read'])->name('messaging.caterer.csv');
+
 // Public "your table" page (seating). Own limiter bucket.
 Route::get('table/{token}', [\App\Http\Controllers\SeatingPublicController::class, 'table'])->middleware('throttle:table-read');

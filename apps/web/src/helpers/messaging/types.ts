@@ -133,6 +133,22 @@ export interface MessagingSettings {
   quiet_hours: { start: string; end: string };
   test_sends_used: number;
   test_sends_limit: number;
+  /** guest messages v2 */
+  default_channel?: Channel;
+  holidays_guard_enabled?: boolean;
+  holidays_available?: boolean;
+  auto_apply_ai?: boolean;
+  daily_digest_enabled?: boolean;
+  guest_overrides?: Record<string, GuestOverride>;
+  caterer_phone?: string | null;
+  setup_completed_at?: string | null;
+}
+
+export type Channel = "whatsapp" | "sms";
+export type GuestRule = "always" | "strict";
+export interface GuestOverride {
+  channel?: Channel | null;
+  rules?: GuestRule | null;
 }
 
 export interface Funnel {
@@ -164,9 +180,12 @@ export interface Overview {
     responded_web: number;
   };
   queue: { upcoming: number; pending_messages: number; review: number; next: MessagingSend | null };
-  inbox: { unread: number; suggestions: number };
+  inbox: { unread: number; suggestions: number; attention?: number; auto?: number; auto_today?: number };
   funnel: Funnel;
   settings: MessagingSettings;
+  channels?: { whatsapp: number; sms: number; answers: Record<string, number> };
+  setup_completed?: boolean;
+  event_type?: string | null;
 }
 
 export interface AudienceGuest {
@@ -184,10 +203,17 @@ export interface AudienceGuest {
   left: number;
   last_status: string | null;
   rsvp_source: string | null;
-  answers: { meal?: string | null; allergies?: string | null };
+  answers: { meal?: string | null; allergies?: string | null; shuttle?: boolean | null };
+  phone?: string | null;
+  channel?: Channel;
+  override?: GuestOverride;
+  last_channel?: Channel | null;
+  last_sent_at?: string | null;
+  last_read_at?: string | null;
 }
 
 export interface AudienceResponse {
+  default_channel?: Channel;
   per_guest: number;
   groups: { id: number; name: string; side: string | null }[];
   guests: AudienceGuest[];
@@ -292,4 +318,56 @@ export interface AuditRow {
   affected_pending: number;
   locked_unchanged: number;
   created_at: string;
+}
+
+/** Guest messages v2 */
+export interface AttentionItem {
+  message_id: number;
+  guest_id: number;
+  full_name: string;
+  guest_status: number | null;
+  party_size: number | null;
+  body: string;
+  at: string | null;
+  kind: "question" | "unclear";
+  intent: string | null;
+  suggestion: Record<string, string | number> | null;
+  note: string | null;
+  confidence: number | null;
+  window_open: boolean;
+  window_closes_at: string | null;
+}
+
+export interface RsvpSnapshot {
+  status: number;
+  party_size: number;
+  meal: string | null;
+  allergies: string | null;
+}
+
+export interface AutoUpdate {
+  message_id: number;
+  guest_id: number;
+  full_name: string;
+  body: string;
+  at: string | null;
+  undone: boolean;
+  before: RsvpSnapshot | null;
+  after: RsvpSnapshot | null;
+}
+
+export interface AutoLogResponse {
+  total: number;
+  week: { auto: number; bot: number; hands_free_pct: number | null; opted_out: number };
+  items: AutoUpdate[];
+}
+
+export interface CatererReport {
+  event: { name: string; date: string | null };
+  people: number;
+  households: number;
+  allergies: number;
+  meals: { label: string; count: number }[];
+  caterer_phone: string | null;
+  can_send: boolean;
 }

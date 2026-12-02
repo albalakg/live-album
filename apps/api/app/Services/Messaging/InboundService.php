@@ -133,9 +133,11 @@ class InboundService
             }
         }
 
-        // Free text the bot did not handle → optional AI classifier (suggestion for the host only; never applied here).
+        // Free text the bot did not handle → optional AI classifier. Guest messages v2 (Gal, 2 Dec 2026): a confident
+        // RSVP answer updates the guest list right away (logged, one-tap undo); unclear replies wait for the host.
         if (!$payload) {
             $parsed = $this->classify($msg, $guest, $text, $parsed, $cfg);
+            $this->autoApply($msg, $guest, $settings);
         }
 
         return ['matched' => true, 'guest_id' => $guest->id, 'intent' => $parsed['intent']];
@@ -170,6 +172,51 @@ class InboundService
         ]);
 
         return $out;
+    }
+
+    /** Applies a confident AI suggestion and keeps the previous answers for undo (MessagingService::toggleAuto). */
+    public function autoApply(WhatsAppMessage $msg, EventGuest $guest, $settings): bool
+    {
+        $msg->refresh();
+        $min = (float) config('whatsapp_messaging.ai.auto_apply_confidence', 0.85);
+        if (!$settings->autoApplyOn() || $msg->handled || $msg->intent !== 'rsvp_update' || !$msg->suggestion
+            || $msg->confidence === null || (float) $msg->confidence < $min || in_array($msg->classifier, [null, 'rules'], true)) {
+            return false;
+        }
+        $answers = self::answersFrom((array) $msg->suggestion);
+        if (!$answers) {
+            return false;
+        }
+        $before = self::snapshot($guest);
+        $this->rsvp->apply($guest, $answers, 'whatsapp');
+        $payload = (array) ($msg->payload ?? []);
+        $payload['auto'] = ['before' => $before, 'after' => self::snapshot($guest->fresh()), 'at' => now()->toIso8601String()];
+        $msg->update(['handled' => 'auto', 'payload' => $payload]);
+
+        return true;
+    }
+
+    /** Suggestion (status 1/2/3, party_size, meal, allergies) → RsvpService answers. */
+    public static function answersFrom(array $s): array
+    {
+        $answers = [];
+        if (isset($s['status'])) {
+            $answers['status'] = [1 => 'yes', 2 => 'no', 3 => 'maybe'][(int) $s['status']] ?? null;
+        }
+        foreach (['party_size', 'meal', 'allergies'] as $k) {
+            if (isset($s[$k])) {
+                $answers[$k] = $s[$k];
+            }
+        }
+
+        return array_filter($answers, fn ($v) => $v !== null);
+    }
+
+    public static function snapshot(EventGuest $g): array
+    {
+        $rsvp = (array) (($g->metadata ?? [])['rsvp'] ?? []);
+
+        return ['status' => (int) $g->status, 'party_size' => (int) $g->party_size, 'meal' => $rsvp['meal'] ?? null, 'allergies' => $rsvp['allergies'] ?? null];
     }
 
     private function nextStep(EventGuest $guest, WhatsAppConversation $conv, array $cfg, ?string $after): void

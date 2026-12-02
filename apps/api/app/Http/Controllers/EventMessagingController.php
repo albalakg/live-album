@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Concerns\SeatingResponses;
 use App\Models\WhatsAppTemplate;
 use App\Services\Messaging\AutomationService;
+use App\Services\Messaging\GuestMessagesService;
 use App\Services\Messaging\MessagingContext;
 use App\Services\Messaging\MessagingHttpException;
 use App\Services\Messaging\MessagingService;
@@ -48,6 +49,8 @@ class EventMessagingController extends Controller
         $data = $request->validate([
             'quiet_hours_enabled' => 'sometimes|boolean', 'shabbat_guard_enabled' => 'sometimes|boolean', 'sms_fallback_enabled' => 'sometimes|boolean',
             'variables' => 'sometimes|array', 'rsvp_config' => 'sometimes|array',
+            'default_channel' => 'sometimes|string|in:whatsapp,sms', 'holidays_guard_enabled' => 'sometimes|boolean', 'auto_apply_ai' => 'sometimes|boolean',
+            'daily_digest_enabled' => 'sometimes|boolean', 'guest_overrides' => 'sometimes|array|max:2000', 'caterer_phone' => 'sometimes|nullable|string|max:32',
         ]);
 
         return $this->respond('Settings saved', fn () => $this->svc()->updateSettings($event_id, Auth::id(), $data));
@@ -194,6 +197,63 @@ class EventMessagingController extends Controller
         $data = $request->validate(['apply' => 'required|boolean', 'changes' => 'sometimes|array']);
 
         return $this->respond('Suggestion handled', fn () => $this->svc()->applySuggestion($event_id, $message_id, Auth::id(), (bool) $data['apply'], $data['changes'] ?? null));
+    }
+
+    // guest messages v2
+    private function v2(): GuestMessagesService
+    {
+        return new GuestMessagesService();
+    }
+
+    public function completeSetup(int $event_id, Request $request)
+    {
+        $data = $request->validate(['keys' => 'present|array|max:20', 'keys.*' => 'string|max:64']);
+
+        return $this->respond('Setup saved', fn () => $this->v2()->completeSetup($event_id, Auth::id(), $data['keys']));
+    }
+
+    public function attention(int $event_id)
+    {
+        return $this->respond('Attention fetched', fn () => $this->v2()->attention($event_id, Auth::id()));
+    }
+
+    public function autoUpdates(int $event_id, Request $request)
+    {
+        return $this->respond('Auto updates fetched', fn () => $this->v2()->autoLog($event_id, Auth::id(), (int) $request->query('limit', 200)));
+    }
+
+    public function toggleAutoUpdate(int $event_id, int $message_id, Request $request)
+    {
+        $data = $request->validate(['apply' => 'required|boolean']);
+
+        return $this->respond('Auto update changed', fn () => $this->v2()->toggleAuto($event_id, Auth::id(), $message_id, (bool) $data['apply']));
+    }
+
+    public function caterer(int $event_id)
+    {
+        return $this->respond('Caterer report fetched', fn () => $this->v2()->meals($event_id, Auth::id()));
+    }
+
+    public function catererExport(int $event_id)
+    {
+        try {
+            MessagingContext::event($event_id, Auth::id());
+        } catch (MessagingHttpException $e) {
+            return response()->json(['message' => $e->getMessage(), 'status' => false], $e->status());
+        }
+
+        return response($this->v2()->mealsCsv($event_id), 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="meals-' . $event_id . '.csv"',
+            'Cache-Control' => 'no-store',
+        ]);
+    }
+
+    public function catererSend(int $event_id, Request $request)
+    {
+        $data = $request->validate(['phone' => 'required|string|max:32']);
+
+        return $this->respond('Report sent', fn () => $this->v2()->sendToCaterer($event_id, Auth::id(), $data['phone']));
     }
 
     // dev (mock only)

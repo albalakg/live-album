@@ -57,13 +57,16 @@ return [
         ],
     ],
 
-    // Free-text reply classifier (suggestions only, never auto-applied). auto = OpenAI when a key exists, else rules.
+    // Free-text reply classifier (suggestions; confident ones auto-apply — see auto_apply_confidence). auto = OpenAI when a key exists, else rules.
     'ai' => [
         'provider' => env('WHATSAPP_AI_PROVIDER', 'auto'), // auto | openai | mock | rules
         'model'    => env('WHATSAPP_AI_MODEL', 'gpt-4o-mini'),
         'api_key'  => env('WHATSAPP_OPENAI_API_KEY', env('OPENAI_API_KEY')),
         'base_url' => env('OPENAI_BASE_URL', 'https://api.openai.com/v1'),
         'timeout'  => (int) env('WHATSAPP_AI_TIMEOUT', 8),
+        // Guest messages v2: confident RSVP answers (AI classifier only, never the plain rules) update the list on
+        // their own when the event has auto-update on (default). The host can undo each one from the log.
+        'auto_apply_confidence' => (float) env('WHATSAPP_AI_AUTO_APPLY_CONFIDENCE', 0.85),
     ],
 
     /*
@@ -93,6 +96,10 @@ return [
     'timezone' => 'Asia/Jerusalem',
     'quiet_hours' => ['start' => '21:30', 'end' => '08:30'],
     'shabbat' => ['start_day' => 5, 'start' => '15:00', 'end_day' => 6, 'end' => '20:30'], // Fri 15:00 → Sat 20:30
+
+    // Caterer meal report on WhatsApp (guest messages v2). Mock driver: always on. Meta: set to the approved template
+    // name (header "סיכום מנות · {{event_title}}", body {{summary}}, URL button with the signed CSV link); unset = disabled.
+    'caterer_template' => env('WHATSAPP_CATERER_TEMPLATE'),
 
     // Safety limits
     'test_sends_per_event' => (int) env('WHATSAPP_TEST_SENDS_PER_EVENT', 20),

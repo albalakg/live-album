@@ -2,8 +2,11 @@ import axios from "axios";
 import {
   AnalyticsResponse,
   AudienceResponse,
+  AttentionItem,
   AuditRow,
+  AutoLogResponse,
   Automation,
+  CatererReport,
   GuestQueueItem,
   InboxThread,
   MessageContent,
@@ -74,6 +77,18 @@ export const messagingApi = {
   reply: (id: number, guestId: number, body: string) => axios.post(`${base(id)}/inbox/${guestId}/reply`, { body }).then((r) => unwrap<{ id: number }>(r)),
   suggestion: (id: number, messageId: number, apply: boolean) =>
     axios.post(`${base(id)}/inbox/messages/${messageId}/suggestion`, { apply }).then((r) => unwrap<{ handled: string }>(r)),
+
+  // guest messages v2
+  completeSetup: (id: number, keys: string[]) =>
+    axios.post(`${base(id)}/setup`, { keys }).then((r) => unwrap<{ setup_completed: boolean; automations: Automation[]; failed: { key: string; error: string }[] }>(r)),
+  attention: (id: number) => axios.get(`${base(id)}/attention`).then((r) => unwrap<{ items: AttentionItem[] }>(r).items),
+  autoUpdates: (id: number) => axios.get(`${base(id)}/auto-updates`).then((r) => unwrap<AutoLogResponse>(r)),
+  toggleAutoUpdate: (id: number, messageId: number, apply: boolean) => axios.post(`${base(id)}/auto-updates/${messageId}`, { apply }).then((r) => unwrap<{ handled: string }>(r)),
+  suggestionWith: (id: number, messageId: number, changes: Record<string, string | number>) =>
+    axios.post(`${base(id)}/inbox/messages/${messageId}/suggestion`, { apply: true, changes }).then((r) => unwrap<{ handled: string }>(r)),
+  caterer: (id: number) => axios.get(`${base(id)}/caterer`).then((r) => unwrap<CatererReport>(r)),
+  catererExport: (id: number) => axios.get(`${base(id)}/caterer/export`, { responseType: "blob" }).then((r) => r.data as Blob),
+  catererSend: (id: number, phone: string) => axios.post(`${base(id)}/caterer/send`, { phone }).then((r) => unwrap<{ ok: boolean; phone: string }>(r)),
 
   // mock-driver dev helpers (server returns 404 outside mock/local)
   devInbound: (id: number, payload: { guest_id: number; text?: string; payload?: string }) =>

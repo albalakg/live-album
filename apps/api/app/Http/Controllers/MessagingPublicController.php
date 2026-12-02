@@ -48,6 +48,15 @@ class MessagingPublicController extends Controller
     }
 
     /** GET verification handshake (hub.mode=subscribe). */
+    public function catererCsv(int $event_id)
+    {
+        return response((new \App\Services\Messaging\GuestMessagesService())->mealsCsv($event_id), 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="meals-' . $event_id . '.csv"',
+            'Cache-Control' => 'no-store',
+        ]);
+    }
+
     public function verify(Request $request)
     {
         $token = (string) config('whatsapp_messaging.meta.verify_token');

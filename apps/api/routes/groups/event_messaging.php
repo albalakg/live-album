@@ -36,6 +36,15 @@ Route::group(['middleware' => 'auth:api', 'prefix' => '{event_id}/messaging'], f
     Route::post('inbox/{guest_id}/reply', [C::class, 'reply'])->whereNumber('guest_id')->middleware('throttle:60,1');
     Route::post('inbox/messages/{message_id}/suggestion', [C::class, 'applySuggestion'])->whereNumber('message_id');
 
+    // Guest messages v2: guided setup, attention inbox, AI auto-update log + undo, caterer report
+    Route::post('setup', [C::class, 'completeSetup'])->middleware('throttle:20,1');
+    Route::get('attention', [C::class, 'attention']);
+    Route::get('auto-updates', [C::class, 'autoUpdates']);
+    Route::post('auto-updates/{message_id}', [C::class, 'toggleAutoUpdate'])->whereNumber('message_id')->middleware('throttle:60,1');
+    Route::get('caterer', [C::class, 'caterer']);
+    Route::get('caterer/export', [C::class, 'catererExport']);
+    Route::post('caterer/send', [C::class, 'catererSend'])->middleware('throttle:10,1');
+
     // Mock-driver dev helpers (404 unless WHATSAPP driver is mock and dev endpoints are on; never production)
     Route::post('dev/inbound', [C::class, 'devInbound']);
     Route::post('dev/templates/{template_id}', [C::class, 'devTemplate'])->whereNumber('template_id');
