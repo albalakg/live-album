@@ -13,14 +13,20 @@
             <nav class="snap-links" aria-label="ראשי">
                 <a :href="marketing('/#events')">לכל אירוע</a>
                 <a :href="marketing('/#how')">איך זה עובד</a>
-                <a :href="marketing('/#album')">האלבום החי</a>
+                <a :href="marketing('/#capabilities')">יכולות</a>
                 <a :href="marketing('/pricing')">מחירים</a>
                 <a :href="marketing('/faq')">שאלות</a>
             </nav>
             <div class="snap-cta">
-                <router-link v-if="user" class="snap-btn ghost" to="/event">האירוע</router-link>
-                <router-link v-else class="snap-btn ghost" to="/login">התחברות</router-link>
-                <router-link class="snap-btn primary" to="/order">נסו בחינם</router-link>
+                <template v-if="user">
+                    <span class="snap-hello">שלום<template v-if="firstName">, {{ firstName }}</template></span>
+                    <router-link class="snap-btn ghost" to="/logout">התנתק</router-link>
+                    <router-link class="snap-btn primary" to="/event">לאירוע</router-link>
+                </template>
+                <template v-else>
+                    <router-link class="snap-btn ghost" to="/login">התחברות</router-link>
+                    <router-link class="snap-btn primary" to="/order">נסו בחינם</router-link>
+                </template>
             </div>
         </div>
     </header>
@@ -58,6 +64,10 @@ export default defineComponent({
         
         hasActiveEvent(): boolean {
             return this.$store.getters['event/hasActiveEvent'];
+        },
+
+        firstName(): string {
+            return this.user?.first_name ? String(this.user.first_name) : '';
         },
 
         homeHref(): string {
@@ -139,6 +149,15 @@ export default defineComponent({
 }
 .snap-links a:hover { color: #161310; background: rgba(22, 19, 16, 0.05); }
 .snap-cta { display: flex; align-items: center; gap: 10px; flex: none; }
+.snap-hello {
+    font-weight: 700;
+    font-size: 0.92rem;
+    color: #5e564e;
+    white-space: nowrap;
+    @media only screen and (max-width: 1180px) {
+        display: none;
+    }
+}
 .snap-btn {
     display: inline-flex;
     align-items: center;

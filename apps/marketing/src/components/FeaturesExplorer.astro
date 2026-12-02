@@ -29,7 +29,8 @@ const orderHref = appPath("/order");
       ))}
     </ul>
     <div class="fx-cta">
-      <a href={orderHref}>נסו בחינם</a>
+      <a class="auth-guest" href={orderHref}>נסו בחינם</a>
+      <a class="auth-user" href={appPath("/event")}>לאירוע שלי</a>
       <a class="ghost" href="/pricing">מחירים</a>
     </div>
   </aside>
