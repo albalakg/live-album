@@ -227,17 +227,75 @@ class WhatsAppMessagingTest extends TestCase
         $this->m('POST', '/sends', ['template_key' => 'rsvp_invite', 'segment' => ['statuses' => [0]], 'send_now' => true])->assertStatus(201);
         $this->m('POST', '/dev/inbound', ['guest_id' => $a->id, 'payload' => 'rsvp_yes'])->assertOk()->assertJsonPath('data.intent', 'rsvp_yes');
         $this->assertSame(1, (int) $a->fresh()->status);
-        $this->m('POST', '/dev/inbound', ['guest_id' => $a->id, 'text' => '3'])->assertOk()->assertJsonPath('data.intent', 'bot');
-        $this->m('POST', '/dev/inbound', ['guest_id' => $a->id, 'text' => '2'])->assertOk();
+        $this->m('POST', '/dev/inbound', ['guest_id' => $a->id, 'text' => '4'])->assertOk()->assertJsonPath('data.intent', 'bot');
+        $this->m('POST', '/dev/inbound', ['guest_id' => $a->id, 'text' => '2'])->assertOk();            // kids
+        $this->m('POST', '/dev/inbound', ['guest_id' => $a->id, 'text' => 'יש צמחוניים'])->assertOk();  // diet button title → asks how many
+        $this->m('POST', '/dev/inbound', ['guest_id' => $a->id, 'text' => '1'])->assertOk();            // vegetarians
+        $this->m('POST', '/dev/inbound', ['guest_id' => $a->id, 'text' => 'כן'])->assertOk();           // there are vegans too
+        $this->m('POST', '/dev/inbound', ['guest_id' => $a->id, 'text' => '1'])->assertOk();            // vegans
         $this->m('POST', '/dev/inbound', ['guest_id' => $a->id, 'text' => 'אלרגיה לבוטנים'])->assertOk();
         $g = $a->fresh();
-        $this->assertSame(3, (int) $g->party_size);
-        $this->assertSame('צמחוני', $g->metadata['rsvp']['meal']);
-        $this->assertSame('אלרגיה לבוטנים', $g->metadata['rsvp']['allergies']);
+        $this->assertSame(4, (int) $g->party_size);
+        $this->assertSame(2, (int) $g->kids_count);
+        $this->assertSame(1, (int) $g->vegetarian_count);
+        $this->assertSame(1, (int) $g->vegan_count);
+        $this->assertSame('אלרגיה לבוטנים', $g->allergies);
+        $this->assertSame('whatsapp', $g->metadata['rsvp']['menu_source']);
+        $this->assertArrayNotHasKey('meal', $g->metadata['rsvp'], 'the old meal question is off by default');
         $this->assertSame('whatsapp', $g->rsvp_source);
+        // The kids / diet questions went out as quick-reply buttons.
+        $buttons = array_values(array_filter(MockWhatsAppDriver::$outbox, fn ($o) => $o['type'] === 'buttons'));
+        $this->assertSame('אין ילדים', $buttons[0]['buttons'][0]['title']);
+        $this->assertSame(['כולם אוכלים הכול', 'יש צמחוניים', 'יש טבעוניים'], array_column($buttons[1]['buttons'], 'title'));
         $thread = $this->m('GET', "/inbox/{$a->id}")->assertOk()->assertJsonPath('data.window_open', true);
         $this->assertGreaterThanOrEqual(8, count($thread->json('data.messages')));
         $this->m('POST', "/inbox/{$a->id}/reply", ['body' => 'נתראה!'])->assertOk();
+    }
+
+    public function test_rsvp_bot_single_guest_skips_kids_and_takes_diet_in_one_tap(): void
+    {
+        [$a] = $this->guests(1);
+        $a->update(['party_size' => 1]);
+        $this->m('POST', '/sends', ['template_key' => 'rsvp_invite', 'segment' => ['statuses' => [0]], 'send_now' => true])->assertStatus(201);
+        $this->m('POST', '/dev/inbound', ['guest_id' => $a->id, 'payload' => 'rsvp_yes'])->assertOk();
+        $this->m('POST', '/dev/inbound', ['guest_id' => $a->id, 'text' => '1'])->assertOk();       // party
+        $this->m('POST', '/dev/inbound', ['guest_id' => $a->id, 'text' => 'טבעוני', 'payload' => 'diet_vegan'])->assertOk();
+        $this->m('POST', '/dev/inbound', ['guest_id' => $a->id, 'text' => 'אין'])->assertOk();     // allergies
+        $g = $a->fresh();
+        $this->assertSame(0, (int) $g->kids_count);
+        $this->assertSame(1, (int) $g->vegan_count);
+        $this->assertNull($g->allergies);
+        $this->assertNull(\App\Models\WhatsAppConversation::where('guest_id', $a->id)->value('step'));
+    }
+
+    public function test_old_meal_question_still_works_when_the_host_turns_it_on(): void
+    {
+        [$a] = $this->guests(1);
+        $this->m('PUT', '/settings', ['rsvp_config' => ['ask_meal' => true, 'ask_kids' => false, 'ask_diet' => false, 'meals' => ['בשר', 'דג']]])->assertOk();
+        $this->m('POST', '/sends', ['template_key' => 'rsvp_invite', 'segment' => ['statuses' => [0]], 'send_now' => true])->assertStatus(201);
+        $this->m('POST', '/dev/inbound', ['guest_id' => $a->id, 'payload' => 'rsvp_yes'])->assertOk();
+        $this->m('POST', '/dev/inbound', ['guest_id' => $a->id, 'text' => '3'])->assertOk();
+        $this->m('POST', '/dev/inbound', ['guest_id' => $a->id, 'text' => '2'])->assertOk();
+        $this->assertSame('דג', $a->fresh()->metadata['rsvp']['meal']);
+    }
+
+    public function test_caterer_report_uses_menu_counts_and_marks_old_answers(): void
+    {
+        $this->guest('משפחת לוי', 4, ['status' => 1, 'kids_count' => 2, 'vegetarian_count' => 1, 'vegan_count' => 1, 'allergies' => 'בוטנים']);
+        $this->guest('ישן', 2, ['status' => 1, 'metadata' => ['rsvp' => ['meal' => 'ללא גלוטן']]]);
+        $this->guest('לא ענו', 3, ['status' => 1]);
+        $this->guest('לא מגיעים', 5, ['status' => 2, 'kids_count' => 5]);
+        $r = $this->m('GET', '/caterer')->assertOk()->json('data');
+        $this->assertSame(9, $r['people']);
+        $this->assertSame(2, $r['kids']);
+        $this->assertSame(7, $r['adults']);
+        $this->assertSame(1, $r['unanswered']);
+        $this->assertSame(1, $r['allergies']);
+        $by = collect($r['meals'])->pluck('count', 'label')->all();
+        ksort($by);
+        $expect = ['רגיל' => 2, 'צמחוני' => 1, 'טבעוני' => 1, 'ללא גלוטן' => 2, 'לא ענו על התפריט' => 3];
+        ksort($expect);
+        $this->assertSame($expect, $by);
     }
 
     public function test_free_text_suggestion_apply_and_opt_out(): void
@@ -248,7 +306,7 @@ class WhatsAppMessagingTest extends TestCase
         $this->m('POST', '/dev/inbound', ['guest_id' => $a->id, 'text' => 'מגיעים רק 2 במקום 3, אני צמחונית'])->assertJsonPath('data.intent', 'rsvp_update');
         $inbox = $this->m('GET', '/inbox')->assertOk();
         $sugg = $inbox->json('data.threads.0.suggestion');
-        $this->assertSame(['status' => 1, 'party_size' => 2, 'meal' => 'צמחוני'], $sugg['changes']);
+        $this->assertSame(['status' => 1, 'party_size' => 2, 'vegetarian_count' => 1], $sugg['changes']);
         $this->m('POST', "/inbox/messages/{$sugg['message_id']}/suggestion", ['apply' => true])->assertOk()->assertJsonPath('data.guest.party_size', 2);
 
         $pending = $this->m('POST', '/sends', ['template_key' => 'reminder_pre_event', 'segment' => ['guest_ids' => [$a->id]], 'scheduled_at' => '2026-12-05T21:00'])->json('data.id');

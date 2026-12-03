@@ -31,6 +31,9 @@
           <small>
             {{ groupName(g) }}<template v-if="groupName(g)"> · </template>{{ g.party_size }} מקומות<template v-if="g.status !== 1"> · {{ statusLabels[g.status] }}</template>
           </small>
+          <small v-if="g.kids_count || g.vegetarian_count || g.vegan_count || g.allergies" class="menu-line">
+            {{ menuLine(g) }}
+          </small>
         </div>
         <span class="grip" aria-hidden="true">⋮⋮</span>
       </div>
@@ -94,6 +97,14 @@ export default defineComponent({
   methods: {
     initialsOf(name: string): string {
       return initials(name);
+    },
+    menuLine(g: CrmGuest): string {
+      const parts: string[] = [];
+      if (g.kids_count) parts.push(g.kids_count === 1 ? "ילד אחד" : `${g.kids_count} ילדים`);
+      if (g.vegetarian_count) parts.push(`${g.vegetarian_count} צמחוני`);
+      if (g.vegan_count) parts.push(`${g.vegan_count} טבעוני`);
+      if (g.allergies) parts.push("אלרגיה");
+      return parts.join(" · ");
     },
     groupName(g: CrmGuest): string {
       return g.group_id ? this.board.groupMap.get(g.group_id)?.name || "" : "";
@@ -203,6 +214,9 @@ header {
   small {
     color: #5e564e;
     font-size: 11px;
+  }
+  .menu-line {
+    display: block;
   }
 }
 .grip {

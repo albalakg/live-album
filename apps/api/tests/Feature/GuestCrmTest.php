@@ -164,4 +164,87 @@ class GuestCrmTest extends TestCase
         $this->guest('No phone');
         $this->api('GET', '/whatsapp/guests')->assertOk()->assertJsonPath('data.total', 1);
     }
+
+    // ───────────── menu fields: kids, vegetarian, vegan, allergies ─────────────
+
+    public function test_menu_fields_are_saved_clamped_and_allergies_are_encrypted(): void
+    {
+        $res = $this->api('POST', '/guests', ['full_name' => 'משפחת לוי', 'party_size' => 4, 'kids_count' => 2, 'vegetarian_count' => 3, 'vegan_count' => 3, 'allergies' => ' בוטנים '])->assertCreated();
+        $res->assertJsonPath('data.kids_count', 2)->assertJsonPath('data.vegetarian_count', 3)->assertJsonPath('data.vegan_count', 1)->assertJsonPath('data.allergies', 'בוטנים');
+        $res->assertJsonPath('data.menu_answered', true)->assertJsonPath('data.menu_source', 'manual');
+        $raw = \DB::table('event_guests')->where('id', $res->json('data.id'))->value('allergies');
+        $this->assertNotSame('בוטנים', $raw);
+
+        // Lowering the party size re-clamps the counts; an untouched guest stays "no answer yet".
+        $id = $res->json('data.id');
+        $this->api('PUT', "/guests/{$id}", ['party_size' => 2])->assertOk()->assertJsonPath('data.kids_count', 2)->assertJsonPath('data.vegetarian_count', 2)->assertJsonPath('data.vegan_count', 0);
+        $plain = $this->api('POST', '/guests', ['full_name' => 'בלי תפריט'])->assertCreated();
+        $plain->assertJsonPath('data.menu_answered', false)->assertJsonPath('data.kids_count', 0)->assertJsonPath('data.allergies', null);
+        $this->api('POST', '/guests', ['full_name' => 'שגוי', 'kids_count' => 99])->assertStatus(422);
+    }
+
+    public function test_old_questionnaire_answers_show_as_legacy_and_allergies_fall_back(): void
+    {
+        $g = $this->guest('ישן', 3, ['metadata' => ['rsvp' => ['meal' => 'צמחוני', 'allergies' => 'חלב']]]);
+        $row = collect($this->api('GET', '/guests')->json('data.guests'))->firstWhere('id', $g->id);
+        $this->assertSame('צמחוני', $row['legacy_meal']);
+        $this->assertSame('חלב', $row['allergies']);
+        $this->assertTrue($row['menu_answered']);
+        $this->assertSame(0, $row['vegetarian_count'], 'the old single answer is never turned into a count');
+    }
+
+    public function test_bulk_menu_actions(): void
+    {
+        $a = $this->guest('A', 3, ['kids_count' => 1]);
+        $b = $this->guest('B', 2);
+        $this->api('POST', '/guests/bulk-update', ['guest_ids' => [$a->id, $b->id], 'changes' => ['menu' => 'vegetarian']])->assertOk();
+        $this->assertSame(3, (int) $a->fresh()->vegetarian_count);
+        $this->assertSame(2, (int) $b->fresh()->vegetarian_count);
+        $this->api('POST', '/guests/bulk-update', ['guest_ids' => [$a->id], 'changes' => ['menu' => 'vegan']])->assertOk();
+        $this->assertSame([0, 3], [(int) $a->fresh()->vegetarian_count, (int) $a->fresh()->vegan_count]);
+        $this->api('POST', '/guests/bulk-update', ['guest_ids' => [$a->id], 'changes' => ['menu' => 'no_kids']])->assertOk();
+        $this->assertSame(0, (int) $a->fresh()->kids_count);
+        $this->api('POST', '/guests/bulk-update', ['guest_ids' => [$a->id], 'changes' => ['menu' => 'bogus']])->assertStatus(422);
+    }
+
+    public function test_import_maps_menu_columns_and_flags_odd_values(): void
+    {
+        $rows = [
+            ['_line' => 2, 'full_name' => 'לוי', 'phone' => '0501110001', 'adults' => '2', 'kids_count' => '2', 'vegetarian_count' => '1', 'allergies' => 'בוטנים'],
+            ['_line' => 3, 'full_name' => 'עטיה', 'phone' => '0501110002', 'party_size' => '5', 'kids_count' => '6'],
+            ['_line' => 4, 'full_name' => 'טקסט', 'phone' => '0501110003', 'party_size' => '4', 'diet_text' => 'צמחוני'],
+            ['_line' => 5, 'full_name' => 'בלי תפריט', 'phone' => '0501110004', 'party_size' => '2'],
+        ];
+        $res = $this->api('POST', '/guests/import/preview', ['rows' => $rows])->assertOk();
+        $out = $res->json('data.rows');
+        $this->assertSame(4, $out[0]['values']['party_size'], 'no total column: adults + kids');
+        $this->assertSame([2, 1, 0, 'בוטנים'], [$out[0]['values']['kids_count'], $out[0]['values']['vegetarian_count'], $out[0]['values']['vegan_count'], $out[0]['values']['allergies']]);
+        $this->assertSame(5, $out[1]['values']['kids_count']);
+        $this->assertContains('kids_capped', array_column($out[1]['warnings'], 'code'));
+        $this->assertSame(1, $out[2]['values']['vegetarian_count']);
+        $this->assertContains('diet_text_one', array_column($out[2]['warnings'], 'code'));
+        $this->assertFalse($out[3]['values']['menu_given']);
+        $res->assertJsonPath('data.summary.kids', 7)->assertJsonPath('data.summary.vegetarian', 2);
+        $this->assertSame(0, EventGuest::where('event_id', $this->event->id)->count());
+
+        $this->api('POST', '/guests/import/commit', ['rows' => $rows])->assertOk()->assertJsonPath('data.created', 4);
+        $all = EventGuest::where('event_id', $this->event->id)->get()->keyBy(fn ($x) => $x->full_name); // full_name is encrypted
+        $g = $all['לוי'];
+        $this->assertSame([4, 2, 1, 'בוטנים', 'excel'], [(int) $g->party_size, (int) $g->kids_count, (int) $g->vegetarian_count, $g->allergies, $g->metadata['rsvp']['menu_source']]);
+        $plain = $all['בלי תפריט'];
+        $this->assertArrayNotHasKey('rsvp', (array) $plain->metadata);
+
+        // Re-import with "update" and no menu columns leaves the saved menu alone.
+        $this->api('POST', '/guests/import/commit', ['rows' => [['full_name' => 'לוי', 'phone' => '0501110001', 'party_size' => '4']], 'on_duplicate' => 'update'])->assertOk()->assertJsonPath('data.updated', 1);
+        $this->assertSame(2, (int) $g->fresh()->kids_count);
+    }
+
+    public function test_export_csv_includes_menu_columns(): void
+    {
+        $this->guest('משפחת לוי', 4, ['kids_count' => 2, 'vegetarian_count' => 1, 'vegan_count' => 1, 'allergies' => 'בוטנים']);
+        $body = $this->actingAs($this->user, 'api')->get("/api/events/{$this->event->id}/guests/export")->assertOk()->getContent();
+        $this->assertStringContainsString('ילדים', $body);
+        $this->assertStringContainsString('צמחוניים', $body);
+        $this->assertStringContainsString('"משפחת לוי",,,4,2,1,1,בוטנים', $body);
+    }
 }

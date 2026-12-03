@@ -4,7 +4,7 @@ namespace App\Services\Messaging;
 
 /**
  * Rule-based Hebrew reply classifier (PLAN §6.4). Returns an intent + a 1-click suggestion for the host.
- * e.g. "מגיעים רק 2 במקום 3, אני צמחונית" → rsvp_update {status: 1, party_size: 2, meal: "צמחוני"}.
+ * e.g. "מגיעים רק 2 במקום 3, אני צמחונית" → rsvp_update {status: 1, party_size: 2, vegetarian_count: 1}.
  */
 class IntentParser
 {
@@ -49,15 +49,26 @@ class IntentParser
             $s['status'] ??= 1;
         }
 
-        if (preg_match('/טבעונ/u', $t)) {
-            $s['meal'] = 'טבעוני';
-        } elseif (preg_match('/צמחונ/u', $t)) {
-            $s['meal'] = 'צמחוני';
-        } elseif (preg_match('/(ללא גלוטן|צליאק)/u', $t)) {
-            $s['meal'] = 'ללא גלוטן';
+        $kids = null;
+        if (preg_match('/(\d{1,2})\s*ילדים/u', $t, $m)) {
+            $kids = (int) $m[1];
+        } elseif (preg_match('/(?:ילד אחד|ילדה אחת|עם ילד(?:ה)?(?:\s|$|,|\.))/u', $t)) {
+            $kids = 1;
+        } elseif (preg_match('/(שני|שתי|שלושה|שלוש|ארבעה|ארבע)\s+(?:ילדים|ילדות)/u', $t, $m)) {
+            $kids = ['שני' => 2, 'שתי' => 2, 'שלושה' => 3, 'שלוש' => 3, 'ארבעה' => 4, 'ארבע' => 4][$m[1]];
+        }
+        if ($kids !== null && $kids >= 0 && $kids <= 30) {
+            $s['kids_count'] = $kids;
+            $s['status'] ??= 1;
+        }
+        // Diet is a head count (event_guests.vegetarian_count / vegan_count), not a single meal label.
+        if ($diet = InboundService::parseDiet($t, $n !== null && $n >= 1 ? $n : 30)) {
+            $s += array_filter($diet);
         }
         if (preg_match('/(אלרגי[הי]?\s+ל[^\s,.]+|אלרגיה[^,.]*)/u', $t, $m)) {
             $s['allergies'] = mb_substr(trim($m[1]), 0, 120);
+        } elseif (preg_match('/(ללא גלוטן|בלי גלוטן|צליאק)/u', $t, $m)) {
+            $s['allergies'] = mb_substr(trim($m[1]), 0, 120); // gluten-free lives in allergies (Gal, 3 Dec 2026)
         }
 
         if ($s) {

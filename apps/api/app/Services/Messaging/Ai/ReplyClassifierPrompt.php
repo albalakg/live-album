@@ -11,11 +11,13 @@ You classify a wedding/event guest's free-text WhatsApp reply (usually Hebrew) f
 The host reviews every suggestion before anything changes; never invent facts that are not in the message.
 Return ONLY a JSON object:
 {"intent": "rsvp_update" | "question" | "greeting" | "other",
- "suggestion": null | {"status": 1|2|3, "party_size": int, "meal": string, "allergies": string},
+ "suggestion": null | {"status": 1|2|3, "party_size": int, "kids_count": int, "vegetarian_count": int, "vegan_count": int, "meal": string, "allergies": string},
  "confidence": number 0..1,
  "note": short Hebrew summary for the host (max 120 chars)}
 status: 1 = coming, 2 = not coming, 3 = maybe. Include only fields the guest clearly stated.
-party_size = total people coming including the guest (1..30). meal: one of the given meal options when it matches.
+party_size = total people coming including the guest (1..30). kids_count = how many of them are children. vegetarian_count / vegan_count =
+how many people eat vegetarian / vegan (a single "I am vegan" is 1). allergies = allergies and food restrictions as short text (gluten-free, kosher...).
+meal: only when it exactly matches one of the given meal options.
 Questions (where/when/parking/gift) → intent "question" with suggestion null.
 TXT;
     }
@@ -46,13 +48,28 @@ TXT;
             $s['party_size'] = min($max, (int) $in['party_size']);
             $s['status'] ??= 1;
         }
+        $cap = (int) ($s['party_size'] ?? ($context['party_size'] ?? 30));
+        $cap = max(1, min(30, $cap));
+        $veg = null;
+        foreach (['kids_count', 'vegetarian_count', 'vegan_count'] as $k) {
+            if (isset($in[$k]) && is_numeric($in[$k]) && (int) $in[$k] >= 0) {
+                $v = min($cap, (int) $in[$k]);
+                if ($k === 'vegetarian_count') {
+                    $veg = $v;
+                } elseif ($k === 'vegan_count') {
+                    $v = min($v, $cap - ($veg ?? (int) ($s['vegetarian_count'] ?? 0)));
+                }
+                $s[$k] = $v;
+                $s['status'] ??= 1;
+            }
+        }
         foreach (['meal' => 60, 'allergies' => 120] as $k => $len) {
             if (isset($in[$k]) && is_string($in[$k]) && trim($in[$k]) !== '') {
                 $s[$k] = mb_substr(trim($in[$k]), 0, $len);
             }
         }
         if (($s['status'] ?? null) === 2) {
-            unset($s['party_size'], $s['meal'], $s['allergies']);
+            unset($s['party_size'], $s['kids_count'], $s['vegetarian_count'], $s['vegan_count'], $s['meal'], $s['allergies']);
         }
         if ($s) {
             $intent = 'rsvp_update';

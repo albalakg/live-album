@@ -14,6 +14,7 @@
           <div v-if="exportOpen" class="pop" role="menu">
             <button type="button" role="menuitem" @click="exportXlsx">קובץ Excel (‎.xlsx‎)</button>
             <button type="button" role="menuitem" @click="exportCsv">קובץ CSV</button>
+            <button type="button" role="menuitem" @click="exportCatering">דוח קייטרינג לפי שולחן<small>אנשים, ילדים, צמחוני, טבעוני ואלרגיות</small></button>
           </div>
         </div>
         <button class="gs-btn" type="button" @click="showGroups = true">קבוצות</button>
@@ -30,8 +31,10 @@
       <div class="stat gs-card"><strong>{{ stats.unseated }}</strong><span>עוד בלי שולחן</span></div>
     </section>
 
+    <GuestCateringBar v-if="guests.length" :guests="guests" :scope="cateringScope" :active="menuFilter" @update:scope="cateringScope = $event" @pick="pickMenu" />
+
     <section class="filters" aria-label="סינון">
-      <input v-model="query" class="gs-input search" type="search" placeholder="חיפוש לפי שם, טלפון, קבוצה או הערה" aria-label="חיפוש" />
+      <input v-model="query" class="gs-input search" type="search" placeholder="חיפוש לפי שם, טלפון, קבוצה, הערה או אלרגיה" aria-label="חיפוש" />
       <select v-model="statusFilter" class="gs-select" aria-label="סטטוס">
         <option value="all">כל הסטטוסים</option>
         <option v-for="s in statusOrder" :key="s" :value="String(s)">{{ statusLabels[s] }}</option>
@@ -52,6 +55,9 @@
         <option value="seated">הושבו</option>
         <option value="nophone">בלי טלפון</option>
       </select>
+      <select v-model="menuFilter" class="gs-select" aria-label="תפריט">
+        <option v-for="(label, key) in menuFilterLabels" :key="key" :value="key">{{ label }}</option>
+      </select>
     </section>
 
     <div v-if="selected.length" class="bulk gs-card" role="region" aria-label="פעולות על נבחרים">
@@ -69,6 +75,13 @@
         <option value="">שינוי צד…</option>
         <option v-for="(label, key) in sideLabels" :key="key" :value="key">{{ label }}</option>
         <option value="none">ללא צד</option>
+      </select>
+      <select class="gs-select" aria-label="הגדרת תפריט" @change="bulkSet('menu', $event)">
+        <option value="">הגדרת תפריט…</option>
+        <option value="regular">הכול רגיל</option>
+        <option value="vegetarian">כולם צמחוניים</option>
+        <option value="vegan">כולם טבעוניים</option>
+        <option value="no_kids">אפס ילדים</option>
       </select>
       <button class="gs-btn gs-btn-sm gs-btn-danger" type="button" @click="bulkDelete">מחיקה</button>
       <button class="gs-btn gs-btn-sm gs-btn-ghost" type="button" @click="selected = []">ביטול בחירה</button>
@@ -95,6 +108,8 @@
           <span class="th">טלפון</span>
           <span class="th">קבוצה</span>
           <button type="button" class="th sortable num" @click="sortBy('party')">מקומות <span v-if="sort === 'party'">▾</span></button>
+          <button type="button" class="th sortable num" @click="sortBy('kids')">ילדים <span v-if="sort === 'kids'">▾</span></button>
+          <span class="th">תפריט</span>
           <button type="button" class="th sortable" @click="sortBy('status')">אישור הגעה <span v-if="sort === 'status'">▾</span></button>
           <button type="button" class="th sortable" @click="sortBy('table')">שולחן <span v-if="sort === 'table'">▾</span></button>
         </div>
@@ -122,6 +137,8 @@
             <span v-else-if="g.side" class="gs-chip">{{ sideLabels[g.side] }}</span>
           </span>
           <span class="num party">{{ g.party_size }}</span>
+          <span class="num kidsc"><b :class="['kidsn', { zero: !g.kids_count }]">{{ g.kids_count || "—" }}</b></span>
+          <span class="meal"><GuestMenuChips :guest="g" with-kids /></span>
           <span class="rsvp" @click.stop>
             <select
               class="gs-pill rsvp-select"
@@ -171,6 +188,9 @@ import { defineComponent } from "vue";
 import GuestEditorDrawer from "@/components/event/guests/GuestEditorDrawer.vue";
 import GuestImportWizard from "@/components/event/guests/GuestImportWizard.vue";
 import GuestGroupsDialog from "@/components/event/guests/GuestGroupsDialog.vue";
+import GuestCateringBar from "@/components/event/guests/GuestCateringBar.vue";
+import GuestMenuChips from "@/components/event/guests/GuestMenuChips.vue";
+import { CateringScope, MENU_FILTER_LABELS, MenuFilter, cateringTableRows, CATERING_WIDTHS, guestMatchesMenu } from "@/helpers/seating/catering";
 import { guestsApi } from "@/helpers/seating/api";
 import { apiError, initials, SIDE_COLORS, SIDE_LABELS, STATUS_LABELS, STATUS_ORDER } from "@/helpers/seating/labels";
 import { buildXlsx, downloadBlob } from "@/helpers/seating/spreadsheet";
@@ -191,12 +211,12 @@ const EMPTY_STATS: GuestStats = {
   without_phone: 0,
 };
 
-type SortKey = "name" | "party" | "status" | "table" | "id";
+type SortKey = "name" | "party" | "kids" | "status" | "table" | "id";
 
 export default defineComponent({
   name: "EventGuestsView",
 
-  components: { GuestEditorDrawer, GuestImportWizard, GuestGroupsDialog },
+  components: { GuestEditorDrawer, GuestImportWizard, GuestGroupsDialog, GuestCateringBar, GuestMenuChips },
 
   data() {
     return {
@@ -210,6 +230,9 @@ export default defineComponent({
       sideFilter: "all",
       groupFilter: "all",
       extraFilter: "all",
+      menuFilter: "all" as MenuFilter,
+      cateringScope: "confirmed" as CateringScope,
+      menuFilterLabels: MENU_FILTER_LABELS,
       sort: "id" as SortKey,
       limit: 200,
       selected: [] as number[],
@@ -245,9 +268,10 @@ export default defineComponent({
         if (this.extraFilter === "unseated" && (g.table_id || g.status === 2 || g.status === 4)) return false;
         if (this.extraFilter === "seated" && !g.table_id) return false;
         if (this.extraFilter === "nophone" && g.phone) return false;
+        if (!guestMatchesMenu(g, this.menuFilter)) return false;
         if (!q) return true;
         const group = g.group_id ? this.groupMap.get(g.group_id)?.name || "" : "";
-        const hay = `${g.full_name} ${group} ${g.notes || ""} ${g.email || ""} ${g.table_label || ""}`.toLowerCase();
+        const hay = `${g.full_name} ${group} ${g.notes || ""} ${g.allergies || ""} ${g.email || ""} ${g.table_label || ""}`.toLowerCase();
         if (hay.includes(q)) return true;
         return qDigits.length >= 3 && (g.phone || "").replace(/\D/g, "").includes(qDigits);
       });
@@ -256,6 +280,7 @@ export default defineComponent({
         id: (a, b) => a.id - b.id,
         name: (a, b) => a.full_name.localeCompare(b.full_name, "he"),
         party: (a, b) => b.party_size - a.party_size || a.id - b.id,
+        kids: (a, b) => b.kids_count - a.kids_count || a.id - b.id,
         status: (a, b) => order[a.status] - order[b.status] || a.id - b.id,
         table: (a, b) => (a.table_label || "תתת").localeCompare(b.table_label || "תתת", "he", { numeric: true }) || a.id - b.id,
       };
@@ -375,7 +400,15 @@ export default defineComponent({
         notify({ text: apiError(err, "העדכון נכשל"), type: "error", duration: 4000 });
       }
     },
-    async bulkSet(field: "status" | "group_id" | "side", e: Event) {
+    pickMenu(f: MenuFilter) {
+      this.menuFilter = this.menuFilter === f ? "all" : f;
+    },
+    exportCatering() {
+      this.exportOpen = false;
+      downloadBlob(buildXlsx("קייטרינג לפי שולחן", cateringTableRows(this.guests, this.cateringScope), CATERING_WIDTHS), `catering-by-table-${this.eventId}.xlsx`);
+      notify({ text: this.cateringScope === "confirmed" ? "דוח הקייטרינג כולל את מי שאישר הגעה" : "דוח הקייטרינג כולל גם ממתינים ואולי", type: "success", duration: 3500 });
+    },
+    async bulkSet(field: "status" | "group_id" | "side" | "menu", e: Event) {
       const el = e.target as HTMLSelectElement;
       const raw = el.value;
       el.value = "";
@@ -385,6 +418,8 @@ export default defineComponent({
           ? { status: Number(raw) }
           : field === "group_id"
           ? { group_id: Number(raw) || null }
+          : field === "menu"
+          ? { menu: raw as "regular" | "vegetarian" | "vegan" | "no_kids" }
           : { side: raw === "none" ? null : (raw as "bride" | "groom" | "shared") };
       try {
         const res = await guestsApi.bulkUpdate(this.eventId, this.selected, changes);
@@ -406,13 +441,17 @@ export default defineComponent({
       }
     },
     exportRows(): (string | number | null)[][] {
-      const rows: (string | number | null)[][] = [["שם מלא", "טלפון", "מייל", "מספר מגיעים", "אישור הגעה", "קבוצה", "צד", "שולחן", "הערות"]];
+      const rows: (string | number | null)[][] = [["שם מלא", "טלפון", "מייל", "מספר מגיעים", "ילדים", "צמחוניים", "טבעוניים", "אלרגיות", "אישור הגעה", "קבוצה", "צד", "שולחן", "הערות"]];
       this.filtered.forEach((g) => {
         rows.push([
           g.full_name,
           g.phone || "",
           g.email || "",
           g.party_size,
+          g.kids_count,
+          g.vegetarian_count,
+          g.vegan_count,
+          g.allergies || "",
           STATUS_LABELS[g.status],
           this.groupOf(g)?.name || "",
           g.side ? SIDE_LABELS[g.side] : "",
@@ -424,7 +463,7 @@ export default defineComponent({
     },
     exportXlsx() {
       this.exportOpen = false;
-      downloadBlob(buildXlsx("אורחים", this.exportRows(), [24, 15, 24, 12, 12, 18, 11, 12, 30]), `guests-${this.eventId}.xlsx`);
+      downloadBlob(buildXlsx("אורחים", this.exportRows(), [24, 15, 24, 12, 9, 10, 10, 22, 12, 18, 11, 12, 30]), `guests-${this.eventId}.xlsx`);
       if (this.filtered.length !== this.guests.length) {
         notify({ text: `יוצאו ${this.filtered.length} אורחים לפי הסינון`, type: "success", duration: 3000 });
       }
@@ -485,8 +524,15 @@ export default defineComponent({
   border-radius: 14px;
   box-shadow: 0 24px 60px rgba(18, 16, 14, 0.16);
   padding: 6px;
-  min-width: 190px;
+  min-width: 220px;
   z-index: 30;
+  small {
+    display: block;
+    margin-top: 2px;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: #5e564e;
+  }
   button {
     display: block;
     width: 100%;
@@ -531,7 +577,7 @@ export default defineComponent({
 }
 .filters {
   display: grid;
-  grid-template-columns: 1fr repeat(4, 150px);
+  grid-template-columns: 1fr repeat(5, 150px);
   gap: 8px;
   margin-bottom: 12px;
 }
@@ -566,7 +612,7 @@ export default defineComponent({
 .table-head,
 .g-row {
   display: grid;
-  grid-template-columns: 40px minmax(200px, 2fr) 130px minmax(120px, 1.2fr) 70px 120px 110px;
+  grid-template-columns: 40px minmax(190px, 2fr) 120px minmax(110px, 1fr) 64px 64px minmax(150px, 1.4fr) 120px 100px;
   align-items: center;
   gap: 10px;
   padding: 0 14px;
@@ -656,6 +702,18 @@ export default defineComponent({
 .party {
   font-weight: 800;
 }
+.kidsn {
+  font-weight: 800;
+  color: #1f3b78;
+  &.zero {
+    color: #5e564e;
+    font-weight: 500;
+  }
+}
+.meal {
+  min-width: 0;
+}
+
 .rsvp-select {
   appearance: none;
   -webkit-appearance: none;
@@ -704,7 +762,7 @@ export default defineComponent({
   }
   .table-head,
   .g-row {
-    grid-template-columns: 34px minmax(160px, 2fr) 110px 60px 110px 90px;
+    grid-template-columns: 34px minmax(150px, 2fr) 100px 52px 52px minmax(130px, 1.4fr) 110px 90px;
   }
   .grp,
   .table-head > :nth-child(4) {
@@ -733,7 +791,8 @@ export default defineComponent({
     grid-template-columns: 30px 1fr auto;
     grid-template-areas:
       "cb who rsvp"
-      "cb meta tbl";
+      "cb meta tbl"
+      "cb meal meal";
     padding: 10px 12px;
     row-gap: 4px;
     .cb { grid-area: cb; }
@@ -741,7 +800,9 @@ export default defineComponent({
     .rsvp { grid-area: rsvp; justify-self: end; }
     .tbl { grid-area: tbl; justify-self: end; }
     .g-phone { grid-area: meta; font-size: 12px; color: #5e564e; padding-inline-start: 44px; }
+    .meal { grid-area: meal; padding-inline-start: 44px; }
     .party,
+    .kidsc,
     .grp { display: none; }
   }
 }

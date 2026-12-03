@@ -5,7 +5,7 @@
       <div class="ed-grid">
         <section class="card" style="box-shadow: none">
           <div class="h2">הסיכום</div>
-          <div class="sub">{{ report.people }} אורחים מגיעים · {{ report.households }} הזמנות</div>
+          <div class="sub">{{ report.people }} אורחים מגיעים · {{ report.households }} הזמנות<span v-if="report.kids"> · מתוכם {{ report.kids === 1 ? "ילד אחד" : report.kids + " ילדים" }}</span></div>
           <div v-if="report.meals.length" class="meals" style="margin-top: 10px">
             <div v-for="m in report.meals" :key="m.label" class="meal">
               <span>{{ m.label }}</span>
@@ -14,6 +14,7 @@
             </div>
           </div>
           <p v-else class="sub" style="margin-top: 10px">עוד אין אורחים שאישרו הגעה.</p>
+          <span v-if="report.unanswered" class="chip c-warn" style="margin-top: 12px">{{ report.unanswered }} הזמנות לא ענו על התפריט</span>
           <span v-if="report.allergies" class="chip c-warn" style="margin-top: 12px">{{ report.allergies }} עם אלרגיות, הפירוט בקובץ</span>
           <button class="btn btn-ghost btn-block" type="button" style="margin-top: 14px" :disabled="downloading" @click="download"><MessagesIcon name="download" /> הורדה ל-Excel</button>
         </section>
@@ -65,8 +66,9 @@ export default defineComponent({
       const r = this.report;
       if (!r) return "";
       const lines = r.meals.map((m) => `${m.label}: ${m.count}`).join("\n");
+      const kids = r.kids ? `\n\nמתוכם ${r.kids === 1 ? "ילד אחד" : r.kids + " ילדים"}.` : "";
       const allergies = r.allergies ? `\n\nיש ${r.allergies} אורחים עם אלרגיות. הפירוט המלא בקובץ המצורף.` : "";
-      return `היי, זה סיכום המנות ל${r.event.name}${r.event.date ? " בתאריך " + r.event.date : ""}, ל-${r.people} אורחים:\n\n${lines}${allergies}`;
+      return `היי, זה סיכום המנות ל${r.event.name}${r.event.date ? " בתאריך " + r.event.date : ""}, ל-${r.people} אורחים:\n\n${lines}${kids}${allergies}`;
     },
   },
   async created() {

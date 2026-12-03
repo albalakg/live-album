@@ -30,11 +30,14 @@
       <p v-else-if="!ov || !state.audience" class="empty">טוען…</p>
       <template v-else>
         <MessagesSetupWizard v-if="isSetup" :step="setupStep" @step="setStep" @finish="go('plan')" @topup="openSheet('topup')" @exceptions="openSheet('exceptions')" />
-        <MessagesPlanStage v-else-if="tab === 'plan'" @edit="edit" @topup="openSheet('topup')" @exceptions="openSheet('exceptions')" @library="openSheet('library')" @compose="compose" />
-        <MessagesTrackStage v-else-if="tab === 'track'" @edit="edit" @topup="openSheet('topup')" @resend="openSheet('resend')" @exceptions="openSheet('exceptions')" @go="go" />
-        <MessagesPendingStage v-else-if="tab === 'pending'" :filter="pendingFilter" @filter="go('pending', $event)" @resend="resend" @exceptions="openSheet('exceptions')" />
-        <MessagesRepliesStage v-else-if="tab === 'inbox'" :filter="inboxFilter" @filter="go('inbox', $event)" />
-        <MessagesFinishStage v-else-if="tab === 'finish'" @go="go" @caterer="openSheet('caterer')" @edit="edit" @compose="compose" />
+        <template v-else>
+          <MessagesPlanStage v-show="tab === 'plan'" @edit="edit" @topup="openSheet('topup')" @exceptions="openSheet('exceptions')" @library="openSheet('library')" @compose="compose" />
+          <MessagesTrackStage v-show="tab === 'track'" @edit="edit" @topup="openSheet('topup')" @resend="openSheet('resend')" @exceptions="openSheet('exceptions')" @go="go" />
+          <MessagesPendingStage v-show="tab === 'pending'" :filter="pendingFilter" @filter="go('pending', $event)" @resend="resend" @exceptions="openSheet('exceptions')" />
+          <MessagesRepliesStage v-show="tab === 'inbox'" :filter="inboxFilter" @filter="go('inbox', $event)" />
+          <MessagesFinishStage v-show="tab === 'finish'" @go="go" @caterer="openSheet('caterer')" @edit="edit" @compose="compose" />
+          <MessagesStagePager :active="activeStage" @go="go" />
+        </template>
       </template>
     </div>
 
@@ -65,6 +68,7 @@ import MessagesResendSheet from "@/components/event/guest-messages/MessagesResen
 import MessagesCatererSheet from "@/components/event/guest-messages/MessagesCatererSheet.vue";
 import MessagesExceptionsSheet from "@/components/event/guest-messages/MessagesExceptionsSheet.vue";
 import MessagesLibrarySheet from "@/components/event/guest-messages/MessagesLibrarySheet.vue";
+import MessagesStagePager from "@/components/event/guest-messages/MessagesStagePager.vue";
 import { eventIso, gm, journeyItems, loadAll, PendingFilter, refresh } from "@/helpers/messaging/store";
 import { daysUntil, ddmmyyyy, JOURNEY } from "@/helpers/messaging/journey";
 import { takeComposeHandoff } from "@/helpers/search/handoff";
@@ -93,6 +97,7 @@ export default defineComponent({
     MessagesCatererSheet,
     MessagesExceptionsSheet,
     MessagesLibrarySheet,
+    MessagesStagePager,
   },
   data() {
     return { handoffIds: [] as number[], resendIds: [] as number[], poll: 0 };

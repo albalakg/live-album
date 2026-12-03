@@ -15,10 +15,14 @@
 
   <template v-else>
     <div class="wiz">
-      <div class="wiz-steps" aria-hidden="true"><span v-for="i in 3" :key="i" :class="{ on: i <= step }"></span></div>
+      <nav class="wiz-steps" aria-label="שלבי שליחת ההודעות">
+        <button v-for="s in stepList" :key="s.n" type="button" :class="{ on: step === s.n, done: step > s.n }" :aria-current="step === s.n ? 'step' : undefined" @click="$emit('step', s.n)">
+          <i>{{ s.n }}</i><span><b>{{ s.label }}</b><small>{{ s.sub }}</small></span>
+        </button>
+      </nav>
       <div class="sub" style="font-weight: 700; margin-bottom: 4px">שלב {{ step }} מתוך 3</div>
 
-      <template v-if="step === 1">
+      <div v-show="step === 1">
         <h2>בואו נשלח לאורחים הודעות, בלי כאב ראש</h2>
         <p class="lead">לקחנו את הפרטים מהאירוע שלכם. רק תוודאו שהם נכונים.</p>
         <div class="etype" style="margin-top: 16px" role="radiogroup" aria-label="סוג האירוע">
@@ -31,9 +35,9 @@
           <div class="pf"><span class="k">אורחים</span><span class="vv">{{ guestsLine }}</span><router-link class="btn btn-sm btn-soft" to="/event/guests">לרשימה</router-link></div>
         </section>
         <div class="note" style="margin-top: 10px"><MessagesIcon name="spark" /> את ההודעות שולח מספר SnapShare רשמי ומאומת. אין צורך לחבר את הוואטסאפ שלכם.</div>
-      </template>
+      </div>
 
-      <template v-else-if="step === 2">
+      <div v-show="step === 2">
         <h2>הנה מה שמומלץ {{ typeNoun }}</h2>
         <p class="lead">ההודעות המומלצות כבר מסומנות, ויופעלו ישר אחרי ההגדרה. אפשר להוריד או להוסיף, ולשנות הכל גם אחר כך.</p>
         <div style="margin-top: 14px">
@@ -51,11 +55,11 @@
           <p class="sub">מי שיקבל גם תזכורת יגיע ל-{{ pickCounts.withNudge }} מתוך {{ perGuestN }}, ולא יקבל את {{ lastPicked ? "הודעת \"" + lastPicked + "\"" : "ההודעה האחרונה" }}.</p>
           <button class="btn btn-pri btn-sm" type="button" style="margin-top: 8px" @click="$emit('topup')">הוספת {{ topupCount }} הודעות לכל אורח · מחיר לדוגמה</button>
         </div>
-      </template>
+      </div>
 
-      <template v-else>
+      <div v-show="step === 3">
         <h2>ככה תיראה ההזמנה</h2>
-        <p class="lead">אחרי "מגיע/ה" הבוט שואל כמה מגיעים, איזו מנה ואם יש אלרגיות. התשובות נכנסות לרשימה לבד.</p>
+        <p class="lead">אחרי "מגיע/ה" הבוט שואל כמה מגיעים, כמה ילדים, כמה צמחוניים וטבעוניים, ואם יש אלרגיות. התשובות נכנסות לרשימה לבד.</p>
         <div class="cols" style="margin-top: 14px">
           <div class="stack">
             <section class="card">
@@ -96,27 +100,26 @@
             />
           </div>
         </div>
-      </template>
+      </div>
     </div>
 
     <div class="bbar">
-      <template v-if="step === 1">
-        <div class="grow"><small>הכל נכון?</small><b>נבנה לכם מסע הודעות {{ typeNoun }}</b></div>
-        <button class="btn btn-pri" type="button" @click="$emit('step', 2)">המשך <MessagesIcon name="chev" /></button>
-      </template>
-      <template v-else-if="step === 2">
-        <div class="grow">
+      <div class="grow">
+        <template v-if="step === 1">
+          <small>הכל נכון?</small><b>נבנה לכם מסע הודעות {{ typeNoun }}</b>
+        </template>
+        <template v-else-if="step === 2">
           <small>{{ pickedCount }} הודעות במסע · {{ pickMissing > 0 ? pickCounts.withNudge + " מתוך " + perGuestN + " למי שצריך תזכורת" : pickCounts.base + " מתוך " + perGuestN + " הודעות לאורח" }}</small>
           <b>{{ pickMissing > 0 ? "כדאי להוסיף הודעות" : "המומלצות יופעלו אחרי השלב הבא" }}</b>
-        </div>
-        <button class="btn btn-ghost" type="button" @click="$emit('step', 1)">חזרה</button>
-        <button class="btn btn-pri" type="button" @click="$emit('step', 3)">המשך <MessagesIcon name="chev" /></button>
-      </template>
-      <template v-else>
-        <div class="grow"><small>ההודעות {{ allRecommended ? "המומלצות" : "שבחרתם" }} יופעלו עכשיו. אפשר לשנות הכל גם אחר כך.</small><b>{{ picks.rsvp_invite && inviteWhen ? "ההזמנה תצא ב" + inviteWhen : pickedCount + " הודעות במסע" }}</b></div>
-        <button class="btn btn-ghost hide-m" type="button" @click="$emit('step', 2)">חזרה</button>
-        <button class="btn btn-pri" type="button" :disabled="activating" @click="activate"><MessagesIcon name="check" /> הפעלת המסע</button>
-      </template>
+        </template>
+        <template v-else>
+          <small>ההודעות {{ allRecommended ? "המומלצות" : "שבחרתם" }} יופעלו עכשיו. אפשר לשנות הכל גם אחר כך.</small>
+          <b>{{ picks.rsvp_invite && inviteWhen ? "ההזמנה תצא ב" + inviteWhen : pickedCount + " הודעות במסע" }}</b>
+        </template>
+      </div>
+      <button v-if="step > 1" class="btn btn-ghost" type="button" @click="$emit('step', step - 1)">חזרה</button>
+      <button v-if="step < 3" class="btn btn-pri" type="button" @click="$emit('step', step + 1)">המשך <MessagesIcon name="chev" /></button>
+      <button v-else class="btn btn-pri" type="button" :disabled="activating" @click="activate"><MessagesIcon name="check" /> הפעלת המסע</button>
     </div>
   </template>
 </template>
@@ -148,7 +151,7 @@ import { msgError } from "@/helpers/messaging/labels";
 import { notify } from "@/helpers/notify";
 import { AudienceGuest, MessagingTemplate, RsvpConfig } from "@/helpers/messaging/types";
 
-type QKey = "ask_party_size" | "ask_meal" | "ask_allergies" | "ask_shuttle";
+type QKey = "ask_party_size" | "ask_kids" | "ask_diet" | "ask_meal" | "ask_allergies" | "ask_shuttle";
 
 export default defineComponent({
   name: "MessagesSetupWizard",
@@ -168,6 +171,13 @@ export default defineComponent({
     };
   },
   computed: {
+    stepList(): { n: number; label: string; sub: string }[] {
+      return [
+        { n: 1, label: "פרטי האירוע", sub: "תאריך, מקום ואורחים" },
+        { n: 2, label: "ההודעות", sub: "מה יישלח ומתי" },
+        { n: 3, label: "איך שולחים", sub: "ערוץ ותצוגה" },
+      ];
+    },
     types(): { key: string; ico: string; label: string; noun: string }[] {
       return EVENT_TYPES;
     },
@@ -257,7 +267,9 @@ export default defineComponent({
       const c = this.rsvp;
       return [
         { k: "ask_party_size", t: "כמה מגיעים?", s: `עד ${c?.max_party_size || 6} לאורח` },
-        { k: "ask_meal", t: "בחירת מנה", s: (c?.meals || []).join(" · ") },
+        { k: "ask_kids", t: "ילדים", s: `כמה ילדים (${c?.kids_age_text || "עד גיל 12"}) מתוך המגיעים` },
+        { k: "ask_diet", t: "צמחוני / טבעוני", s: "כמה צמחוניים וכמה טבעוניים" },
+        { k: "ask_meal", t: "בחירת מנה (שאלון ישן)", s: (c?.meals || []).join(" · ") },
         { k: "ask_allergies", t: "אלרגיות ורגישויות", s: "נשאל רק אם יש" },
         { k: "ask_shuttle", t: "הסעה", s: "כן / לא + כמה מקומות" },
       ];

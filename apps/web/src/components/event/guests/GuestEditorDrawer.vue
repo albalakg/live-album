@@ -63,6 +63,8 @@
         </div>
       </div>
 
+      <GuestMenuFields :value="menu" :party="form.party_size" :legacy-meal="guest ? guest.legacy_meal : null" @update="menu = $event" />
+
       <div class="gs-field">
         <span class="gs-label">אישור הגעה</span>
         <div class="status-seg" role="radiogroup" aria-label="אישור הגעה">
@@ -125,6 +127,7 @@ import { guestsApi } from "@/helpers/seating/api";
 import { apiError, SIDE_LABELS, STATUS_LABELS, STATUS_ORDER } from "@/helpers/seating/labels";
 import { CrmGuest, GuestGroup, GuestStatus, Side } from "@/helpers/seating/types";
 import { notify } from "@/helpers/notify";
+import GuestMenuFields, { MenuValue } from "@/components/event/guests/GuestMenuFields.vue";
 
 interface FormState {
   full_name: string;
@@ -139,6 +142,8 @@ interface FormState {
 export default defineComponent({
   name: "GuestEditorDrawer",
 
+  components: { GuestMenuFields },
+
   props: {
     eventId: { type: Number, required: true },
     guest: { type: Object as PropType<CrmGuest | null>, default: null },
@@ -150,6 +155,7 @@ export default defineComponent({
   data() {
     return {
       form: this.initialForm() as FormState,
+      menu: this.initialMenu() as MenuValue,
       groupChoice: (this.guest?.group_id || 0) as number,
       newGroupName: "",
       errors: {} as Record<string, string>,
@@ -163,6 +169,17 @@ export default defineComponent({
   computed: {
     title(): string {
       return this.guest ? "עריכת אורח" : "הוספת אורח";
+    },
+  },
+
+  watch: {
+    // counts live inside the party size, so lowering it pulls them down with it
+    "form.party_size"(n: number) {
+      const m = { ...this.menu };
+      m.kids_count = Math.min(m.kids_count, n);
+      m.vegetarian_count = Math.min(m.vegetarian_count, n);
+      m.vegan_count = Math.min(m.vegan_count, n - m.vegetarian_count);
+      this.menu = m;
     },
   },
 
@@ -188,6 +205,28 @@ export default defineComponent({
         notes: g?.notes || "",
       };
     },
+    initialMenu(): MenuValue {
+      const g = this.guest;
+      return {
+        kids_count: g?.kids_count || 0,
+        vegetarian_count: g?.vegetarian_count || 0,
+        vegan_count: g?.vegan_count || 0,
+        allergies: g?.allergies || "",
+      };
+    },
+    /** Only what changed is sent, so editing a name never marks the menu as answered. */
+    menuPayload(): Record<string, unknown> {
+      const base = this.initialMenu();
+      const m = this.menu;
+      const out: Record<string, unknown> = {};
+      if (m.kids_count !== base.kids_count || m.vegetarian_count !== base.vegetarian_count || m.vegan_count !== base.vegan_count) {
+        out.kids_count = m.kids_count;
+        out.vegetarian_count = m.vegetarian_count;
+        out.vegan_count = m.vegan_count;
+      }
+      if (m.allergies.trim() !== base.allergies.trim()) out.allergies = m.allergies.trim() || null;
+      return out;
+    },
     onKey(e: KeyboardEvent) {
       if (e.key === "Escape") this.$emit("close");
     },
@@ -210,6 +249,7 @@ export default defineComponent({
         status: this.form.status,
         side: this.form.side,
         notes: this.form.notes.trim() || null,
+        ...this.menuPayload(),
         ...(this.groupChoice === -1
           ? this.newGroupName.trim()
             ? { group_name: this.newGroupName.trim() }
@@ -229,6 +269,7 @@ export default defineComponent({
           this.form.email = "";
           this.form.notes = "";
           this.form.party_size = 1;
+          this.menu = { kids_count: 0, vegetarian_count: 0, vegan_count: 0, allergies: "" };
           (this.$refs.nameInput as HTMLInputElement | undefined)?.focus();
         }
       } catch (err) {
@@ -286,7 +327,7 @@ export default defineComponent({
 }
 .opt {
   font-weight: 500;
-  color: #8a8278;
+  color: #5e564e;
 }
 .ltr {
   direction: ltr;

@@ -203,7 +203,7 @@ class InboundService
         if (isset($s['status'])) {
             $answers['status'] = [1 => 'yes', 2 => 'no', 3 => 'maybe'][(int) $s['status']] ?? null;
         }
-        foreach (['party_size', 'meal', 'allergies'] as $k) {
+        foreach (['party_size', 'kids_count', 'vegetarian_count', 'vegan_count', 'meal', 'allergies'] as $k) {
             if (isset($s[$k])) {
                 $answers[$k] = $s[$k];
             }
@@ -216,22 +216,44 @@ class InboundService
     {
         $rsvp = (array) (($g->metadata ?? [])['rsvp'] ?? []);
 
-        return ['status' => (int) $g->status, 'party_size' => (int) $g->party_size, 'meal' => $rsvp['meal'] ?? null, 'allergies' => $rsvp['allergies'] ?? null];
+        return [
+            'status' => (int) $g->status, 'party_size' => (int) $g->party_size, 'meal' => $rsvp['meal'] ?? null, 'allergies' => $rsvp['allergies'] ?? null,
+            'kids_count' => (int) $g->kids_count, 'vegetarian_count' => (int) $g->vegetarian_count, 'vegan_count' => (int) $g->vegan_count,
+            'allergies_text' => $g->allergies, 'menu_source' => $rsvp['menu_source'] ?? null,
+        ];
+    }
+
+    /** Questionnaire order. kids / diet are structured counts (event_guests.kids_count, vegetarian_count, vegan_count). */
+    private const STEPS = ['party', 'kids', 'diet', 'meal', 'allergies'];
+
+    private function stepEnabled(string $step, EventGuest $guest, array $cfg): bool
+    {
+        return match ($step) {
+            'party'     => (bool) $cfg['ask_party_size'],
+            'kids'      => (bool) ($cfg['ask_kids'] ?? false) && (int) $guest->party_size > 1,
+            'diet'      => (bool) ($cfg['ask_diet'] ?? false),
+            'meal'      => (bool) $cfg['ask_meal'] && !empty($cfg['meals']),
+            'allergies' => (bool) $cfg['ask_allergies'],
+            default     => false,
+        };
     }
 
     private function nextStep(EventGuest $guest, WhatsAppConversation $conv, array $cfg, ?string $after): void
     {
-        $order = ['party', 'meal', 'allergies'];
-        $enabled = ['party' => (bool) $cfg['ask_party_size'], 'meal' => (bool) $cfg['ask_meal'] && !empty($cfg['meals']), 'allergies' => (bool) $cfg['ask_allergies']];
-        $start = $after === null ? 0 : array_search($after, $order, true) + 1;
-        for ($i = $start; $i < count($order); $i++) {
-            $step = $order[$i];
-            if (!$enabled[$step]) {
+        $start = $after === null ? 0 : array_search($after, self::STEPS, true) + 1;
+        for ($i = $start; $i < count(self::STEPS); $i++) {
+            $step = self::STEPS[$i];
+            if (!$this->stepEnabled($step, $guest, $cfg)) {
                 continue;
             }
             $conv->update(['step' => $step]);
             if ($step === 'party') {
                 $this->reply($guest, "מעולה! 🎉 כמה תגיעו בסך הכול? (השיבו במספר, למשל 2)");
+            } elseif ($step === 'kids') {
+                $age = trim((string) ($cfg['kids_age_text'] ?? ''));
+                $this->replyButtons($guest, 'וכמה מהם ילדים' . ($age !== '' ? " ({$age})" : '') . "? השיבו במספר, או לחצו על הכפתור:", [['id' => 'kids_none', 'title' => 'אין ילדים']]);
+            } elseif ($step === 'diet') {
+                $this->askDiet($guest);
             } elseif ($step === 'meal') {
                 $lines = [];
                 foreach (array_values($cfg['meals']) as $n => $meal) {
@@ -248,18 +270,131 @@ class InboundService
         $this->reply($guest, $cfg['thank_you_yes']);
     }
 
+    private function askDiet(EventGuest $guest): void
+    {
+        if ((int) $guest->party_size > 1) {
+            $this->replyButtons($guest, 'יש בין המגיעים מי שאוכל צמחוני או טבעוני?', [
+                ['id' => 'diet_all', 'title' => 'כולם אוכלים הכול'], ['id' => 'diet_veg', 'title' => 'יש צמחוניים'], ['id' => 'diet_vegan', 'title' => 'יש טבעוניים'],
+            ]);
+        } else {
+            $this->replyButtons($guest, 'אתם אוכלים צמחוני או טבעוני?', [
+                ['id' => 'diet_all', 'title' => 'רגיל'], ['id' => 'diet_veg', 'title' => 'צמחוני'], ['id' => 'diet_vegan', 'title' => 'טבעוני'],
+            ]);
+        }
+    }
+
+    /** "2 צמחוניים 1 טבעוני" / "טבעוני" → counts, or null when the text says nothing about diet. */
+    public static function parseDiet(string $t, int $party): ?array
+    {
+        $veg = $vegan = null;
+        if (preg_match('/(\d{1,2})\s*(?:אנשים\s*)?טבעונ/u', $t, $m) || preg_match('/טבעונ\S*\s*[:\-]?\s*(\d{1,2})/u', $t, $m)) {
+            $vegan = (int) $m[1];
+        }
+        if (preg_match('/(\d{1,2})\s*(?:אנשים\s*)?צמחונ/u', $t, $m) || preg_match('/צמחונ\S*\s*[:\-]?\s*(\d{1,2})/u', $t, $m)) {
+            $veg = (int) $m[1];
+        }
+        if ($vegan === null && preg_match('/טבעונ/u', $t)) {
+            $vegan = 1;
+        }
+        if ($veg === null && preg_match('/צמחונ/u', $t)) {
+            $veg = 1;
+        }
+        if ($vegan === null && $veg === null) {
+            return null;
+        }
+        $veg = min($party, $veg ?? 0);
+
+        return ['vegetarian_count' => $veg, 'vegan_count' => min($party - $veg, $vegan ?? 0)];
+    }
+
     private function continueBot(EventGuest $guest, WhatsAppConversation $conv, array $cfg, string $text): bool
     {
         $t = trim($text);
+        $num = fn (): ?int => preg_match('/(\d{1,2})/', $t, $m) ? (int) $m[1] : null;
+        $none = (bool) preg_match('/^(אין|אין ילדים|בלי|לא|0|אפס|כולם אוכלים הכול|רגיל|הכול רגיל)[\s!.]*$/u', $t);
         switch ($conv->step) {
             case 'party':
-                if (!preg_match('/(\d{1,2})/', $t, $m)) {
+                if ($num() === null) {
                     $this->reply($guest, 'לא הצלחתי להבין 🙂 השיבו במספר בלבד, למשל 2');
 
                     return true;
                 }
-                $this->rsvp->apply($guest, ['party_size' => (int) $m[1]], 'whatsapp');
+                $this->rsvp->apply($guest, ['party_size' => $num()], 'whatsapp');
                 $this->nextStep($guest, $conv, $cfg, 'party');
+
+                return true;
+            case 'kids':
+                $n = $none ? 0 : $num();
+                if ($n === null) {
+                    $this->reply($guest, 'לא הצלחתי להבין 🙂 השיבו במספר הילדים, או "אין ילדים"');
+
+                    return true;
+                }
+                $this->rsvp->apply($guest, ['kids_count' => $n], 'whatsapp');
+                $this->nextStep($guest, $conv, $cfg, 'kids');
+
+                return true;
+            case 'diet':
+                $party = max(1, (int) $guest->party_size);
+                if ($none) {
+                    $this->rsvp->apply($guest, ['vegetarian_count' => 0, 'vegan_count' => 0], 'whatsapp');
+                    $this->nextStep($guest, $conv, $cfg, 'diet');
+
+                    return true;
+                }
+                $parsed = self::parseDiet($t, $party);
+                if ($parsed === null) {
+                    $this->askDiet($guest);
+
+                    return true;
+                }
+                $mentioned_veg = (bool) preg_match('/צמחונ/u', $t);
+                $mentioned_vegan = (bool) preg_match('/טבעונ/u', $t);
+                $has_number = (bool) preg_match('/\d/u', $t);
+                if ($party === 1 || $has_number || ($mentioned_veg && $mentioned_vegan)) {
+                    $this->rsvp->apply($guest, $parsed, 'whatsapp');
+                    $this->nextStep($guest, $conv, $cfg, 'diet');
+
+                    return true;
+                }
+                // A family said "there are vegetarians" / "vegans": ask how many.
+                $conv->update(['step' => $mentioned_vegan ? 'diet_vegan' : 'diet_veg']);
+                $this->reply($guest, $mentioned_vegan ? 'כמה טבעוניים? (השיבו במספר)' : 'כמה צמחוניים? (השיבו במספר)');
+
+                return true;
+            case 'diet_veg':
+            case 'diet_vegan':
+            case 'diet_veg2':
+            case 'diet_vegan2':
+                $n = $num();
+                if ($n === null) {
+                    $this->reply($guest, 'לא הצלחתי להבין 🙂 השיבו במספר בלבד, למשל 2');
+
+                    return true;
+                }
+                $party = max(1, (int) $guest->party_size);
+                $vegan = str_starts_with($conv->step, 'diet_vegan');
+                $second = str_ends_with($conv->step, '2'); // the second diet question: no further "and also…" round
+                $this->rsvp->apply($guest, [$vegan ? 'vegan_count' : 'vegetarian_count' => min($n, $party)], 'whatsapp');
+                if ($second) {
+                    $this->nextStep($guest, $conv, $cfg, 'diet');
+
+                    return true;
+                }
+                $conv->update(['step' => $vegan ? 'diet_more_veg' : 'diet_more_vegan']);
+                $this->replyButtons($guest, 'ויש גם ' . ($vegan ? 'צמחוניים' : 'טבעוניים') . '?', [['id' => 'diet_more_no', 'title' => 'לא'], ['id' => 'diet_more_yes', 'title' => 'כן']]);
+
+                return true;
+            case 'diet_more_veg':
+            case 'diet_more_vegan':
+                if ($none || !preg_match('/^(כן|יש)/u', $t)) {
+                    $this->nextStep($guest, $conv, $cfg, 'diet');
+
+                    return true;
+                }
+                $more_veg = $conv->step === 'diet_more_veg';
+                $conv->update(['step' => $more_veg ? 'diet_veg2' : 'diet_vegan2']);
+                $this->reply($guest, $more_veg ? 'כמה צמחוניים? (השיבו במספר)' : 'כמה טבעוניים? (השיבו במספר)');
 
                 return true;
             case 'meal':
@@ -312,6 +447,25 @@ class InboundService
             'event_id' => $guest->event_id, 'guest_id' => $guest->id, 'direction' => 'out', 'kind' => 'text', 'body' => $body,
             'provider_message_id' => $res->id, 'status' => $res->ok ? 'sent' : 'failed', 'handled' => $by,
             'payload' => $res->ok ? null : ['error' => $res->error],
+        ]);
+    }
+
+    /** Free-form message with up to 3 quick-reply buttons inside the 24h window (falls back to the same text without buttons). */
+    public function replyButtons(EventGuest $guest, string $body, array $buttons): ?WhatsAppMessage
+    {
+        try {
+            $to = PhoneNormalizer::toWhatsApp((string) $guest->phone);
+        } catch (Exception) {
+            return null;
+        }
+        $buttons = array_slice($buttons, 0, 3);
+        $res = $this->wa->sendButtons($to, $body, $buttons);
+        $logged = $body . "\n[" . implode(' | ', array_column($buttons, 'title')) . ']';
+
+        return WhatsAppMessage::create([
+            'event_id' => $guest->event_id, 'guest_id' => $guest->id, 'direction' => 'out', 'kind' => 'interactive', 'body' => $logged,
+            'provider_message_id' => $res->id, 'status' => $res->ok ? 'sent' : 'failed', 'handled' => 'bot',
+            'payload' => $res->ok ? ['buttons' => $buttons] : ['error' => $res->error],
         ]);
     }
 

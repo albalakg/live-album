@@ -115,7 +115,7 @@ export default defineComponent({
     questionCount(): number {
       const c = gm.overview?.settings.rsvp_config;
       if (!c) return 0;
-      return [c.ask_party_size, c.ask_meal, c.ask_allergies, c.ask_shuttle].filter(Boolean).length;
+      return [c.ask_party_size, c.ask_kids, c.ask_diet, c.ask_meal, c.ask_allergies, c.ask_shuttle].filter(Boolean).length;
     },
   },
   methods: {

@@ -64,6 +64,15 @@ class MockReplyClassifier implements ReplyClassifier
         if (isset($s['party_size'])) {
             $parts[] = $s['party_size'] . ' אורחים';
         }
+        if (isset($s['kids_count'])) {
+            $parts[] = $s['kids_count'] . ' ילדים';
+        }
+        if (!empty($s['vegetarian_count'])) {
+            $parts[] = $s['vegetarian_count'] . ' צמחוניים';
+        }
+        if (!empty($s['vegan_count'])) {
+            $parts[] = $s['vegan_count'] . ' טבעוניים';
+        }
         if (isset($s['meal'])) {
             $parts[] = 'מנה: ' . $s['meal'];
         }

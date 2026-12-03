@@ -47,7 +47,7 @@ class ReplyClassifierTest extends TestCase
         $this->inbound($g, 'מגיעים רק 2, אני צמחונית');
         $m = WhatsAppMessage::where('guest_id', $g->id)->where('direction', 'in')->latest('id')->first();
         $this->assertSame('rules', $m->classifier);
-        $this->assertSame(['status' => 1, 'party_size' => 2, 'meal' => 'צמחוני'], $m->suggestion);
+        $this->assertSame(['status' => 1, 'party_size' => 2, 'vegetarian_count' => 1], $m->suggestion);
         $this->assertSame(0, (int) $g->fresh()->status); // suggestion only
         $this->assertSame(3, (int) $g->fresh()->party_size);
     }
@@ -66,6 +66,38 @@ class ReplyClassifierTest extends TestCase
         $last = collect($thread->json('data.messages'))->where('direction', 'in')->last();
         $this->assertSame('mock', $last['classifier']);
         $this->assertSame('mock', $thread->json('data.classifier'));
+    }
+
+    public function test_classifier_fills_kids_and_diet_counts_and_clamps_them(): void
+    {
+        Http::fake(['api.openai.test/*' => Http::response([
+            'choices' => [['message' => ['content' => json_encode([
+                'intent' => 'rsvp_update', 'suggestion' => ['status' => 1, 'party_size' => 4, 'kids_count' => 9, 'vegetarian_count' => 3, 'vegan_count' => 3, 'allergies' => 'ללא גלוטן'],
+                'confidence' => 0.9, 'note' => 'ארבעה, ילדים וצמחונים',
+            ], JSON_UNESCAPED_UNICODE)]]],
+        ])]);
+        $this->app->instance(ReplyClassifier::class, new OpenAiReplyClassifier('sk-test', 'gpt-4o-mini', 'https://api.openai.test/v1', 5));
+        $g = $this->guest('דן', 2, ['phone' => '058' . random_int(1000000, 9999999), 'status' => 0]);
+        $this->inbound($g, 'נגיע ארבעה, ילדים וצמחונים');
+        $m = WhatsAppMessage::where('guest_id', $g->id)->where('direction', 'in')->latest('id')->first();
+        // kids <= people, vegetarian + vegan <= people
+        $this->assertSame(['status' => 1, 'party_size' => 4, 'kids_count' => 4, 'vegetarian_count' => 3, 'vegan_count' => 1, 'allergies' => 'ללא גלוטן'], $m->suggestion);
+    }
+
+    public function test_confident_reply_fills_kids_and_diet_and_undo_restores_them(): void
+    {
+        $this->app->instance(ReplyClassifier::class, new MockReplyClassifier());
+        $g = $this->guest('נועה כהן', 1, ['phone' => '058' . random_int(1000000, 9999999), 'status' => 0]);
+        $this->inbound($g, 'בשמחה! נבוא סה״כ ארבעה, שני ילדים ואחד צמחוני');
+        $m = WhatsAppMessage::where('guest_id', $g->id)->where('direction', 'in')->latest('id')->first();
+        $this->assertSame('auto', $m->handled);
+        $fresh = $g->fresh();
+        $this->assertSame([1, 4, 2, 1, 0], [(int) $fresh->status, (int) $fresh->party_size, (int) $fresh->kids_count, (int) $fresh->vegetarian_count, (int) $fresh->vegan_count]);
+        $this->api('POST', "/messaging/auto-updates/{$m->id}", ['apply' => false])->assertOk();
+        $undone = $g->fresh();
+        $this->assertSame([0, 1, 0, 0, 0], [(int) $undone->status, (int) $undone->party_size, (int) $undone->kids_count, (int) $undone->vegetarian_count, (int) $undone->vegan_count]);
+        $this->api('POST', "/messaging/auto-updates/{$m->id}", ['apply' => true])->assertOk();
+        $this->assertSame([4, 2, 1], [(int) $g->fresh()->party_size, (int) $g->fresh()->kids_count, (int) $g->fresh()->vegetarian_count]);
     }
 
     public function test_openai_result_is_sanitized(): void
