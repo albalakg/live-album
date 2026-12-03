@@ -24,6 +24,10 @@ Route::group(['middleware' => 'auth:api'], function () {
 
     Route::get('{event_id}/people', [EventPeopleController::class, 'organizerIndex'])
         ->whereNumber('event_id');
+    Route::get('{event_id}/people/asset-map', [EventPeopleController::class, 'organizerAssetMap'])
+        ->whereNumber('event_id');
+    Route::get('{event_id}/people/asset/{asset_id}/faces', [EventPeopleController::class, 'organizerAssetFaces'])
+        ->whereNumber(['event_id', 'asset_id']);
     Route::get('{event_id}/people/{person_id}/assets', [EventPeopleController::class, 'organizerAssets'])
         ->whereNumber(['event_id', 'person_id']);
     Route::patch('{event_id}/people/{person_id}', [EventPeopleController::class, 'update'])

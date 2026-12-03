@@ -1,11 +1,27 @@
 <template>
   <div class="event-assets">
-    <header class="page-head">
-      <p class="kicker">ניהול מדיה</p>
-      <h1>כל הקבצים</h1>
-      <p class="lede">
-        בחירה, הורדה, הסתרה וחסימה של קבצי האירוע. מומלץ להוריד ישר אחרי האירוע.
-      </p>
+    <EventAlbumTabs />
+
+    <section class="guest-album-card" aria-label="אלבום האורחים">
+      <h2>אלבום האורחים</h2>
+      <div class="link-row">
+        <div class="link-meta">
+          <strong>העמוד שבו האורחים צופים באלבום</strong>
+          <small class="link-url" dir="ltr">{{ guestAlbumUrl }}</small>
+        </div>
+        <div class="link-actions">
+          <router-link
+            class="ghost-btn"
+            target="_blank"
+            :to="`/event/open-gallery/${eventPath}`"
+          >
+            פתיחת האלבום
+          </router-link>
+          <button type="button" class="dark-btn" @click="copyGuestLink">
+            {{ guestLinkCopied ? "הקישור הועתק ✓" : "העתקת קישור" }}
+          </button>
+        </div>
+      </div>
       <p v-if="isEventActive" class="meta-note">
         בעוד <strong>{{ counter }}</strong> כל קבצי האירוע יימחקו ולא יהיה ניתן להוריד או לשחזר.
       </p>
@@ -21,7 +37,7 @@
           </p>
         </div>
       </transition>
-    </header>
+    </section>
 
     <section class="upload-strip" aria-label="העלאת קבצים">
       <UploadMedia />
@@ -52,6 +68,26 @@
       </button>
     </div>
 
+    <PeopleFilterBar
+      :mode="peopleBarMode"
+      :people="people"
+      :counts="peopleCounts"
+      :selected="peopleSel"
+      :match-mode="peopleMatch"
+      :special="peopleSpecial"
+      :panel-open="peoplePanel"
+      :none-count="noPeopleCount"
+      :busy="peopleBusy"
+      @toggle="togglePerson"
+      @set-mode="setPeopleMatch"
+      @set-special="setPeopleSpecial"
+      @clear="clearPeopleFilter"
+      @toggle-panel="setPeoplePanel"
+      @manage="openManagePerson"
+      @merge-selected="openMergeSelected"
+      @retry="reclusterPeople"
+    />
+
     <div
       class="assets-toolbar"
       :class="{ 'assets-toolbar--active': selectionActive }"
@@ -60,7 +96,7 @@
     >
       <div class="toolbar-main">
         <div class="selection-meta" aria-live="polite">
-          <span class="selection-count">{{ assetsCountLabel }}</span>
+          <span class="selection-count">{{ assetsCountLabel }}<template v-if="peopleFilterLabel"> · {{ peopleFilterLabel }}</template></span>
           <span
             v-if="selectionActive && totalManagedAssetsIds"
             class="selection-picked"
@@ -93,6 +129,18 @@
 
       <div class="toolbar-actions">
         <template v-if="!selectionActive">
+          <button
+            v-if="peopleFilterActive && ownerVisibleAssets.length"
+            type="button"
+            class="tb-btn tb-btn--outline"
+            :disabled="loading"
+            @click="downloadFiltered"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
+            </svg>
+            הורדת הקבצים האלה
+          </button>
           <button
             type="button"
             class="tb-btn tb-btn--select"
@@ -189,6 +237,8 @@
           :loading="loading"
           :assetIndex="index"
           :asset="asset"
+          :people="peopleForAsset(asset.id)"
+          :highlight-ids="peopleSel"
           :selectionActive="selectionActive"
           :selectOnTileClick="selectionActive"
           :allow-moderation-actions="true"
@@ -293,6 +343,38 @@
               @error="onLightboxMediaError"
             />
           </div>
+          <div
+            v-if="peopleEnabled && lightboxPeople.length"
+            class="lightbox-people"
+          >
+            <h5>אנשים בתמונה</h5>
+            <div class="lightbox-people__row">
+              <span v-for="p in lightboxPeople" :key="p.id" class="lightbox-person">
+                <button
+                  type="button"
+                  class="lightbox-person__name"
+                  :title="`סינון כל הקבצים לפי ${p.name}`"
+                  @click="filterByPersonFromLightbox(p.id)"
+                >
+                  <PersonFaceAvatar :person="p" size="sm" />
+                  <span>{{ p.name }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="lightbox-person__edit"
+                  :aria-label="`שינוי שם או מיזוג ל${p.name}`"
+                  @click="openManagePerson(p.id)"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 20l4-1 11-11-3-3L5 16z" />
+                  </svg>
+                </button>
+              </span>
+            </div>
+            <p class="lightbox-people__hint">
+              לחיצה על שם מסננת את כל הקבצים לפי האדם. העיפרון מאפשר לתת שם או למזג.
+            </p>
+          </div>
           <div class="lightbox-actions" role="group" aria-label="פעולות קובץ">
             <a
               class="lb-btn lb-btn--download"
@@ -340,6 +422,29 @@
         </div>
       </div>
     </Teleport>
+
+    <PeopleManageDialog
+      v-if="managePerson"
+      :person="managePerson"
+      :count="peopleCounts[managePerson.id] || 0"
+      :busy="peopleBusy"
+      :error="peopleError"
+      @close="closePeopleDialogs"
+      @save-name="renamePerson"
+      @toggle-hidden="setPersonHidden"
+      @merge-from="openMergeFrom"
+    />
+    <PeopleMergeDialog
+      v-if="mergeState"
+      :source="mergeState.source"
+      :candidates="mergeState.candidates"
+      :counts="peopleCounts"
+      :busy="peopleBusy"
+      :error="peopleError"
+      @close="closePeopleDialogs"
+      @confirm="mergePeople"
+    />
+    <p class="sr-only" role="status" aria-live="polite">{{ peopleAnnouncement }}</p>
   </div>
 </template>
 
@@ -366,6 +471,30 @@ import MainButton from "@/components/library/buttons/MainButton.vue";
 import EventSwitchPanel, {
   SwitchItem,
 } from "@/components/event/EventSwitchPanel.vue";
+import axios from "axios";
+import { notify } from "@/helpers/notify";
+import { SubscriptionTypesEnum } from "@/helpers/enums";
+import EventAlbumTabs from "@/components/event/album/EventAlbumTabs.vue";
+import PeopleFilterBar, {
+  type PeopleBarMode,
+} from "@/components/event/people/PeopleFilterBar.vue";
+import PeopleManageDialog from "@/components/event/people/PeopleManageDialog.vue";
+import PeopleMergeDialog from "@/components/event/people/PeopleMergeDialog.vue";
+import PersonFaceAvatar from "@/components/event/people/PersonFaceAvatar.vue";
+import {
+  assetMatches,
+  countByPerson,
+  filesLabel,
+  joinHebrewNames,
+  normalizeAssetMap,
+  parsePersonQuery,
+  type AssetPeopleMap,
+  type FilterPerson,
+  type PeopleMatchMode,
+  type PeopleSpecial,
+} from "@/helpers/peopleFilter";
+
+type MergeState = { source: FilterPerson | null; candidates: FilterPerson[] };
 
 export default defineComponent({
   name: "EventAssetsView",
@@ -377,6 +506,11 @@ export default defineComponent({
     UploadMedia,
     MainButton,
     EventSwitchPanel,
+    EventAlbumTabs,
+    PeopleFilterBar,
+    PeopleManageDialog,
+    PeopleMergeDialog,
+    PersonFaceAvatar,
   },
 
   data() {
@@ -415,12 +549,32 @@ export default defineComponent({
       lightboxUsedThumbFallback: false as boolean,
       lightboxFocusBefore: null as HTMLElement | null,
       lightboxTouchX: null as number | null,
+      // People filter (Premium face recognition)
+      people: [] as FilterPerson[],
+      peopleMap: {} as AssetPeopleMap,
+      peopleLoaded: false as boolean,
+      peopleEnabled: false as boolean,
+      peopleStatus: "disabled" as string,
+      peopleSel: [] as number[],
+      peopleMatch: "any" as PeopleMatchMode,
+      peopleSpecial: null as PeopleSpecial,
+      peoplePanel: false as boolean,
+      peopleBusy: false as boolean,
+      peopleError: "" as string,
+      peoplePollId: null as ReturnType<typeof setInterval> | null,
+      manageId: null as number | null,
+      mergeState: null as MergeState | null,
+      lightboxFaceIds: {} as Record<number, number[]>,
+      peopleAnnouncement: "" as string,
+      guestLinkCopied: false as boolean,
     };
   },
 
   created() {
     this.syncFilterFromRoute();
+    this.syncPeopleFromRoute();
     this.loadAssets();
+    this.loadPeople();
   },
 
   beforeRouteLeave(
@@ -438,11 +592,30 @@ export default defineComponent({
   },
 
   watch: {
-    "$route.fullPath"() {
+    "$route.fullPath"(_to: string, from: string) {
       if (this.$route.path === "/event/assets" || this.$route.path.startsWith("/event/assets")) {
+        this.syncPeopleFromRoute();
+        // People-filter query changes are local; only reload for path / moderation filter changes.
+        const prev = this.$router.resolve(from || "/");
+        const samePage = prev.path === this.$route.path;
+        if (samePage && String(prev.query.filter || "") === String(this.$route.query.filter || "")) {
+          return;
+        }
         this.syncFilterFromRoute();
         this.loadAssets();
       }
+    },
+
+    "event.id"(id: number | undefined, prev: number | undefined) {
+      if (id && id !== prev) {
+        this.peopleLoaded = false;
+        this.lightboxFaceIds = {};
+        this.loadPeople();
+      }
+    },
+
+    currentAsset(asset: IEventAsset | undefined) {
+      if (this.isModalOpened && asset) this.loadLightboxFaces(asset.id);
     },
 
     hasPendingAssets: {
@@ -512,7 +685,74 @@ export default defineComponent({
       return `${n} קבצים`;
     },
 
-    ownerVisibleAssets(): IEventAsset[] {
+    eventPath(): string {
+      return this.$store.getters["event/getEventPath"];
+    },
+
+    guestAlbumUrl(): string {
+      return `${window.location.origin}/event/open-gallery/${this.eventPath}`;
+    },
+
+    isPremium(): boolean {
+      const eventPlan = this.$store.getters["event/getEvent"]?.subscription_name;
+      if (eventPlan === SubscriptionTypesEnum.PREMIUM) return true;
+      if (eventPlan) return false;
+      return this.$store.getters["user/getSubscriptionName"] === SubscriptionTypesEnum.PREMIUM;
+    },
+
+    peopleBarMode(): PeopleBarMode {
+      if (!this.isPremium) return "locked";
+      if (!this.peopleLoaded) return "loading";
+      if (!this.peopleEnabled) return "locked";
+      if (this.peopleStatus === "failed") return "failed";
+      if (this.peopleStatus === "indexing") return "indexing";
+      return this.people.length ? "ready" : "empty";
+    },
+
+    /** Assets the organizer sees in the library (before type / people filters). */
+    libraryAssetIds(): number[] {
+      const all = this.$store.getters["event/getEvent"]?.assets || [];
+      return all.map((a: IEventAsset) => a.id);
+    },
+
+    peopleCounts(): Record<number, number> {
+      return countByPerson(this.peopleMap, this.libraryAssetIds);
+    },
+
+    noPeopleCount(): number {
+      return this.libraryAssetIds.filter((id) => !(this.peopleMap[id] || []).length).length;
+    },
+
+    peopleById(): Record<number, FilterPerson> {
+      const out: Record<number, FilterPerson> = {};
+      this.people.forEach((p) => (out[p.id] = p));
+      return out;
+    },
+
+    peopleFilterActive(): boolean {
+      return this.peopleEnabled && (this.peopleSel.length > 0 || this.peopleSpecial === "none");
+    },
+
+    peopleFilterLabel(): string {
+      if (!this.peopleFilterActive) return "";
+      if (this.peopleSpecial === "none") return "ללא אנשים";
+      const names = this.peopleSel.map((id) => this.peopleById[id]?.name).filter(Boolean) as string[];
+      const joined = joinHebrewNames(names);
+      return this.peopleMatch === "all" && names.length > 1 ? `עם ${joined} יחד` : `עם ${joined}`;
+    },
+
+    managePerson(): FilterPerson | null {
+      return this.manageId ? this.peopleById[this.manageId] || null : null;
+    },
+
+    lightboxPeople(): FilterPerson[] {
+      const asset = this.currentAsset;
+      if (!asset) return [];
+      const ids = this.lightboxFaceIds[asset.id] || this.peopleMap[asset.id] || [];
+      return ids.map((id) => this.peopleById[id]).filter(Boolean) as FilterPerson[];
+    },
+
+    typeFilteredAssets(): IEventAsset[] {
       let assets: IEventAsset[];
       if (this.typeFilter === "blocked") {
         assets = this.$store.getters["event/getBlockedAssets"] || [];
@@ -531,6 +771,14 @@ export default defineComponent({
         }
       }
       return assets;
+    },
+
+    ownerVisibleAssets(): IEventAsset[] {
+      const assets = this.typeFilteredAssets;
+      if (!this.peopleFilterActive) return assets;
+      return assets.filter((a: IEventAsset) =>
+        assetMatches(this.peopleMap[a.id], this.peopleSel, this.peopleMatch, this.peopleSpecial)
+      );
     },
 
     hasPendingAssets(): boolean {
@@ -789,10 +1037,303 @@ export default defineComponent({
 
     toggleAllAssets(val = null as boolean | null) {
       this.pickedAll = val !== null ? val : !this.pickedAll;
+      if (this.pickedAll && this.peopleFilterActive) {
+        // "הכל" inside a people filter picks only the filtered files.
+        this.$store.dispatch(
+          "event/setAssetsInAssetsManagement",
+          this.ownerVisibleAssets.map((a: IEventAsset) => a.id)
+        );
+        return;
+      }
       this.$store.dispatch(
         "event/toggleAllAssetsInAssetsManagement",
         this.pickedAll
       );
+    },
+
+    async copyGuestLink() {
+      const url = this.guestAlbumUrl;
+      let ok = false;
+      try {
+        await navigator.clipboard.writeText(url);
+        ok = true;
+      } catch {
+        const area = document.createElement("textarea");
+        area.value = url;
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.appendChild(area);
+        area.select();
+        try {
+          ok = document.execCommand("copy");
+        } catch {
+          ok = false;
+        }
+        document.body.removeChild(area);
+      }
+      if (!ok) {
+        notify({ type: "error", text: "לא הצלחנו להעתיק. אפשר לסמן את הקישור ולהעתיק ידנית." });
+        return;
+      }
+      this.guestLinkCopied = true;
+      setTimeout(() => (this.guestLinkCopied = false), 1800);
+    },
+
+    /* ---------- people filter ---------- */
+
+    syncPeopleFromRoute() {
+      const q = this.$route.query;
+      // The URL is the source of truth for the filter (shareable, back/forward friendly).
+      if (q.people === "all") this.peoplePanel = true;
+      this.peopleSel = parsePersonQuery(q.person);
+      this.peopleMatch = q.match === "all" && this.peopleSel.length > 1 ? "all" : "any";
+      this.peopleSpecial = q.people === "none" ? "none" : null;
+    },
+
+    writePeopleQuery() {
+      const query = { ...this.$route.query } as Record<string, string>;
+      delete query.people;
+      delete query.person;
+      delete query.match;
+      if (this.peopleSpecial === "none") query.people = "none";
+      if (this.peopleSel.length) query.person = this.peopleSel.join(",");
+      if (this.peopleSel.length > 1 && this.peopleMatch === "all") query.match = "all";
+      this.$router.replace({ query }).catch(() => undefined);
+    },
+
+    async loadPeople() {
+      const eventId = this.event?.id;
+      if (!eventId || !this.isPremium) {
+        this.peopleLoaded = true;
+        return;
+      }
+      try {
+        const [peopleRes, mapRes] = await Promise.all([
+          axios.get(`events/${eventId}/people`),
+          axios.get(`events/${eventId}/people/asset-map`),
+        ]);
+        const data = peopleRes.data?.data ?? {};
+        this.people = Array.isArray(data.people) ? data.people : [];
+        this.peopleEnabled = Boolean(data.face_recognition?.enabled);
+        this.peopleStatus = data.face_recognition?.status || "disabled";
+        this.peopleMap = normalizeAssetMap(mapRes.data?.data?.assets);
+        // Drop selections of people that no longer exist (merged elsewhere).
+        const ids = new Set(this.people.map((p) => p.id));
+        const kept = this.peopleSel.filter((id) => ids.has(id));
+        if (kept.length !== this.peopleSel.length) {
+          this.peopleSel = kept;
+          this.writePeopleQuery();
+        }
+      } catch {
+        this.peopleEnabled = false;
+      } finally {
+        this.peopleLoaded = true;
+        this.syncPeoplePolling();
+      }
+    },
+
+    syncPeoplePolling() {
+      const want = this.peopleStatus === "indexing";
+      if (want && !this.peoplePollId) {
+        this.peoplePollId = setInterval(() => this.loadPeople(), 15000);
+      } else if (!want && this.peoplePollId) {
+        clearInterval(this.peoplePollId);
+        this.peoplePollId = null;
+      }
+    },
+
+    peopleForAsset(assetId: number): FilterPerson[] {
+      if (!this.peopleEnabled) return [];
+      return (this.peopleMap[assetId] || [])
+        .map((id) => this.peopleById[id])
+        .filter(Boolean) as FilterPerson[];
+    },
+
+    togglePerson(id: number) {
+      this.peopleSpecial = null;
+      const i = this.peopleSel.indexOf(id);
+      if (i >= 0) this.peopleSel.splice(i, 1);
+      else this.peopleSel.push(id);
+      if (this.peopleSel.length < 2) this.peopleMatch = "any";
+      this.afterPeopleFilterChange();
+    },
+
+    setPeopleMatch(mode: PeopleMatchMode) {
+      this.peopleMatch = mode;
+      this.afterPeopleFilterChange();
+    },
+
+    setPeopleSpecial(special: PeopleSpecial) {
+      this.peopleSpecial = special;
+      this.peopleSel = [];
+      this.peopleMatch = "any";
+      this.afterPeopleFilterChange();
+    },
+
+    clearPeopleFilter() {
+      this.peopleSel = [];
+      this.peopleSpecial = null;
+      this.peopleMatch = "any";
+      this.afterPeopleFilterChange();
+    },
+
+    setPeoplePanel(open: boolean) {
+      this.peoplePanel = open;
+      if (!open && this.$route.query.people === "all") this.writePeopleQuery();
+    },
+
+    afterPeopleFilterChange() {
+      this.writePeopleQuery();
+      if (this.isModalOpened) this.closeModal();
+      this.currentAssetIndex = 0;
+      this.peopleAnnouncement = this.peopleFilterActive
+        ? `${filesLabel(this.ownerVisibleAssets.length)} ${this.peopleFilterLabel}`
+        : "הסינון לפי אנשים הוסר";
+    },
+
+    async downloadFiltered() {
+      const ids = this.ownerVisibleAssets.map((a: IEventAsset) => a.id);
+      if (!ids.length) return;
+      await this.$store.dispatch("event/setAssetsInAssetsManagement", ids);
+      await this.runAction(EventAssetsManagementModesEnum.DOWNLOAD);
+    },
+
+    filterByPersonFromLightbox(id: number) {
+      this.closeModal();
+      this.peopleSpecial = null;
+      this.peopleSel = [id];
+      this.peopleMatch = "any";
+      this.afterPeopleFilterChange();
+      if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+
+    async loadLightboxFaces(assetId: number) {
+      if (!this.peopleEnabled || !this.event?.id || this.lightboxFaceIds[assetId]) return;
+      try {
+        const res = await axios.get(`events/${this.event.id}/people/asset/${assetId}/faces`);
+        const faces = (res.data?.data?.faces || []) as Array<{ person_id: number }>;
+        this.lightboxFaceIds = {
+          ...this.lightboxFaceIds,
+          [assetId]: faces.map((f) => Number(f.person_id)),
+        };
+      } catch {
+        /* fall back to the asset map */
+      }
+    },
+
+    openManagePerson(id: number) {
+      this.peopleError = "";
+      this.mergeState = null;
+      this.manageId = id;
+    },
+
+    openMergeSelected() {
+      this.peopleError = "";
+      this.manageId = null;
+      const candidates = this.peopleSel.map((id) => this.peopleById[id]).filter(Boolean) as FilterPerson[];
+      if (candidates.length > 1) this.mergeState = { source: null, candidates };
+    },
+
+    openMergeFrom() {
+      const source = this.managePerson;
+      if (!source) return;
+      this.peopleError = "";
+      this.manageId = null;
+      this.mergeState = { source, candidates: this.people };
+    },
+
+    closePeopleDialogs() {
+      if (this.peopleBusy) return;
+      this.manageId = null;
+      this.mergeState = null;
+      this.peopleError = "";
+    },
+
+    applyPersonPatch(id: number, patch: Partial<FilterPerson>) {
+      this.people = this.people.map((p) => (p.id === id ? { ...p, ...patch } : p));
+    },
+
+    async renamePerson(name: string) {
+      const person = this.managePerson;
+      if (!person || !this.event?.id) return;
+      this.peopleBusy = true;
+      this.peopleError = "";
+      try {
+        const res = await axios.patch(`events/${this.event.id}/people/${person.id}`, {
+          display_name: name || null,
+        });
+        const d = res.data?.data ?? {};
+        this.applyPersonPatch(person.id, { name: d.name ?? person.name, display_name: d.display_name ?? null });
+        this.manageId = null;
+        notify({ type: "success", text: name ? `נשמר: ${name}` : "השם הוסר" });
+      } catch {
+        this.peopleError = "שמירת השם נכשלה. נסו שוב.";
+      } finally {
+        this.peopleBusy = false;
+      }
+    },
+
+    async setPersonHidden(hidden: boolean) {
+      const person = this.managePerson;
+      if (!person || !this.event?.id) return;
+      this.peopleBusy = true;
+      this.peopleError = "";
+      try {
+        await axios.patch(`events/${this.event.id}/people/${person.id}`, { is_hidden: hidden });
+        this.applyPersonPatch(person.id, { is_hidden: hidden });
+        notify({ type: "success", text: hidden ? `${person.name} מוסתר מאורחים` : `${person.name} מוצג לאורחים` });
+      } catch {
+        this.peopleError = "עדכון ההסתרה נכשל.";
+      } finally {
+        this.peopleBusy = false;
+      }
+    },
+
+    async mergePeople(payload: { targetId: number; sourceIds: number[] }) {
+      if (!this.event?.id || !payload.sourceIds.length) return;
+      this.peopleBusy = true;
+      this.peopleError = "";
+      const before = this.peopleCounts[payload.targetId] || 0;
+      try {
+        for (const sourceId of payload.sourceIds) {
+          await axios.post(`events/${this.event.id}/people/merge`, {
+            source_id: sourceId,
+            target_id: payload.targetId,
+          });
+        }
+        this.peopleBusy = false;
+        this.mergeState = null;
+        this.peopleSel = [payload.targetId];
+        this.peopleMatch = "any";
+        this.peopleSpecial = null;
+        await this.loadPeople();
+        this.writePeopleQuery();
+        const target = this.peopleById[payload.targetId];
+        const after = this.peopleCounts[payload.targetId] || 0;
+        notify({
+          type: "success",
+          text: `מוזג. ל«${target?.name || ""}» יש עכשיו ${filesLabel(after)} (היו ${before})`,
+        });
+      } catch {
+        this.peopleError = "המיזוג נכשל. ייתכן שחלק מהאנשים כבר מוזגו — רעננו ונסו שוב.";
+        this.peopleBusy = false;
+        this.loadPeople();
+      }
+    },
+
+    async reclusterPeople() {
+      if (!this.event?.id) return;
+      this.peopleBusy = true;
+      try {
+        await axios.post(`events/${this.event.id}/people/recluster`);
+        this.peopleStatus = "indexing";
+        this.syncPeoplePolling();
+        notify({ type: "success", text: "התחלנו זיהוי מחדש" });
+      } catch {
+        notify({ type: "error", text: "לא ניתן להפעיל זיהוי מחדש" });
+      } finally {
+        this.peopleBusy = false;
+      }
     },
 
     startPollingProcessStatus() {
@@ -866,6 +1407,7 @@ export default defineComponent({
       this.currentAssetIndex = assetIndex;
       this.resetLightboxMediaSrc();
       this.isModalOpened = true;
+      if (this.currentAsset) this.loadLightboxFaces(this.currentAsset.id);
     },
 
     closeModal() {
@@ -1088,6 +1630,10 @@ export default defineComponent({
     }
     this.stopPollingProcessStatus();
     this.stopAssetsPolling();
+    if (this.peoplePollId) {
+      clearInterval(this.peoplePollId);
+      this.peoplePollId = null;
+    }
     if (this.keydownHandler) {
       window.removeEventListener("keydown", this.keydownHandler);
       this.keydownHandler = null;
@@ -1143,6 +1689,8 @@ export default defineComponent({
 }
 
 .how-toggle {
+  white-space: nowrap;
+  width: auto;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1387,12 +1935,14 @@ export default defineComponent({
 }
 
 .tb-btn--select {
-  background: var(--rose, #dc5b66);
+  /* deep, as in the album mock (white on #dc5b66 was 3.7:1) */
+  background: var(--deep, #12100e);
   color: #fff;
-  box-shadow: 0 6px 16px rgba(220, 91, 102, 0.28);
+  box-shadow: 0 6px 16px rgba(18, 16, 14, 0.18);
 
   &:hover:not(:disabled) {
-    filter: brightness(1.04);
+    background: #2b2622;
+    color: #fff;
   }
 
   &:disabled {
@@ -1476,6 +2026,40 @@ export default defineComponent({
   }
 }
 
+/* One readable disabled look for every toolbar action (the faded tints were 2–2.6:1). */
+.assets-toolbar .tb-btn:disabled {
+  background: #ece6dc;
+  color: #5e564e;
+  border-color: transparent;
+  box-shadow: none;
+  filter: none;
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.tb-btn--outline {
+  gap: 6px;
+  background: #fff;
+  color: var(--ink, #161310);
+  border: 1.5px solid rgba(22, 19, 16, 0.18);
+
+  svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  &:hover:not(:disabled) {
+    background: #f3eee6;
+    color: var(--ink, #161310);
+    border-color: rgba(22, 19, 16, 0.4);
+  }
+}
+
 .zip-download {
   text-decoration: none;
 }
@@ -1545,12 +2129,12 @@ export default defineComponent({
 }
 
 .lb-btn--block {
-  background: rgba(220, 91, 102, 0.95);
+  background: #b3261e;
   color: #fff;
   box-shadow: 0 4px 14px rgba(220, 91, 102, 0.3);
 
   &:hover:not(:disabled) {
-    background: #c94d58;
+    background: #941f19;
   }
 }
 
@@ -1776,6 +2360,237 @@ export default defineComponent({
   .upload-strip :deep(.dropzone) {
     flex-direction: column;
     min-height: 96px;
+  }
+}
+
+/* ---------- guest album card (mock: event-album-menu / files tab) ---------- */
+/* The app ships a global `* { color }` reset; let descendants inherit unless a rule below sets a color. */
+.guest-album-card *,
+.lightbox-people * {
+  color: inherit;
+}
+
+.guest-album-card {
+  background: #fffcfa;
+  border: 1px solid rgba(22, 19, 16, 0.1);
+  border-radius: 16px;
+  padding: 16px 18px;
+  color: var(--ink, #161310);
+}
+
+.guest-album-card h2 {
+  margin: 0 0 10px;
+  font-size: 1.02rem;
+  font-weight: 800;
+}
+
+.guest-album-card .meta-note {
+  margin-top: 12px;
+}
+
+.link-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.link-meta {
+  flex: 1;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-align: start;
+}
+
+.link-meta strong {
+  display: block;
+  font-size: 0.95rem;
+}
+
+.link-url {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted, #5e564e);
+  font-size: 0.82rem;
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.link-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ghost-btn,
+.dark-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 800;
+  font-size: 0.9rem;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.ghost-btn {
+  background: #fffcfa;
+  color: var(--ink, #161310);
+  border: 1px solid rgba(22, 19, 16, 0.18);
+
+  &:hover,
+  &:focus-visible {
+    background: #f1ebe2;
+    color: var(--ink, #161310);
+    border-color: rgba(22, 19, 16, 0.32);
+  }
+}
+
+.dark-btn {
+  background: var(--deep, #12100e);
+  color: #fff;
+  border: 1px solid var(--deep, #12100e);
+
+  &:hover,
+  &:focus-visible {
+    background: #2b2622;
+    color: #fff;
+  }
+}
+
+/* ---------- lightbox people (light on dark) ---------- */
+.lightbox-people {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 70px;
+  z-index: 29;
+  margin: 0 auto;
+  width: max-content;
+  max-width: min(640px, calc(100% - 24px));
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(18, 16, 14, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #fff;
+  text-align: start;
+}
+
+.lightbox-people h5 {
+  margin: 0 0 8px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #ece6dc;
+}
+
+.lightbox-people__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lightbox-person {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.lightbox-person__name,
+.lightbox-person__edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  border-radius: 999px;
+}
+
+.lightbox-person__name {
+  padding: 3px 4px 3px 10px;
+  padding-inline: 4px 10px;
+}
+
+.lightbox-person__edit {
+  width: 30px;
+  height: 30px;
+  justify-content: center;
+  border-inline-start: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 0 999px 999px 0;
+
+  svg {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linejoin: round;
+  }
+}
+
+.lightbox-person__name:hover,
+.lightbox-person__name:focus-visible,
+.lightbox-person__edit:hover,
+.lightbox-person__edit:focus-visible {
+  background: #fff;
+  color: var(--deep, #12100e);
+}
+
+.lightbox-people__hint {
+  margin: 8px 0 0;
+  font-size: 0.76rem;
+  color: #d9d2c7;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 640px) {
+  .link-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .link-url {
+    text-align: start;
+  }
+  .link-actions {
+    width: 100%;
+  }
+  .link-actions .ghost-btn,
+  .link-actions .dark-btn {
+    flex: 1;
+  }
+  .lightbox-people {
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+  .lightbox-people__hint {
+    display: none;
   }
 }
 </style>

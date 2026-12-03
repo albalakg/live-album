@@ -378,12 +378,6 @@ export default defineComponent({
           hidden: this.pendingDisplay <= 0,
         },
         {
-          title: "אנשים באלבום",
-          hint: "שמות, מיזוג והסתרה · פרימיום",
-          to: "/event/people",
-          icon: ACTION_ICONS.people,
-        },
-        {
           title: "WhatsApp",
           hint: "הזמנות וקמפיינים",
           to: "/event/whatsapp",

@@ -191,7 +191,8 @@ export default defineComponent({
   height: 16px;
   padding: 0 4px;
   border-radius: 999px;
-  background: #dc5b66;
+  /* deep rose: white text stays ≥ 7:1 (brand #dc5b66 was 3.6:1) */
+  background: #9a3036;
   color: #fff;
   font-size: 9px;
   font-weight: 800;

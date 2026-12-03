@@ -494,6 +494,58 @@ class EventPeopleService
         ];
     }
 
+    /**
+     * Which people appear in which asset, for the organizer's people filter in "all files".
+     * Empty when face recognition is off for the event (non-Premium).
+     *
+     * @return array<string, list<int>> asset id => person ids
+     */
+    public function assetPeopleMapForOrganizer(Event $event): array
+    {
+        if (!$this->eventHasFaceRecognition($event)) {
+            return [];
+        }
+
+        $rows = EventPersonAsset::query()
+            ->join('event_people', 'event_people.id', '=', 'event_person_assets.event_person_id')
+            ->where('event_people.event_id', $event->id)
+            ->orderBy('event_person_assets.event_asset_id')
+            ->orderBy('event_person_assets.event_person_id')
+            ->get(['event_person_assets.event_asset_id', 'event_person_assets.event_person_id']);
+
+        $map = [];
+        foreach ($rows as $row) {
+            $map[(string) $row->event_asset_id][] = (int) $row->event_person_id;
+        }
+
+        return $map;
+    }
+
+    /**
+     * Faces found in one asset (person id + normalized box), for names in the organizer lightbox.
+     *
+     * @return list<array{person_id: int, box: array|null}>
+     */
+    public function assetFacesForOrganizer(Event $event, int $assetId): array
+    {
+        if (!$this->eventHasFaceRecognition($event)) {
+            return [];
+        }
+
+        return EventFace::where('event_id', $event->id)
+            ->where('event_asset_id', $assetId)
+            ->whereNotNull('event_person_id')
+            ->orderBy('id')
+            ->get(['event_person_id', 'bounding_box'])
+            ->unique('event_person_id')
+            ->map(fn (EventFace $face) => [
+                'person_id' => (int) $face->event_person_id,
+                'box' => $this->normalizedBox($face->bounding_box),
+            ])
+            ->values()
+            ->all();
+    }
+
     public function personAssetsForGuest(Event $event, int $personId)
     {
         $person = EventPerson::where('event_id', $event->id)

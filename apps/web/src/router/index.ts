@@ -202,9 +202,10 @@ const routes: Array<RouteRecordRaw> = [
         component: () => import("../views/EventSaveTheDateView.vue"),
       },
       {
+        // "אלבום האירוע" parent: the guest-album link now lives in the files tab.
         path: "album",
         name: "eventAlbum",
-        component: () => import("../views/EventAlbumView.vue"),
+        redirect: { path: "/event/assets" },
       },
       {
         path: "assets",
@@ -212,9 +213,10 @@ const routes: Array<RouteRecordRaw> = [
         component: () => import("../views/EventAssetsView.vue"),
       },
       {
+        // People merged into the files tab as a filter (opens the full people list).
         path: "people",
         name: "eventPeople",
-        component: () => import("../views/EventPeopleView.vue"),
+        redirect: { path: "/event/assets", query: { people: "all" } },
       },
       {
         path: "moderation",

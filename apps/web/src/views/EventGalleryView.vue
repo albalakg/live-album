@@ -1,12 +1,6 @@
 <template>
   <div class="gallery-page">
-    <header class="page-head">
-      <p class="kicker">מסך חי</p>
-      <h1>אלבום חי</h1>
-      <p class="lede">
-        בחירת פריסה למסך באולם, מה מוצג עליו, וקישור לתצוגה המלאה.
-      </p>
-    </header>
+    <EventAlbumTabs />
 
     <section class="links-card">
       <h2>תצוגת המסך החי</h2>
@@ -123,6 +117,7 @@
 </template>
 
 <script lang="ts">
+import EventAlbumTabs from "@/components/event/album/EventAlbumTabs.vue";
 import MainButton from "@/components/library/buttons/MainButton.vue";
 import EventSwitchPanel, {
   SwitchItem,
@@ -152,6 +147,7 @@ export default defineComponent({
   name: "EventGalleryView",
 
   components: {
+    EventAlbumTabs,
     MainButton,
     CopyLinkButton,
     EventSwitchPanel,

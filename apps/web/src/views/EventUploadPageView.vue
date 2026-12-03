@@ -1,11 +1,6 @@
 <template>
   <div class="upload-page">
-    <header class="page-head">
-      <div>
-        <h1>עמוד העלאה לאורחים</h1>
-        <p class="lede">הגדרות תצוגה עם תצוגה מקדימה חיה בטלפון.</p>
-      </div>
-    </header>
+    <EventAlbumTabs />
 
     <div class="layout">
       <form class="settings" @submit.prevent="submit">
@@ -94,6 +89,7 @@
 </template>
 
 <script lang="ts">
+import EventAlbumTabs from "@/components/event/album/EventAlbumTabs.vue";
 import { defineComponent } from "vue";
 import type {
   NavigationGuardNext,
@@ -142,7 +138,8 @@ type ConfigKey =
 export default defineComponent({
   name: "EventUploadPageView",
 
-  components: { MainButton, CopyLinkButton, EventSwitchPanel, CoverTextSettings },
+  components: {
+    EventAlbumTabs, MainButton, CopyLinkButton, EventSwitchPanel, CoverTextSettings },
 
   data() {
     return {

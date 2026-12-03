@@ -1,13 +1,24 @@
 <template>
   <div class="qr-page">
-    <header class="page-head">
+    <EventAlbumTabs />
+    <section class="qr-purpose" aria-label="למה משמש כרטיס ה-QR">
+      <span class="qr-purpose__ico" aria-hidden="true"
+        ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <rect fill="none" x="4" y="4" width="7" height="7" rx="1.2" />
+          <rect fill="none" x="13" y="4" width="7" height="7" rx="1.2" />
+          <rect fill="none" x="4" y="13" width="7" height="7" rx="1.2" />
+          <path d="M14 14h2v2h-2zm3 0h3v3h-2v2h-3v-3h2z" fill="currentColor" stroke="none" /></svg
+      ></span>
       <div>
-        <h1>כרטיס QR</h1>
-        <p class="lede">
-          בחרו כרטיס, ראו אותו עם הקוד ושם האירוע, והורידו להדפסה. הספריות החדשות כוללות צבעי קוד וטקסט.
-        </p>
+        <strong>למה משמש כרטיס ה‑QR?</strong>
+        <p>מדפיסים את הכרטיס, שמים על השולחנות, והאורחים סורקים כדי להעלות תמונות לאלבום.</p>
+        <ol>
+          <li>בוחרים עיצוב ומורידים להדפסה</li>
+          <li>מניחים על השולחנות, בבר או בכניסה</li>
+          <li>הסריקה פותחת את עמוד ההעלאה של האירוע</li>
+        </ol>
       </div>
-    </header>
+    </section>
 
     <div class="page">
       <div class="qr-layout">
@@ -159,6 +170,7 @@
 </template>
 
 <script lang="ts">
+import EventAlbumTabs from "@/components/event/album/EventAlbumTabs.vue";
 import { IEvent } from "@/helpers/interfaces";
 import { defineComponent } from "vue";
 import html2canvas from "html2canvas";
@@ -203,6 +215,7 @@ export default defineComponent({
   name: "EventQRCardView",
 
   components: {
+    EventAlbumTabs,
     EventQR,
     QrCardFrame,
     QrCardGallery,
@@ -391,6 +404,59 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
+/* Dark explainer: light text and icon on deep ink (contrast ≥ 12:1). */
+.qr-purpose * {
+  color: inherit;
+}
+
+.qr-purpose {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  background: var(--deep, #12100e);
+  color: #fff;
+  border-radius: 18px;
+  padding: 16px 18px;
+  margin-bottom: 16px;
+}
+.qr-purpose__ico {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  display: grid;
+  place-items: center;
+}
+.qr-purpose__ico svg {
+  width: 22px;
+  height: 22px;
+}
+.qr-purpose strong {
+  display: block;
+  font-size: 1.02rem;
+  font-weight: 800;
+  margin-bottom: 2px;
+}
+.qr-purpose p {
+  margin: 0;
+  color: #ece6dc;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  font-weight: 500;
+}
+.qr-purpose ol {
+  margin: 8px 0 0;
+  padding: 0 1.1em 0 0;
+  color: #ece6dc;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.qr-purpose li {
+  margin: 2px 0;
+}
+
 .qr-page {
   color: var(--ink, #161310);
   overflow-x: clip;

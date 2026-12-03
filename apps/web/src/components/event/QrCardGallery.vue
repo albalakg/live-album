@@ -267,7 +267,7 @@ export default defineComponent({
 .qr-result-count {
   font-size: 0.82rem;
   font-weight: 700;
-  color: #8a8178;
+  color: #645c54;
   white-space: nowrap;
 }
 

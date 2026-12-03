@@ -57,6 +57,7 @@ import { isSearchEnabled, isSeatingEnabled, isWhatsAppMessagingEnabled } from "@
 import SearchCommandPalette from "@/components/search/SearchCommandPalette.vue";
 import SearchTriggerButton from "@/components/search/SearchTriggerButton.vue";
 import { IMobileScrollBarItem } from "@/helpers/interfaces";
+import { ALBUM_TABS, isAlbumPath } from "@/helpers/eventAlbum";
 
 const SIDEBAR_STORAGE_KEY = "snapshare.sidebarCollapsed";
 const SIDEBAR_EXPANDED_PX = 236;
@@ -128,7 +129,14 @@ export default defineComponent({
       return isWhatsAppMessagingEnabled();
     },
     searchNav(): { text: string; path: string }[] {
-      return this.items.map((i) => ({ text: i.text, path: i.path }));
+      const nav = this.items.map((i) => ({ text: i.text, path: i.path }));
+      // Album tabs stay searchable by name even though they share one menu item.
+      ALBUM_TABS.forEach((t) => {
+        if (!nav.some((n) => n.path === t.path && n.text === t.label)) {
+          nav.push({ text: t.label, path: t.path });
+        }
+      });
+      return nav;
     },
     hasEvent(): boolean {
       return Boolean(this.$store.getters["event/getEvent"]);
@@ -172,18 +180,14 @@ export default defineComponent({
       const items = [
         { text: "סקירה", path: "/event", isActive: false },
         { text: "פרטי האירוע", path: "/event/details", isActive: false },
-        { text: "אלבום חי", path: "/event/gallery", isActive: false },
-        { text: "עמוד העלאה", path: "/event/upload", isActive: false },
-        { text: "דף אירוע", path: "/event/page", isActive: false },
-        { text: "Save the Date", path: "/event/save-the-date", isActive: false },
-        { text: "כרטיס QR", path: "/event/qr", isActive: false },
         {
-          text: "כל הקבצים",
+          text: "אלבום האירוע",
           path: "/event/assets",
           isActive: false,
           badge: pending > 0 ? pending : undefined,
         },
-        { text: "אנשים", path: "/event/people", isActive: false },
+        { text: "דף אירוע", path: "/event/page", isActive: false },
+        { text: "Save the Date", path: "/event/save-the-date", isActive: false },
         { text: "טריוויה", path: "/event/trivia", isActive: false },
         { text: "אורחים", path: "/event/guests", isActive: false },
         ...(isSeatingEnabled()
@@ -199,6 +203,9 @@ export default defineComponent({
         if (item.path === "/event") {
           item.isActive =
             this.$route.path === "/event" || this.$route.path === "/event/";
+        } else if (item.path === "/event/assets") {
+          // One item for the whole album: files, upload page, QR and live screen tabs.
+          item.isActive = isAlbumPath(this.$route.path);
         } else {
           item.isActive =
             this.$route.path === item.path ||

@@ -550,6 +550,11 @@ const EventModule = {
       }
     },
 
+    /** Replace the selection (e.g. "select all" inside a people filter). */
+    SET_ASSETS_FOR_ASSETS_MANAGEMENT(state: IEventModuleState, ids: number[]) {
+      state.assetsManagement.assetsIds = Array.from(new Set(ids));
+    },
+
     SET_MODE_FOR_ASSETS_MANAGEMENT(
       state: IEventModuleState,
       mode: EventAssetsManagementModesType | null
@@ -1156,6 +1161,13 @@ const EventModule = {
       mode: boolean
     ) {
       context.commit("TOGGLE_ALL_ASSETS_IN_ASSETS_MANAGEMENT", mode);
+    },
+
+    setAssetsInAssetsManagement(
+      context: { commit: (arg0: string, arg1: number[]) => void },
+      ids: number[]
+    ) {
+      context.commit("SET_ASSETS_FOR_ASSETS_MANAGEMENT", ids);
     },
 
     setModeForAssetsManagement(

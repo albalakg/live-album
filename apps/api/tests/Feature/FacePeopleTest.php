@@ -243,6 +243,93 @@ class FacePeopleTest extends TestCase
         );
     }
 
+    public function test_organizer_asset_map_lists_people_per_asset(): void
+    {
+        $a1 = $this->makeAsset('m1.jpg');
+        $a2 = $this->makeAsset('m2.jpg');
+        $this->makeAsset('m3.jpg');
+
+        $p1 = EventPerson::create([
+            'event_id' => $this->event->id, 'rekognition_user_id' => 'map_1',
+            'display_name' => 'דנה', 'is_hidden' => false, 'photo_count' => 2,
+        ]);
+        $p2 = EventPerson::create([
+            'event_id' => $this->event->id, 'rekognition_user_id' => 'map_2',
+            'display_name' => null, 'is_hidden' => true, 'photo_count' => 1,
+        ]);
+        EventPersonAsset::create(['event_person_id' => $p1->id, 'event_asset_id' => $a1->id]);
+        EventPersonAsset::create(['event_person_id' => $p2->id, 'event_asset_id' => $a1->id]);
+        EventPersonAsset::create(['event_person_id' => $p1->id, 'event_asset_id' => $a2->id]);
+
+        $res = $this->actingAs($this->user, 'api')->getJson("/api/events/{$this->event->id}/people/asset-map");
+        $res->assertOk();
+        $map = $res->json('data.assets');
+        $this->assertSame([$p1->id, $p2->id], $map[(string) $a1->id]);
+        $this->assertSame([$p1->id], $map[(string) $a2->id]);
+        $this->assertCount(2, $map);
+    }
+
+    public function test_asset_map_is_empty_for_classic_event(): void
+    {
+        $this->order->subscription_id = SubscriptionEnum::CLASSIC_ID;
+        $this->order->save();
+
+        $res = $this->actingAs($this->user, 'api')->getJson("/api/events/{$this->event->id}/people/asset-map");
+        $res->assertOk();
+        $this->assertSame([], (array) $res->json('data.assets'));
+    }
+
+    public function test_asset_map_requires_event_owner(): void
+    {
+        $other = new User();
+        $other->role_id = RoleEnum::USER_ID;
+        $other->first_name = 'Other';
+        $other->last_name = 'User';
+        $other->email = 'face-other-' . uniqid() . '@example.com';
+        $other->password = 'Password1';
+        $other->status = StatusEnum::ACTIVE;
+        $other->save();
+
+        $res = $this->actingAs($other, 'api')->getJson("/api/events/{$this->event->id}/people/asset-map");
+        $this->assertNotSame(200, $res->status());
+    }
+
+    public function test_organizer_asset_faces_returns_people_and_boxes(): void
+    {
+        $asset = $this->makeAsset('f1.jpg');
+        $person = EventPerson::create([
+            'event_id' => $this->event->id, 'rekognition_user_id' => 'face_1',
+            'display_name' => 'יוסי', 'is_hidden' => false, 'photo_count' => 1,
+        ]);
+        \App\Models\EventFace::create([
+            'event_id' => $this->event->id,
+            'event_asset_id' => $asset->id,
+            'rekognition_face_id' => 'rf-' . uniqid(),
+            'event_person_id' => $person->id,
+            'confidence' => 99.1,
+            'bounding_box' => ['Left' => 0.2, 'Top' => 0.1, 'Width' => 0.3, 'Height' => 0.4],
+            'clustered' => true,
+        ]);
+        \App\Models\EventFace::create([
+            'event_id' => $this->event->id,
+            'event_asset_id' => $asset->id,
+            'rekognition_face_id' => 'rf-' . uniqid(),
+            'event_person_id' => null,
+            'confidence' => 90.0,
+            'bounding_box' => ['Left' => 0.6, 'Top' => 0.1, 'Width' => 0.1, 'Height' => 0.1],
+            'clustered' => false,
+        ]);
+
+        $res = $this->actingAs($this->user, 'api')
+            ->getJson("/api/events/{$this->event->id}/people/asset/{$asset->id}/faces");
+        $res->assertOk();
+        $faces = $res->json('data.faces');
+        $this->assertCount(1, $faces);
+        $this->assertSame($person->id, $faces[0]['person_id']);
+        $this->assertEqualsWithDelta(0.2, $faces[0]['box']['left'], 0.0001);
+        $this->assertEqualsWithDelta(0.4, $faces[0]['box']['height'], 0.0001);
+    }
+
     private function makeAsset(string $name): EventAsset
     {
         $asset = new EventAsset();

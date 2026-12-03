@@ -10,6 +10,12 @@
       :aria-selected="item.isActive"
     >
       <span>{{ item.text }}</span>
+      <span
+        v-if="item.badge"
+        class="mobile-scroll-bar-badge"
+        :aria-label="`${item.badge} ממתינים`"
+        >{{ item.badge }}</span
+      >
     </router-link>
   </div>
 </template>
@@ -27,10 +33,42 @@ export default defineComponent({
       required: true,
     },
   },
+
+  watch: {
+    activeIndex() {
+      this.$nextTick(() => this.revealActive());
+    },
+  },
+
+  computed: {
+    activeIndex(): number {
+      return this.items.findIndex((i) => i.isActive);
+    },
+  },
+
+  mounted() {
+    this.revealActive();
+  },
+
+  methods: {
+    /** Keep the current page's pill in view in the scrolling bar. */
+    revealActive() {
+      const root = this.$el as HTMLElement | null;
+      const el = root?.querySelector?.(".is-active") as HTMLElement | null;
+      if (el && typeof el.scrollIntoView === "function") {
+        el.scrollIntoView({ block: "nearest", inline: "center" });
+      }
+    },
+  },
 });
 </script>
 
 <style lang="scss" scoped>
+/* The app ships a global `* { color }` reset; labels inherit the pill colour. */
+.mobile-scroll-bar-item > span:not(.mobile-scroll-bar-badge) {
+  color: inherit;
+}
+
 .mobile-scroll-bar {
   display: flex;
   align-items: center;
@@ -67,9 +105,34 @@ export default defineComponent({
   }
 
   &.is-active {
-    color: var(--ink, #161310);
-    background: rgba(220, 91, 102, 0.16);
+    color: #fff;
+    background: var(--deep, #12100e);
     font-weight: 800;
   }
+
+  &.is-active:hover {
+    color: #fff;
+    background: #2a2521;
+  }
+}
+
+.mobile-scroll-bar-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mobile-scroll-bar-badge {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #9a3036;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  line-height: 1;
 }
 </style>

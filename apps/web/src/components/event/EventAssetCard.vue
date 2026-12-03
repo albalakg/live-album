@@ -107,6 +107,23 @@
         </button>
       </div>
 
+      <span
+        v-if="facePeople.length"
+        class="tile-faces"
+        :class="{ 'tile-faces--raised': showPendingFooter || showBlockedFooter || Boolean(moderationBadgeText) }"
+        :title="facePeople.map((p) => p.name).join(', ')"
+        aria-hidden="true"
+      >
+        <PersonFaceAvatar
+          v-for="p in facePeople.slice(0, 3)"
+          :key="p.id"
+          :person="p"
+          size="xs"
+          :hit="highlightIds.includes(p.id)"
+        />
+        <span v-if="facePeople.length > 3" class="tile-faces__more">+{{ facePeople.length - 3 }}</span>
+      </span>
+
       <div class="media-surface">
         <img
           v-if="asset.type === 'image'"
@@ -148,9 +165,13 @@ import {
 } from "@/helpers/enums";
 import { IEventAsset } from "@/helpers/interfaces";
 import { defineComponent, PropType } from "vue";
+import PersonFaceAvatar from "@/components/event/people/PersonFaceAvatar.vue";
+import type { FilterPerson } from "@/helpers/peopleFilter";
 
 export default defineComponent({
   name: "EventAssetCard",
+
+  components: { PersonFaceAvatar },
 
   emits: ["onClick", "open-asset-modal", "onUnblock", "onApprove", "onBlock"],
 
@@ -168,6 +189,18 @@ export default defineComponent({
     asset: {
       type: Object as PropType<IEventAsset>,
       required: true,
+    },
+
+    /** People recognised in this file (Premium people filter). */
+    people: {
+      type: Array as PropType<FilterPerson[]>,
+      default: () => [],
+    },
+
+    /** People currently filtered by: shown first with a gold ring. */
+    highlightIds: {
+      type: Array as PropType<number[]>,
+      default: () => [],
     },
 
     controls: {
@@ -233,6 +266,14 @@ export default defineComponent({
   },
 
   computed: {
+    facePeople(): FilterPerson[] {
+      const hi = this.highlightIds;
+      return [
+        ...this.people.filter((p) => hi.includes(p.id)),
+        ...this.people.filter((p) => !hi.includes(p.id)),
+      ];
+    },
+
     assetsIds(): number[] {
       return this.$store.getters["event/getManagedAssetsIds"];
     },
@@ -366,6 +407,37 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
+.tile-faces {
+  position: absolute;
+  inset-inline-end: 8px;
+  bottom: 8px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+
+  > * + * {
+    margin-inline-start: -8px;
+  }
+}
+
+.tile-faces--raised {
+  bottom: 44px;
+}
+
+.tile-faces__more {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #12100e;
+  color: #fff;
+  font-size: 0.66rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid #fff;
+}
+
 .gallery-asset-wrapper {
   position: relative;
   width: 100%;
@@ -490,15 +562,16 @@ export default defineComponent({
   height: 28px;
   border: 0;
   border-radius: 999px;
-  background: rgba(255, 252, 250, 0.82);
-  color: #8a8278;
+  background: rgba(255, 252, 250, 0.92);
+  color: #5e564e;
   display: grid;
   place-items: center;
   cursor: pointer;
   box-shadow: 0 2px 8px rgba(18, 16, 14, 0.16);
 }
 .tile-fav.on {
-  color: #dc5b66;
+  /* deep rose heart on the light chip (≥ 6:1) */
+  color: #9a3036;
 }
 .tile-fav .material-symbols-outlined {
   font-size: 1.05rem;
@@ -516,7 +589,7 @@ export default defineComponent({
   width: 26px;
   height: 26px;
   border-radius: 999px;
-  background: rgba(220, 91, 102, 0.92);
+  background: #9a3036;
   border: 1px solid transparent;
   color: #fff;
   box-shadow: 0 2px 8px rgba(18, 16, 14, 0.1);
@@ -528,7 +601,7 @@ export default defineComponent({
 }
 
 .tile-status--hidden {
-  background: rgba(220, 91, 102, 0.92);
+  background: #9a3036;
   border-color: transparent;
   color: #fff;
 }
@@ -547,12 +620,13 @@ export default defineComponent({
 }
 
 .tile-badge--pending {
-  background: rgba(230, 168, 23, 0.92);
-  color: #fff;
+  /* dark ink on amber (white on amber was 2:1) */
+  background: #e6a817;
+  color: #2a1c00;
 }
 
 .tile-badge--blocked {
-  background: rgba(198, 40, 40, 0.92);
+  background: #b3261e;
   color: #fff;
 }
 

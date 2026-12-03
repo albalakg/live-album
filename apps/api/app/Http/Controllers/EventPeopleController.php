@@ -79,6 +79,30 @@ class EventPeopleController extends Controller
         }
     }
 
+    public function organizerAssetMap(int $event_id, EventPeopleService $peopleService)
+    {
+        try {
+            $event = $this->assertOrganizerEvent($event_id);
+            return $this->successResponse(MessagesEnum::FACE_PEOPLE_FETCHED, [
+                'assets' => (object) $peopleService->assetPeopleMapForOrganizer($event),
+            ]);
+        } catch (Exception $ex) {
+            return $this->errorResponse($ex);
+        }
+    }
+
+    public function organizerAssetFaces(int $event_id, int $asset_id, EventPeopleService $peopleService)
+    {
+        try {
+            $event = $this->assertOrganizerEvent($event_id);
+            return $this->successResponse(MessagesEnum::FACE_PEOPLE_FETCHED, [
+                'faces' => $peopleService->assetFacesForOrganizer($event, $asset_id),
+            ]);
+        } catch (Exception $ex) {
+            return $this->errorResponse($ex);
+        }
+    }
+
     public function update(int $event_id, int $person_id, UpdateEventPersonRequest $request, EventPeopleService $peopleService)
     {
         try {
