@@ -1,15 +1,15 @@
 import { computed, ref } from "vue";
 import { defineStore } from "pinia";
-import { ENVIRONMENT_META } from "@/mock/sample-data";
-import type { AdminEnvironment } from "@/mock/types";
+import { ENVIRONMENTS } from "@/config/environments";
+import type { AdminEnvironment } from "@/types/admin-api";
 
+/** Which server the admin app talks to. Always starts on LOCAL; PROD needs an explicit confirmation. */
 export const useEnvironmentStore = defineStore("environment-store", () => {
   const current = ref<AdminEnvironment>("local");
   const confirmOpen = ref(false);
 
-  const meta = computed(() => ENVIRONMENT_META[current.value]);
+  const meta = computed(() => ENVIRONMENTS[current.value]);
   const isProd = computed(() => current.value === "prod");
-  const isReadOnly = computed(() => current.value === "prod");
 
   function requestEnvironment(next: AdminEnvironment) {
     if (next === current.value) return;
@@ -29,14 +29,5 @@ export const useEnvironmentStore = defineStore("environment-store", () => {
     confirmOpen.value = false;
   }
 
-  return {
-    current,
-    confirmOpen,
-    meta,
-    isProd,
-    isReadOnly,
-    requestEnvironment,
-    confirmProd,
-    cancelProd,
-  };
+  return { current, confirmOpen, meta, isProd, requestEnvironment, confirmProd, cancelProd };
 });

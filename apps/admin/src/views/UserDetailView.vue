@@ -1,43 +1,167 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
+import { AdminApiError } from "@/api/admin-client";
 import ActionButton from "@/components/ActionButton.vue";
-import ConfirmDialog from "@/components/ConfirmDialog.vue";
+import AuditTrailList from "@/components/AuditTrailList.vue";
 import EditUserDialog from "@/components/EditUserDialog.vue";
-import InfoDialog from "@/components/InfoDialog.vue";
 import PageHeader from "@/components/PageHeader.vue";
 import PlanBadge from "@/components/PlanBadge.vue";
+import ResetLinkDialog from "@/components/ResetLinkDialog.vue";
 import StatusBadge from "@/components/StatusBadge.vue";
-import { formatLongDate, formatShortDate } from "@/helpers/format-date";
-import { EVENT_TYPE_LABELS, fullName } from "@/mock/sample-data";
-import { useCatalogStore } from "@/stores/catalog-store";
+import { useEnvResource } from "@/composables/use-env-resource";
+import { eventTypeLabel, fullName } from "@/helpers/admin-labels";
+import { formatLongDate, formatNumber, formatShortDate } from "@/helpers/format-date";
+import { useMutationGuardStore } from "@/stores/mutation-guard-store";
+import { useSessionStore } from "@/stores/session-store";
+import { useToastStore } from "@/stores/toast-store";
+import type { AdminUser, AdminUserDetail, ResetLinkResult, UserEditPayload } from "@/types/admin-api";
 
 const props = defineProps<{ id: string }>();
-const catalog = useCatalogStore();
 const router = useRouter();
+const session = useSessionStore();
+const guard = useMutationGuardStore();
+const toast = useToastStore();
 
-const user = computed(() => catalog.userById.get(Number(props.id)));
-const events = computed(() => (user.value ? catalog.eventsForUser(user.value.id) : []));
+const userId = computed(() => Number(props.id));
+const { data, loading, error, notFound, reload } = useEnvResource(
+  () => session.api<AdminUserDetail>("GET", `/admin/users/${userId.value}`),
+  [userId]
+);
+const user = computed(() => data.value?.user ?? null);
+const isSelf = computed(() => user.value?.id === session.me?.id);
 
 const editOpen = ref(false);
-const resetOpen = ref(false);
-const impersonateOpen = ref(false);
-const statusOpen = ref(false);
+const editBusy = ref(false);
+const editErrors = ref<Record<string, string[]>>({});
+const editError = ref("");
 
-function saveUser(patch: { firstName: string; lastName: string; email: string }) {
-  if (!user.value) return;
-  if (catalog.updateUser(user.value.id, patch)) editOpen.value = false;
+const resetOpen = ref(false);
+const resetBusy = ref(false);
+const resetResult = ref<ResetLinkResult | null>(null);
+const resetError = ref("");
+
+const statusBusy = ref(false);
+
+function describeChanges(current: AdminUser, next: UserEditPayload): string[] {
+  const lines: string[] = [];
+  if (current.first_name !== next.first_name) lines.push(`שם פרטי: ${current.first_name} ← ${next.first_name}`);
+  if (current.last_name !== next.last_name) lines.push(`שם משפחה: ${current.last_name || "—"} ← ${next.last_name || "—"}`);
+  if (current.email !== next.email) lines.push(`אימייל: ${current.email} ← ${next.email}`);
+  return lines;
 }
 
-function confirmStatus() {
-  if (!user.value) return;
-  const next = user.value.status === "active" ? "disabled" : "active";
-  if (catalog.setUserStatus(user.value.id, next)) statusOpen.value = false;
+async function saveUser(next: UserEditPayload) {
+  const current = user.value;
+  if (!current) return;
+  const lines = describeChanges(current, next);
+  if (!lines.length) {
+    editOpen.value = false;
+    return;
+  }
+  const ok = await guard.confirm({
+    title: `לשמור את השינויים אצל ${fullName(current)}?`,
+    lines,
+    confirmLabel: "שמירת השינויים",
+  });
+  if (!ok) return;
+
+  editBusy.value = true;
+  editErrors.value = {};
+  editError.value = "";
+  try {
+    await session.api<AdminUser>("PATCH", `/admin/users/${current.id}`, next);
+    editOpen.value = false;
+    toast.show("פרטי המשתמש נשמרו");
+    await reload();
+  } catch (err) {
+    if (err instanceof AdminApiError && err.status === 422) {
+      editErrors.value = err.fieldErrors;
+      editError.value = Object.keys(err.fieldErrors).length ? "" : err.message;
+    } else {
+      editError.value = err instanceof Error ? err.message : "השמירה נכשלה";
+    }
+  } finally {
+    editBusy.value = false;
+  }
+}
+
+function openReset() {
+  resetResult.value = null;
+  resetError.value = "";
+  resetOpen.value = true;
+}
+
+async function createResetLink(sendEmail: boolean) {
+  const current = user.value;
+  if (!current) return;
+  const ok = await guard.confirm({
+    title: "ליצור קישור לאיפוס סיסמה?",
+    lines: [
+      `עבור ${current.email}.`,
+      sendEmail ? "הקישור יישלח גם במייל למשתמש." : "לא יישלח מייל.",
+    ],
+    confirmLabel: "יצירת קישור",
+  });
+  if (!ok) return;
+
+  resetBusy.value = true;
+  resetError.value = "";
+  try {
+    resetResult.value = await session.api<ResetLinkResult>(
+      "POST",
+      `/admin/users/${current.id}/password-reset-link`,
+      { send_email: sendEmail }
+    );
+    await reload();
+  } catch (err) {
+    resetError.value = err instanceof Error ? err.message : "יצירת הקישור נכשלה";
+  } finally {
+    resetBusy.value = false;
+  }
+}
+
+async function toggleStatus() {
+  const current = user.value;
+  if (!current) return;
+  const disabling = current.status !== "disabled";
+  const ok = await guard.confirm(
+    disabling
+      ? {
+          title: `להשבית את ${fullName(current)}?`,
+          lines: [
+            "המשתמש ינותק מכל המכשירים ולא יוכל להתחבר עד שיופעל מחדש.",
+            "האירועים והקבצים שלו לא נמחקים.",
+          ],
+          confirmLabel: "השבתת המשתמש",
+          destructive: true,
+          typeToConfirm: current.email,
+        }
+      : {
+          title: `להפעיל מחדש את ${fullName(current)}?`,
+          lines: ["המשתמש יוכל להתחבר שוב."],
+          confirmLabel: "הפעלת המשתמש",
+        }
+  );
+  if (!ok) return;
+
+  statusBusy.value = true;
+  try {
+    await session.api<AdminUser>("POST", `/admin/users/${current.id}/status`, {
+      status: disabling ? "disabled" : "active",
+    });
+    toast.show(disabling ? "המשתמש הושבת" : "המשתמש הופעל מחדש");
+    await reload();
+  } catch (err) {
+    toast.show(err instanceof Error ? err.message : "הפעולה נכשלה", "error");
+  } finally {
+    statusBusy.value = false;
+  }
 }
 </script>
 
 <template>
-  <div v-if="user">
+  <div v-if="user && data">
     <PageHeader :title="fullName(user)" :subtitle="user.email">
       <template #back>
         <router-link class="back-link" to="/users">
@@ -53,7 +177,7 @@ function confirmStatus() {
       <section class="panel">
         <div class="panel-head">
           <h2 class="panel-title">פרופיל</h2>
-          <StatusBadge :status="user.status" />
+          <StatusBadge kind="user" :status="user.status" />
         </div>
         <div class="kv-list" style="padding: 8px 18px 18px">
           <div class="kv-row">
@@ -65,12 +189,16 @@ function confirmStatus() {
             <span class="kv-value" dir="ltr">{{ user.email }}</span>
           </div>
           <div class="kv-row">
-            <span class="kv-label">טלפון לדוגמה</span>
-            <span class="kv-value" dir="ltr">{{ user.phone }}</span>
+            <span class="kv-label">תפקיד</span>
+            <span class="kv-value">{{ user.role === "admin" ? "אדמין" : "משתמש" }}</span>
+          </div>
+          <div class="kv-row">
+            <span class="kv-label">התחברות</span>
+            <span class="kv-value">{{ user.google_only ? "Google בלבד" : user.auth_provider === "google" ? "Google + סיסמה" : "אימייל וסיסמה" }}</span>
           </div>
           <div class="kv-row">
             <span class="kv-label">תאריך הרשמה</span>
-            <span class="kv-value">{{ formatLongDate(user.signedUpAt) }}</span>
+            <span class="kv-value">{{ formatLongDate(user.created_at) }}</span>
           </div>
           <div class="kv-row">
             <span class="kv-label">מסלול</span>
@@ -78,7 +206,11 @@ function confirmStatus() {
           </div>
           <div class="kv-row">
             <span class="kv-label">מספר אירועים</span>
-            <span class="kv-value">{{ events.length }}</span>
+            <span class="kv-value">{{ formatNumber(user.events_count) }}</span>
+          </div>
+          <div class="kv-row">
+            <span class="kv-label">מספר משתמש</span>
+            <span class="kv-value">{{ user.id }}</span>
           </div>
         </div>
       </section>
@@ -89,13 +221,26 @@ function confirmStatus() {
         </div>
         <div class="actions-stack" style="padding: 16px 18px 22px">
           <ActionButton label="עריכת שם ואימייל" variant="primary" @click="editOpen = true" />
-          <ActionButton label="שליחת קישור לאיפוס סיסמה" @click="resetOpen = true" />
           <ActionButton
-            :label="user.status === 'active' ? 'השבתת משתמש' : 'הפעלת משתמש'"
-            :variant="user.status === 'active' ? 'danger' : 'primary'"
-            @click="statusOpen = true"
+            label="קישור לאיפוס סיסמה"
+            :disabled="user.status !== 'active'"
+            tooltip="רק משתמש פעיל יכול לאפס סיסמה"
+            @click="openReset"
           />
-          <ActionButton label="תצוגת התחזות" variant="ghost" @click="impersonateOpen = true" />
+          <ActionButton
+            :label="user.status === 'disabled' ? 'הפעלת משתמש' : 'השבתת משתמש'"
+            :variant="user.status === 'disabled' ? 'primary' : 'danger'"
+            :busy="statusBusy"
+            :disabled="isSelf && user.status !== 'disabled'"
+            tooltip="אי אפשר להשבית את החשבון שלך"
+            @click="toggleStatus"
+          />
+          <ActionButton
+            label="תצוגת התחזות"
+            variant="ghost"
+            disabled
+            tooltip="עוד לא מחובר. יגיע בשלב הבא, אחרי אישור"
+          />
         </div>
       </section>
     </div>
@@ -116,61 +261,56 @@ function confirmStatus() {
         </thead>
         <tbody>
           <tr
-            v-for="event in events"
+            v-for="event in data.events"
             :key="event.id"
             tabindex="0"
             @click="router.push(`/events/${event.id}`)"
             @keydown.enter="router.push(`/events/${event.id}`)"
           >
-            <td>{{ event.name }}</td>
-            <td>{{ EVENT_TYPE_LABELS[event.type] }}</td>
-            <td>{{ formatShortDate(event.startsAt) }}</td>
+            <td>{{ event.name || `אירוע ${event.id}` }}</td>
+            <td>{{ eventTypeLabel(event.event_type) }}</td>
+            <td>{{ formatShortDate(event.starts_at) }}</td>
             <td><PlanBadge :plan="event.plan" /></td>
-            <td><StatusBadge :status="event.status" /></td>
+            <td><StatusBadge kind="event" :status="event.status" /></td>
           </tr>
         </tbody>
       </table>
-      <p v-if="!events.length" class="empty-state">למשתמש הזה אין אירועים בסביבה הנוכחית.</p>
+      <p v-if="!data.events.length" class="empty-state">למשתמש הזה אין אירועים.</p>
+    </section>
+
+    <section class="panel" style="margin-top: 16px">
+      <div class="panel-head">
+        <h2 class="panel-title">יומן פעולות ניהול</h2>
+      </div>
+      <AuditTrailList :entries="data.audit" />
     </section>
 
     <EditUserDialog
       v-if="editOpen"
       :user="user"
+      :busy="editBusy"
+      :errors="editErrors"
+      :error-message="editError"
       @save="saveUser"
       @cancel="editOpen = false"
     />
 
-    <InfoDialog v-if="resetOpen" title="קישור לאיפוס סיסמה" @close="resetOpen = false">
-      <p>
-        בהדגמה הזו לא נשלח מייל אמיתי. בפיתוח האמיתי יישלח קישור לאיפוס אל
-        <strong>{{ user.email }}</strong>.
-      </p>
-    </InfoDialog>
-
-    <InfoDialog v-if="impersonateOpen" title="תצוגת התחזות" @close="impersonateOpen = false">
-      <p>הפעולה הזו תופיע בגרסה הבאה, אחרי אישור הממשק.</p>
-      <p>
-        בפיתוח האמיתי היא תיפתח רק אחרי אישור, תתועד ביומן פעולות, ותוגבל לאירועים של המשתמש הזה
-        בלבד.
-      </p>
-    </InfoDialog>
-
-    <ConfirmDialog
-      v-if="statusOpen"
-      :title="user.status === 'active' ? 'להשבית את המשתמש?' : 'להפעיל את המשתמש מחדש?'"
-      :confirm-label="user.status === 'active' ? 'השבתה' : 'הפעלה'"
-      :variant="user.status === 'active' ? 'danger' : 'primary'"
-      @confirm="confirmStatus"
-      @cancel="statusOpen = false"
-    >
-      <p>
-        זו פעולת הדגמה בלבד. בגרסה האמיתית השינוי יישמר בשרת ויתועד ביומן הפעולות.
-      </p>
-    </ConfirmDialog>
+    <ResetLinkDialog
+      v-if="resetOpen"
+      :user="user"
+      :busy="resetBusy"
+      :result="resetResult"
+      :error-message="resetError"
+      @create="createResetLink"
+      @close="resetOpen = false"
+    />
   </div>
 
   <div v-else class="missing-page">
-    <PageHeader title="משתמש לא נמצא" subtitle="ייתכן שהוא קיים רק בסביבה האחרת">
+    <PageHeader
+      :title="notFound ? 'משתמש לא נמצא' : loading ? 'טוען…' : 'לא ניתן לטעון את המשתמש'"
+      :subtitle="notFound ? 'ייתכן שהוא קיים רק בסביבה האחרת' : error"
+    >
       <template #back>
         <router-link class="back-link" to="/users">חזרה למשתמשים</router-link>
       </template>

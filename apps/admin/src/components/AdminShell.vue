@@ -1,26 +1,44 @@
 <script setup lang="ts">
-import { computed } from "vue";
-import { useRoute } from "vue-router";
+import { computed, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import { storeToRefs } from "pinia";
 import EnvironmentSwitch from "@/components/EnvironmentSwitch.vue";
-import { useCatalogStore } from "@/stores/catalog-store";
+import MutationConfirmDialog from "@/components/MutationConfirmDialog.vue";
 import { useEnvironmentStore } from "@/stores/environment-store";
+import { useSessionStore } from "@/stores/session-store";
+import { useToastStore } from "@/stores/toast-store";
 
 const route = useRoute();
+const router = useRouter();
 const environment = useEnvironmentStore();
-const catalog = useCatalogStore();
-const { isProd, meta } = storeToRefs(environment);
-const { toastMessage } = storeToRefs(catalog);
+const session = useSessionStore();
+const toast = useToastStore();
+const { isProd, meta, current } = storeToRefs(environment);
+const { isSignedIn, me } = storeToRefs(session);
 
 const section = computed(() => {
   if (route.path.startsWith("/users")) return "users";
   if (route.path.startsWith("/events")) return "events";
+  if (route.path.startsWith("/login")) return "login";
   return "dashboard";
 });
+
+// Switching environment (or a 401) without a session for it sends you to that environment's sign-in.
+watch([isSignedIn, current], () => {
+  toast.clear();
+  if (!isSignedIn.value && route.name !== "login") {
+    router.replace({ name: "login", query: { redirect: route.fullPath } });
+  }
+});
+
+async function signOut() {
+  await session.logout();
+  router.replace({ name: "login" });
+}
 </script>
 
 <template>
-  <div class="admin-shell" :data-env="environment.current">
+  <div class="admin-shell" :data-env="environment.current" :data-section="section">
     <div v-if="isProd" class="prod-banner">
       <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <path
@@ -32,7 +50,7 @@ const section = computed(() => {
         <path d="M12 10v5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
         <circle cx="12" cy="17.2" r="1" fill="currentColor" />
       </svg>
-      <span>סביבת ייצור · קריאה בלבד · {{ meta.apiUrl }}</span>
+      <span>סביבת ייצור · כל שינוי נשמר בשרת האמיתי ודורש אישור · {{ meta.apiUrl }}</span>
     </div>
 
     <aside class="admin-sidebar">
@@ -41,7 +59,7 @@ const section = computed(() => {
         <div class="brand-sub">ממשק ניהול פנימי</div>
       </div>
 
-      <nav class="side-nav" aria-label="ניווט ראשי">
+      <nav v-if="isSignedIn" class="side-nav" aria-label="ניווט ראשי">
         <router-link
           class="nav-link"
           :class="{ 'is-active': section === 'dashboard' }"
@@ -86,14 +104,18 @@ const section = computed(() => {
       </nav>
 
       <p class="sidebar-foot">
-        שימוש פנימי בלבד. האפליקציה הזו לא תיפרס לציבור בשלב הזה.
-        הנתונים לדוגמה בלבד, בלי חיבור לשרת.
+        שימוש פנימי בלבד, למשתמשים עם תפקיד אדמין. רץ מקומית בשלב הזה.
+        כל פעולת שינוי מתועדת ביומן הפעולות בשרת.
       </p>
     </aside>
 
     <div class="admin-main">
       <div class="top-bar">
-        <div class="mock-pill">הדגמה לחיצה · אין חיבור לשרת</div>
+        <div v-if="isSignedIn && me" class="session-pill">
+          <span>מחובר/ת ל־{{ meta.label }} כ־<bdi dir="ltr">{{ me.email }}</bdi></span>
+          <button type="button" class="session-logout" @click="signOut">יציאה</button>
+        </div>
+        <div v-else class="session-pill">לא מחובר/ת ל־{{ meta.label }}</div>
         <EnvironmentSwitch />
       </div>
       <div class="page-body">
@@ -101,8 +123,12 @@ const section = computed(() => {
       </div>
     </div>
 
-    <div v-if="toastMessage" class="toast-stack">
-      <div class="toast-card" role="status">{{ toastMessage }}</div>
+    <div v-if="toast.message" class="toast-stack">
+      <div class="toast-card" :class="{ 'is-error': toast.tone === 'error' }" role="status">
+        {{ toast.message }}
+      </div>
     </div>
+
+    <MutationConfirmDialog />
   </div>
 </template>

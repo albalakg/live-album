@@ -1,57 +1,67 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useRouter } from "vue-router";
-import { storeToRefs } from "pinia";
 import PageHeader from "@/components/PageHeader.vue";
+import PaginationBar from "@/components/PaginationBar.vue";
 import PlanBadge from "@/components/PlanBadge.vue";
 import SearchField from "@/components/SearchField.vue";
 import StatusBadge from "@/components/StatusBadge.vue";
-import { formatShortDate, toDateInputValue } from "@/helpers/format-date";
+import { useEnvResource } from "@/composables/use-env-resource";
 import {
+  EVENT_STATUS_FILTERS,
   EVENT_STATUS_LABELS,
   EVENT_TYPE_LABELS,
-  PLAN_LABELS,
-} from "@/mock/sample-data";
-import type { EventStatus, EventType, PlanSlug } from "@/mock/types";
-import { useCatalogStore } from "@/stores/catalog-store";
+  PLAN_FILTERS,
+  eventTypeLabel,
+} from "@/helpers/admin-labels";
+import { formatNumber, formatShortDate } from "@/helpers/format-date";
+import { useSessionStore } from "@/stores/session-store";
+import type { AdminEvent, EventStatus, Paged } from "@/types/admin-api";
 
-const catalog = useCatalogStore();
 const router = useRouter();
-const { events } = storeToRefs(catalog);
+const session = useSessionStore();
 
 const query = ref("");
-const typeFilter = ref<"all" | EventType>("all");
-const statusFilter = ref<"all" | EventStatus>("all");
-const planFilter = ref<"all" | PlanSlug>("all");
+const debounced = ref("");
+const typeFilter = ref("");
+const statusFilter = ref<"" | EventStatus>("");
+const planFilter = ref<number | null>(null);
 const fromDate = ref("");
 const toDate = ref("");
+const page = ref(1);
 
-const types: EventType[] = [
-  "wedding",
-  "brit",
-  "barmitzvah",
-  "birthday",
-  "corporate",
-  "party",
-  "festival",
-];
-const statuses: EventStatus[] = ["active", "upcoming", "ended", "archived"];
-const plans: PlanSlug[] = ["demo", "classic", "premium"];
-
-const filtered = computed(() => {
-  const needle = query.value.trim().toLowerCase();
-  return events.value.filter((event) => {
-    if (typeFilter.value !== "all" && event.type !== typeFilter.value) return false;
-    if (statusFilter.value !== "all" && event.status !== statusFilter.value) return false;
-    if (planFilter.value !== "all" && event.plan !== planFilter.value) return false;
-    const day = toDateInputValue(event.startsAt);
-    if (fromDate.value && day < fromDate.value) return false;
-    if (toDate.value && day > toDate.value) return false;
-    if (!needle) return true;
-    const hay = `${event.name} ${catalog.ownerName(event)}`.toLowerCase();
-    return hay.includes(needle);
-  });
+let timer: ReturnType<typeof setTimeout> | undefined;
+watch(query, (value) => {
+  if (timer) clearTimeout(timer);
+  timer = setTimeout(() => {
+    debounced.value = value.trim();
+  }, 300);
 });
+watch([debounced, typeFilter, statusFilter, planFilter, fromDate, toDate], () => {
+  page.value = 1;
+});
+
+const types = Object.keys(EVENT_TYPE_LABELS);
+
+const params = computed(() => {
+  const p = new URLSearchParams({ page: String(page.value), per_page: "25" });
+  if (debounced.value) p.set("q", debounced.value);
+  if (typeFilter.value) p.set("event_type", typeFilter.value);
+  if (statusFilter.value) p.set("status", statusFilter.value);
+  if (planFilter.value) p.set("plan", String(planFilter.value));
+  if (fromDate.value) p.set("starts_from", fromDate.value);
+  if (toDate.value && (!fromDate.value || toDate.value >= fromDate.value)) p.set("starts_to", toDate.value);
+  return p.toString();
+});
+
+const { data, loading, error } = useEnvResource(
+  () => session.api<Paged<AdminEvent>>("GET", `/admin/events?${params.value}`),
+  [params]
+);
+
+const subtitle = computed(() =>
+  data.value ? `${formatNumber(data.value.meta.total)} אירועים לפי הסינון` : loading.value ? "טוען…" : ""
+);
 
 function openEvent(id: number) {
   router.push(`/events/${id}`);
@@ -60,10 +70,10 @@ function openEvent(id: number) {
 
 <template>
   <div>
-    <PageHeader title="אירועים" :subtitle="`${filtered.length} מתוך ${events.length}`" />
+    <PageHeader title="אירועים" :subtitle="subtitle" />
 
     <div class="toolbar">
-      <SearchField v-model="query" placeholder="חיפוש לפי שם אירוע או בעלים" />
+      <SearchField v-model="query" placeholder="חיפוש לפי שם, קוד, מספר או אימייל בעלים" />
       <label>
         <span class="field-label">מתאריך</span>
         <input v-model="fromDate" class="field-control" type="date" />
@@ -79,8 +89,8 @@ function openEvent(id: number) {
         <button
           type="button"
           class="filter-chip"
-          :class="{ 'is-selected': typeFilter === 'all' }"
-          @click="typeFilter = 'all'"
+          :class="{ 'is-selected': typeFilter === '' }"
+          @click="typeFilter = ''"
         >
           כל הסוגים
         </button>
@@ -102,13 +112,13 @@ function openEvent(id: number) {
         <button
           type="button"
           class="filter-chip"
-          :class="{ 'is-selected': statusFilter === 'all' }"
-          @click="statusFilter = 'all'"
+          :class="{ 'is-selected': statusFilter === '' }"
+          @click="statusFilter = ''"
         >
           כל הסטטוסים
         </button>
         <button
-          v-for="status in statuses"
+          v-for="status in EVENT_STATUS_FILTERS"
           :key="status"
           type="button"
           class="filter-chip"
@@ -122,23 +132,25 @@ function openEvent(id: number) {
         <button
           type="button"
           class="filter-chip"
-          :class="{ 'is-selected': planFilter === 'all' }"
-          @click="planFilter = 'all'"
+          :class="{ 'is-selected': planFilter === null }"
+          @click="planFilter = null"
         >
           כל המסלולים
         </button>
         <button
-          v-for="plan in plans"
-          :key="plan"
+          v-for="plan in PLAN_FILTERS"
+          :key="plan.id"
           type="button"
           class="filter-chip"
-          :class="{ 'is-selected': planFilter === plan }"
-          @click="planFilter = plan"
+          :class="{ 'is-selected': planFilter === plan.id }"
+          @click="planFilter = plan.id"
         >
-          {{ PLAN_LABELS[plan] }}
+          {{ plan.label }}
         </button>
       </div>
     </div>
+
+    <p v-if="error" class="form-error" role="alert">{{ error }}</p>
 
     <section class="panel">
       <table class="data-table">
@@ -153,25 +165,30 @@ function openEvent(id: number) {
             <th>קבצים</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody v-if="data">
           <tr
-            v-for="event in filtered"
+            v-for="event in data.items"
             :key="event.id"
             tabindex="0"
             @click="openEvent(event.id)"
             @keydown.enter="openEvent(event.id)"
           >
-            <td>{{ event.name }}</td>
-            <td>{{ catalog.ownerName(event) }}</td>
-            <td>{{ EVENT_TYPE_LABELS[event.type] }}</td>
-            <td>{{ formatShortDate(event.startsAt) }}</td>
+            <td>{{ event.name || `אירוע ${event.id}` }}</td>
+            <td>{{ event.owner.name || event.owner.email }}</td>
+            <td>{{ eventTypeLabel(event.event_type) }}</td>
+            <td>{{ formatShortDate(event.starts_at) }}</td>
             <td><PlanBadge :plan="event.plan" /></td>
-            <td><StatusBadge :status="event.status" /></td>
-            <td>{{ event.fileCount }} מתוך {{ event.fileLimit }}</td>
+            <td><StatusBadge kind="event" :status="event.status" /></td>
+            <td>
+              {{ formatNumber(event.files.total) }}
+              <template v-if="event.files.limit"> מתוך {{ formatNumber(event.files.limit) }}</template>
+            </td>
           </tr>
         </tbody>
       </table>
-      <p v-if="!filtered.length" class="empty-state">לא נמצאו אירועים לפי הסינון הזה.</p>
+      <p v-if="loading && !data" class="empty-state">טוען…</p>
+      <p v-else-if="data && !data.items.length" class="empty-state">לא נמצאו אירועים לפי הסינון הזה.</p>
+      <PaginationBar v-if="data" :meta="data.meta" @page="page = $event" />
     </section>
   </div>
 </template>

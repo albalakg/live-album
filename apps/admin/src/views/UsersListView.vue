@@ -1,34 +1,55 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useRouter } from "vue-router";
-import { storeToRefs } from "pinia";
 import PageHeader from "@/components/PageHeader.vue";
+import PaginationBar from "@/components/PaginationBar.vue";
 import PlanBadge from "@/components/PlanBadge.vue";
 import SearchField from "@/components/SearchField.vue";
 import StatusBadge from "@/components/StatusBadge.vue";
-import { formatShortDate } from "@/helpers/format-date";
-import { PLAN_LABELS, fullName } from "@/mock/sample-data";
-import type { PlanSlug, UserStatus } from "@/mock/types";
-import { useCatalogStore } from "@/stores/catalog-store";
+import { useEnvResource } from "@/composables/use-env-resource";
+import { PLAN_FILTERS, fullName } from "@/helpers/admin-labels";
+import { formatNumber, formatShortDate } from "@/helpers/format-date";
+import { useSessionStore } from "@/stores/session-store";
+import type { AdminUser, Paged } from "@/types/admin-api";
 
-const catalog = useCatalogStore();
 const router = useRouter();
-const { users } = storeToRefs(catalog);
+const session = useSessionStore();
 
 const query = ref("");
-const planFilter = ref<"all" | PlanSlug>("all");
-const statusFilter = ref<"all" | UserStatus>("all");
+const debounced = ref("");
+const planFilter = ref<number | null>(null);
+const statusFilter = ref<"" | "active" | "pending" | "disabled">("");
+const roleFilter = ref<"" | "admin">("");
+const page = ref(1);
 
-const filtered = computed(() => {
-  const needle = query.value.trim().toLowerCase();
-  return users.value.filter((user) => {
-    if (planFilter.value !== "all" && user.plan !== planFilter.value) return false;
-    if (statusFilter.value !== "all" && user.status !== statusFilter.value) return false;
-    if (!needle) return true;
-    const hay = `${fullName(user)} ${user.email}`.toLowerCase();
-    return hay.includes(needle);
-  });
+let timer: ReturnType<typeof setTimeout> | undefined;
+watch(query, (value) => {
+  if (timer) clearTimeout(timer);
+  timer = setTimeout(() => {
+    debounced.value = value.trim();
+  }, 300);
 });
+watch([debounced, planFilter, statusFilter, roleFilter], () => {
+  page.value = 1;
+});
+
+const params = computed(() => {
+  const p = new URLSearchParams({ page: String(page.value), per_page: "25" });
+  if (debounced.value) p.set("q", debounced.value);
+  if (planFilter.value) p.set("plan", String(planFilter.value));
+  if (statusFilter.value) p.set("status", statusFilter.value);
+  if (roleFilter.value) p.set("role", roleFilter.value);
+  return p.toString();
+});
+
+const { data, loading, error } = useEnvResource(
+  () => session.api<Paged<AdminUser>>("GET", `/admin/users?${params.value}`),
+  [params]
+);
+
+const subtitle = computed(() =>
+  data.value ? `${formatNumber(data.value.meta.total)} משתמשים לפי הסינון` : loading.value ? "טוען…" : ""
+);
 
 function openUser(id: number) {
   router.push(`/users/${id}`);
@@ -37,36 +58,36 @@ function openUser(id: number) {
 
 <template>
   <div>
-    <PageHeader title="משתמשים" :subtitle="`${filtered.length} מתוך ${users.length}`" />
+    <PageHeader title="משתמשים" :subtitle="subtitle" />
 
     <div class="toolbar">
-      <SearchField v-model="query" placeholder="חיפוש לפי שם או אימייל" />
+      <SearchField v-model="query" placeholder="חיפוש לפי שם, אימייל או מספר" />
       <div class="filter-row" role="group" aria-label="סינון לפי מסלול">
         <button
           type="button"
           class="filter-chip"
-          :class="{ 'is-selected': planFilter === 'all' }"
-          @click="planFilter = 'all'"
+          :class="{ 'is-selected': planFilter === null }"
+          @click="planFilter = null"
         >
           כל המסלולים
         </button>
         <button
-          v-for="slug in (['demo', 'classic', 'premium'] as PlanSlug[])"
-          :key="slug"
+          v-for="plan in PLAN_FILTERS"
+          :key="plan.id"
           type="button"
           class="filter-chip"
-          :class="{ 'is-selected': planFilter === slug }"
-          @click="planFilter = slug"
+          :class="{ 'is-selected': planFilter === plan.id }"
+          @click="planFilter = plan.id"
         >
-          {{ PLAN_LABELS[slug] }}
+          {{ plan.label }}
         </button>
       </div>
       <div class="filter-row" role="group" aria-label="סינון לפי סטטוס">
         <button
           type="button"
           class="filter-chip"
-          :class="{ 'is-selected': statusFilter === 'all' }"
-          @click="statusFilter = 'all'"
+          :class="{ 'is-selected': statusFilter === '' }"
+          @click="statusFilter = ''"
         >
           כל הסטטוסים
         </button>
@@ -81,13 +102,31 @@ function openUser(id: number) {
         <button
           type="button"
           class="filter-chip"
+          :class="{ 'is-selected': statusFilter === 'pending' }"
+          @click="statusFilter = 'pending'"
+        >
+          ממתין לאימות
+        </button>
+        <button
+          type="button"
+          class="filter-chip"
           :class="{ 'is-selected': statusFilter === 'disabled' }"
           @click="statusFilter = 'disabled'"
         >
           מושבת
         </button>
+        <button
+          type="button"
+          class="filter-chip"
+          :class="{ 'is-selected': roleFilter === 'admin' }"
+          @click="roleFilter = roleFilter === 'admin' ? '' : 'admin'"
+        >
+          אדמינים בלבד
+        </button>
       </div>
     </div>
+
+    <p v-if="error" class="form-error" role="alert">{{ error }}</p>
 
     <section class="panel">
       <table class="data-table">
@@ -101,24 +140,29 @@ function openUser(id: number) {
             <th>סטטוס</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody v-if="data">
           <tr
-            v-for="user in filtered"
+            v-for="user in data.items"
             :key="user.id"
             tabindex="0"
             @click="openUser(user.id)"
             @keydown.enter="openUser(user.id)"
           >
-            <td>{{ fullName(user) }}</td>
+            <td>
+              {{ fullName(user) }}
+              <span v-if="user.role === 'admin'" class="badge badge-role-admin">אדמין</span>
+            </td>
             <td class="cell-muted" dir="ltr">{{ user.email }}</td>
-            <td>{{ formatShortDate(user.signedUpAt) }}</td>
-            <td>{{ catalog.eventsForUser(user.id).length }}</td>
+            <td>{{ formatShortDate(user.created_at) }}</td>
+            <td>{{ formatNumber(user.events_count) }}</td>
             <td><PlanBadge :plan="user.plan" /></td>
-            <td><StatusBadge :status="user.status" /></td>
+            <td><StatusBadge kind="user" :status="user.status" /></td>
           </tr>
         </tbody>
       </table>
-      <p v-if="!filtered.length" class="empty-state">לא נמצאו משתמשים לפי הסינון הזה.</p>
+      <p v-if="loading && !data" class="empty-state">טוען…</p>
+      <p v-else-if="data && !data.items.length" class="empty-state">לא נמצאו משתמשים לפי הסינון הזה.</p>
+      <PaginationBar v-if="data" :meta="data.meta" @page="page = $event" />
     </section>
   </div>
 </template>

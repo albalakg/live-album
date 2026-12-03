@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Screenshots + WCAG contrast audit for the SnapShare admin mock."""
+"""Screenshots + WCAG contrast audit for the SnapShare admin app (real API).
+
+Env: ADMIN_URL (dev server), ADMIN_EMAIL / ADMIN_PASSWORD (an admin on BOTH configured APIs),
+ADMIN_USER_ID / ADMIN_EVENT_ID (records to open), ADMIN_SHOTS_DIR.
+Point VITE_API_URL_PROD at a local stand-in API when running this; it clicks "cancel" on every
+mutation dialog except one feature toggle on LOCAL, and never confirms anything on PROD.
+"""
 
 from __future__ import annotations
 
@@ -9,8 +15,12 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-BASE = os.environ.get("ADMIN_MOCK_URL", "http://127.0.0.1:5174")
-OUT = Path(os.environ.get("ADMIN_SHOTS_DIR", "/workspace/snapshare/phase1-shots/admin-mock"))
+BASE = os.environ.get("ADMIN_URL", "http://127.0.0.1:5174")
+EMAIL = os.environ["ADMIN_EMAIL"]
+PASSWORD = os.environ["ADMIN_PASSWORD"]
+USER_ID = os.environ.get("ADMIN_USER_ID", "1")
+EVENT_ID = os.environ.get("ADMIN_EVENT_ID", "1")
+OUT = Path(os.environ.get("ADMIN_SHOTS_DIR", "/workspace/snapshare/phase1-shots/admin-app"))
 OUT.mkdir(parents=True, exist_ok=True)
 
 CONTRAST_JS = r"""
@@ -136,24 +146,11 @@ CONTRAST_JS = r"""
 }
 """
 
-PAGES = [
-    ("local-dashboard", "/", "local"),
-    ("local-users", "/users", "local"),
-    ("local-user-detail", "/users/11", "local"),
-    ("local-events", "/events", "local"),
-    ("local-event-detail", "/events/101", "local"),
-    ("prod-dashboard", "/", "prod"),
-    ("prod-users", "/users", "prod"),
-    ("prod-user-detail", "/users/11", "prod"),
-    ("prod-events", "/events", "prod"),
-    ("prod-event-detail", "/events/101", "prod"),
-]
-
 
 def wait_ready(page):
     page.wait_for_load_state("networkidle")
     page.evaluate("() => document.fonts && document.fonts.ready")
-    page.wait_for_timeout(250)
+    page.wait_for_timeout(300)
 
 
 def ensure_env(page, env: str):
@@ -168,7 +165,28 @@ def ensure_env(page, env: str):
     else:
         page.click('.env-switch-btn[data-env="local"]')
         page.wait_for_selector('.admin-shell[data-env="local"]')
-    page.wait_for_timeout(200)
+    page.wait_for_timeout(300)
+
+
+def login_if_needed(page):
+    if page.locator(".login-card").count():
+        page.fill('input[name="email"]', EMAIL)
+        page.fill('input[name="password"]', PASSWORD)
+        page.click('.login-card button[type="submit"]')
+        page.wait_for_selector(".session-pill .session-logout")
+        wait_ready(page)
+
+
+def visit(page, path: str, env: str):
+    page.goto(BASE + path, wait_until="networkidle")
+    wait_ready(page)
+    ensure_env(page, env)
+    login_if_needed(page)
+    if not page.url.endswith(path):
+        page.goto(BASE + path, wait_until="networkidle")
+        wait_ready(page)
+        ensure_env(page, env)
+    wait_ready(page)
 
 
 def shot(page, name: str):
@@ -188,6 +206,11 @@ def audit(page, label: str, findings: list):
     return fails
 
 
+def snap(page, name, findings):
+    shot(page, name)
+    audit(page, name, findings)
+
+
 def hover_audit(page, selector: str, label: str, findings: list):
     loc = page.locator(selector).first
     if loc.count() == 0:
@@ -195,6 +218,21 @@ def hover_audit(page, selector: str, label: str, findings: list):
     loc.hover()
     page.wait_for_timeout(150)
     audit(page, label, findings)
+
+
+def cancel_dialog(page):
+    page.locator(".dialog-card .action-button-ghost").last.click()
+    page.wait_for_timeout(150)
+
+
+def pages_for(env):
+    return [
+        (f"{env}-dashboard", "/"),
+        (f"{env}-users", "/users"),
+        (f"{env}-user-detail", f"/users/{USER_ID}"),
+        (f"{env}-events", "/events"),
+        (f"{env}-event-detail", f"/events/{EVENT_ID}"),
+    ]
 
 
 def main():
@@ -205,109 +243,122 @@ def main():
             args=["--no-sandbox", "--font-render-hinting=none"],
         )
         page = browser.new_page(viewport={"width": 1440, "height": 900}, device_scale_factor=1)
+
+        # --- LOCAL: sign-in screen, then every page ---
         page.goto(BASE + "/", wait_until="networkidle")
         wait_ready(page)
+        snap(page, "local-login", findings)
+        page.fill('input[name="email"]', EMAIL)
+        page.fill('input[name="password"]', "wrong-password")
+        page.click('.login-card button[type="submit"]')
+        page.wait_for_selector(".login-card .form-error")
+        snap(page, "local-login-error", findings)
+        login_if_needed(page)
 
-        # --- LOCAL screens ---
-        ensure_env(page, "local")
-        for name, path, env in PAGES:
-            if env != "local":
-                continue
-            page.goto(BASE + path, wait_until="networkidle")
-            wait_ready(page)
-            ensure_env(page, "local")
-            shot(page, name)
-            audit(page, name, findings)
+        for name, path in pages_for("local"):
+            visit(page, path, "local")
+            snap(page, name, findings)
 
-        # edit dialog
-        page.goto(BASE + "/users/11", wait_until="networkidle")
-        wait_ready(page)
-        ensure_env(page, "local")
-        page.get_by_role("button", name="עריכת שם ואימייל").click()
-        page.wait_for_selector(".dialog-card")
-        shot(page, "local-user-edit-dialog")
-        audit(page, "local-user-edit-dialog", findings)
-        page.keyboard.press("Escape")
-        # close by clicking backdrop if still open
-        if page.locator(".dialog-card").count():
-            page.locator(".dialog-card button:has-text('ביטול')").click()
-
-        # change package dialog
-        page.goto(BASE + "/events/101", wait_until="networkidle")
-        wait_ready(page)
-        page.get_by_role("button", name="שינוי חבילה").click()
-        page.wait_for_selector(".dialog-card")
-        shot(page, "local-event-package-dialog")
-        audit(page, "local-event-package-dialog", findings)
-        page.locator(".dialog-card button:has-text('ביטול')").click()
-
-        # hover / selected states on local users
-        page.goto(BASE + "/users", wait_until="networkidle")
-        wait_ready(page)
+        # hover / selected states
+        visit(page, "/users", "local")
         hover_audit(page, ".data-table tbody tr", "local-users-row-hover", findings)
         page.locator(".filter-chip", has_text="פרימיום").click()
-        page.wait_for_timeout(100)
-        shot(page, "local-users-filtered")
-        audit(page, "local-users-filtered-selected", findings)
+        wait_ready(page)
+        snap(page, "local-users-filtered", findings)
         hover_audit(page, ".nav-link", "local-nav-hover", findings)
         hover_audit(page, ".action-button-ghost", "local-ghost-btn-hover", findings)
+        hover_audit(page, ".session-logout", "local-logout-hover", findings)
 
-        # prod confirm dialog
-        page.goto(BASE + "/", wait_until="networkidle")
+        # LOCAL dialogs: edit, reset link, disable (plain confirm, no typing in LOCAL)
+        visit(page, f"/users/{USER_ID}", "local")
+        page.get_by_role("button", name="עריכת שם ואימייל").click()
+        page.wait_for_selector(".dialog-card")
+        snap(page, "local-user-edit-dialog", findings)
+        cancel_dialog(page)
+        page.get_by_role("button", name="קישור לאיפוס סיסמה").click()
+        page.wait_for_selector(".dialog-card")
+        snap(page, "local-user-reset-dialog", findings)
+        cancel_dialog(page)
+        page.get_by_role("button", name="השבתת משתמש").click()
+        page.wait_for_selector(".dialog-card")
+        snap(page, "local-user-disable-confirm", findings)
+        cancel_dialog(page)
+        hover_audit(page, ".has-tooltip.is-blocked", "local-disabled-tooltip", findings)
+
+        # LOCAL feature toggle runs without a dialog (non-destructive); toggle twice to restore
+        visit(page, f"/events/{EVENT_ID}", "local")
+        page.locator(".toggle-button").nth(1).click()
+        page.wait_for_selector(".toast-card")
         wait_ready(page)
-        ensure_env(page, "local")
+        snap(page, "local-event-after-toggle", findings)
+        page.locator(".toggle-button").nth(1).click()
+        wait_ready(page)
+        page.get_by_role("button", name="העברה לארכיון").click()
+        page.wait_for_selector(".dialog-card")
+        snap(page, "local-event-archive-confirm", findings)
+        cancel_dialog(page)
+
+        # switch-to-PROD confirmation
         page.click('.env-switch-btn[data-env="prod"]')
         page.wait_for_selector(".dialog-card.is-prod-confirm")
-        shot(page, "local-prod-confirm-dialog")
-        audit(page, "local-prod-confirm-dialog", findings)
+        snap(page, "local-prod-switch-confirm", findings)
         page.click(".dialog-card.is-prod-confirm .action-button-danger")
         page.wait_for_selector('.admin-shell[data-env="prod"]')
         wait_ready(page)
+        snap(page, "prod-login", findings)
+        login_if_needed(page)
 
-        # --- PROD screens ---
-        for name, path, env in PAGES:
-            if env != "prod":
-                continue
-            page.goto(BASE + path, wait_until="networkidle")
-            wait_ready(page)
-            ensure_env(page, "prod")
-            shot(page, name)
-            audit(page, name, findings)
+        # --- PROD pages ---
+        for name, path in pages_for("prod"):
+            visit(page, path, "prod")
+            snap(page, name, findings)
 
-        # disabled tooltip on prod user detail
-        page.goto(BASE + "/users/11", wait_until="networkidle")
-        wait_ready(page)
-        ensure_env(page, "prod")
-        hover_audit(page, ".has-tooltip", "prod-disabled-tooltip", findings)
-        # wait for tooltip visible then screenshot
-        page.locator(".has-tooltip").first.hover()
+        # PROD confirmations (all cancelled)
+        visit(page, f"/users/{USER_ID}", "prod")
+        page.get_by_role("button", name="השבתת משתמש").click()
+        page.wait_for_selector(".dialog-card.is-prod-confirm")
+        snap(page, "prod-user-disable-type-to-confirm", findings)
+        page.fill(".type-confirm input", "partial")
+        audit(page, "prod-user-disable-typed-wrong", findings)
+        cancel_dialog(page)
+
+        page.get_by_role("button", name="עריכת שם ואימייל").click()
+        page.wait_for_selector(".dialog-card")
+        page.fill('.dialog-card input[type="text"]', "Changed")
+        page.click('.dialog-card button[type="submit"]')
+        page.wait_for_selector(".dialog-card.is-prod-confirm")
+        snap(page, "prod-user-edit-confirm", findings)
+        cancel_dialog(page)
+        if page.locator(".dialog-card").count():
+            cancel_dialog(page)
+
+        visit(page, f"/events/{EVENT_ID}", "prod")
+        page.locator(".toggle-button").first.click()
+        page.wait_for_selector(".dialog-card.is-prod-confirm")
+        snap(page, "prod-event-toggle-confirm", findings)
+        cancel_dialog(page)
+        page.get_by_role("button", name="העברה לארכיון").click()
+        page.wait_for_selector(".dialog-card.is-prod-confirm")
+        page.fill(".type-confirm input", EVENT_ID)
+        page.wait_for_timeout(150)
+        snap(page, "prod-event-archive-type-to-confirm", findings)
+        hover_audit(page, ".dialog-card .action-button-danger", "prod-archive-confirm-hover", findings)
+        cancel_dialog(page)
+        hover_audit(page, ".has-tooltip.is-blocked", "prod-disabled-tooltip", findings)
+        page.locator(".has-tooltip.is-blocked").first.hover()
         page.wait_for_timeout(200)
-        shot(page, "prod-user-detail-readonly-tooltip")
-        audit(page, "prod-user-detail-readonly-tooltip", findings)
+        snap(page, "prod-event-detail-tooltip", findings)
 
-        # prod event detail with disabled toggles
-        page.goto(BASE + "/events/101", wait_until="networkidle")
-        wait_ready(page)
-        ensure_env(page, "prod")
-        page.locator(".toggle-button").first.hover()
-        page.wait_for_timeout(200)
-        shot(page, "prod-event-detail-toggle-tooltip")
-        audit(page, "prod-event-detail-toggle-tooltip", findings)
-
-        # selected chip in prod
-        page.goto(BASE + "/events", wait_until="networkidle")
-        wait_ready(page)
-        ensure_env(page, "prod")
+        visit(page, "/events", "prod")
         page.locator(".filter-chip", has_text="חתונה").click()
-        page.wait_for_timeout(100)
-        shot(page, "prod-events-filtered")
-        audit(page, "prod-events-filtered-selected", findings)
+        wait_ready(page)
+        snap(page, "prod-events-filtered", findings)
+        hover_audit(page, ".data-table tbody tr", "prod-events-row-hover", findings)
 
         browser.close()
 
     report = {
         "fail_count": len(findings),
-        "screens_checked": sorted({f["screen"] for f in findings}) if findings else "all passed; see script coverage",
         "failures": findings,
     }
     report_path = OUT / "contrast-report.json"

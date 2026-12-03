@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { storeToRefs } from "pinia";
 import ConfirmDialog from "@/components/ConfirmDialog.vue";
+import { ENVIRONMENTS } from "@/config/environments";
 import { useEnvironmentStore } from "@/stores/environment-store";
+
+const prodUrl = ENVIRONMENTS.prod.apiUrl;
 
 const environment = useEnvironmentStore();
 const { current, confirmOpen, meta } = storeToRefs(environment);
@@ -44,9 +47,10 @@ const { current, confirmOpen, meta } = storeToRefs(environment);
     @confirm="environment.confirmProd()"
     @cancel="environment.cancelProd()"
   >
-    <p>סביבת הייצור תוצג במצב קריאה בלבד. פעולות שינוי יהיו כבויות עד לאישור נפרד.</p>
-    <p>הכתובת: https://server.snapshare-live.com</p>
-    <p>בשלב ההדגמה אין חיבור אמיתי לשרת — רק תצוגה של המצב.</p>
+    <p>בסביבת הייצור הנתונים אמיתיים, ושינויים נשמרים אצל לקוחות אמיתיים.</p>
+    <p>כל פעולת שינוי תבקש אישור, ופעולות הרסניות ידרשו הקלדה לאישור.</p>
+    <p dir="ltr">{{ prodUrl }}</p>
+    <p>ל־PROD יש התחברות נפרדת מ־LOCAL.</p>
   </ConfirmDialog>
 </template>
 
