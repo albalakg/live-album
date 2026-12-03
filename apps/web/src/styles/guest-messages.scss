@@ -35,7 +35,9 @@ svg.gi{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;str
 .stages button.on{background:var(--ink);color:#fff}
 .stages button.on i{background:var(--grad-ink);color:#fff}
 .stages button.on small{color:#cfc5b9}
-.stages button.done i{background:var(--ok-bg);color:var(--ok)}
+.stages button.done i{background:var(--ok-bg);color:var(--ok-ink)}
+.stages button:hover:not(.on){background:var(--cream-2)}
+.stages button.on:hover{background:#2a2521;color:#fff}
 .here{position:absolute;top:-9px;inset-inline-start:50%;transform:translateX(50%);font-style:normal;font-size:10px;font-weight:700;background:var(--grad-ink);color:#fff;border-radius:99px;padding:1px 7px;white-space:nowrap;box-shadow:0 2px 8px rgba(224,100,110,.35)}
 .view{padding:14px 16px 0;max-width:1180px}
 /* generic */
@@ -183,9 +185,11 @@ svg.gi{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;str
 .vars{display:flex;flex-wrap:wrap;gap:6px}
 .vars button{font-size:12.5px;border-radius:99px;padding:4px 10px;background:var(--paper);border:1px dashed var(--line-2);font-weight:600;max-width:100%;overflow-wrap:anywhere;text-align:start}
 .pick{display:flex;flex-wrap:wrap;gap:7px}
-.pick button{border:1px solid var(--line-2);background:var(--paper);border-radius:12px;padding:8px 12px;font-size:13.5px;font-weight:600}
+.pick button{border:1px solid var(--line-2);background:var(--paper);border-radius:12px;padding:8px 12px;font-size:13.5px;font-weight:600;color:var(--ink)}
 .pick button.on{border-color:var(--ink);background:var(--ink);color:#fff}
-.pick button small{display:block;font-size:11.5px;font-weight:500;opacity:.75}
+.pick button:hover:not(.on){border-color:var(--ink-2);background:var(--cream-2);color:var(--ink)}
+.pick button.on:hover{background:#2a2521;border-color:#2a2521;color:#fff}
+.pick button small{display:block;font-size:11.5px;font-weight:500;color:currentColor;opacity:.8}
 .sentence{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:11px 12px;font-size:14px}
 .sentence b{color:var(--coral-ink)}
 .q-list{display:grid;gap:0;background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden}
@@ -213,9 +217,19 @@ svg.gi{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;str
 .wa-bot{margin-top:8px}
 /* wizard */
 .wiz{max-width:760px;margin:0 auto}
-.wiz-steps{display:flex;gap:6px;margin:4px 0 14px}
-.wiz-steps span{flex:1;height:6px;border-radius:99px;background:var(--cream-2)}
-.wiz-steps span.on{background:var(--grad)}
+.wiz-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0 14px}
+.wiz-steps button{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--paper);border-radius:12px;padding:8px 10px;text-align:start;color:var(--ink)}
+.wiz-steps button i{font-style:normal;width:22px;height:22px;border-radius:99px;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--cream-2);color:var(--ink-2);flex:none}
+.wiz-steps button b{display:block;font-size:13px;line-height:1.25;font-weight:700}
+.wiz-steps button small{display:none;font-size:11px;color:var(--muted)}
+.wiz-steps button:hover:not(.on){border-color:var(--ink-2);background:var(--cream-2);color:var(--ink)}
+.wiz-steps button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.wiz-steps button.on i{background:var(--grad-ink);color:#fff}
+.wiz-steps button.on small{color:#cfc5b9}
+.wiz-steps button.done i{background:var(--ok-bg);color:var(--ok-ink)}
+.wiz-steps button.on:hover{background:#2a2521;border-color:#2a2521;color:#fff}
+.stage-pager{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:16px 0 8px;padding:4px 0 12px}
+.stage-pager .btn{min-width:0}
 .wiz h2{font-size:24px;font-weight:900;letter-spacing:-.3px;line-height:1.25}
 .wiz .lead{color:var(--muted);margin-top:4px}
 .etype{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -283,6 +297,10 @@ svg.gi{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;str
   .sheet-head{padding:16px 24px}
   .sheet-foot{padding:14px 24px}
   .toast{bottom:40px}
+  .wiz-steps button{padding:10px 12px;gap:10px}
+  .wiz-steps button i{width:26px;height:26px;font-size:13px}
+  .wiz-steps button b{font-size:14px}
+  .wiz-steps button small{display:block}
   .etype{grid-template-columns:repeat(6,1fr)}
   .big{font-size:52px}
   .hero{padding:24px}

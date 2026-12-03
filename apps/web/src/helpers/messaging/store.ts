@@ -88,10 +88,51 @@ export async function loadAll(eventId: number): Promise<void> {
   }
 }
 
+let saveSeq = 0;
+
+function copySettings(): MessagingSettings | null {
+  return gm.overview ? { ...gm.overview.settings } : null;
+}
+
+/** Guests without a personal channel override follow the event default; keep that in sync without waiting for a refetch. */
+function applyDefaultChannelLocally(ch: Channel): void {
+  if (!gm.audience) return;
+  gm.audience.default_channel = ch;
+  gm.audience.guests.forEach((g) => {
+    if (!g.override || !g.override.channel) g.channel = ch;
+  });
+}
+
+/**
+ * Write settings immediately in the UI, then persist in the background.
+ * The previous version waited for PUT /settings and (for the default channel) GET /audience
+ * before the "How to send" toggle moved, which made WhatsApp → SMS feel stuck.
+ */
 export async function saveSettings(patch: Partial<MessagingSettings>): Promise<void> {
-  const s = await messagingApi.saveSettings(gm.eventId, patch);
-  if (gm.overview) gm.overview.settings = { ...gm.overview.settings, ...s };
-  if ("guest_overrides" in patch || "default_channel" in patch) await refresh(["audience"]);
+  const seq = ++saveSeq;
+  const prevSettings = copySettings();
+  const prevAudience = "default_channel" in patch || "guest_overrides" in patch
+    ? (gm.audience ? { default_channel: gm.audience.default_channel, guests: gm.audience.guests.map((g) => ({ ...g })) } : null)
+    : null;
+  if (gm.overview) gm.overview.settings = { ...gm.overview.settings, ...patch };
+  if (patch.default_channel) applyDefaultChannelLocally(patch.default_channel);
+  try {
+    const s = await messagingApi.saveSettings(gm.eventId, patch);
+    if (seq !== saveSeq) return;
+    if (gm.overview) gm.overview.settings = { ...gm.overview.settings, ...s };
+    if ("guest_overrides" in patch || "default_channel" in patch) {
+      void refresh(["audience"]).then(() => undefined, () => undefined);
+    }
+  } catch (e) {
+    if (seq === saveSeq) {
+      if (gm.overview && prevSettings) gm.overview.settings = prevSettings;
+      if (prevAudience && gm.audience) {
+        gm.audience.default_channel = prevAudience.default_channel;
+        gm.audience.guests = prevAudience.guests;
+      }
+    }
+    throw e;
+  }
 }
 
 export function sendById(id: number | null | undefined): MessagingSend | null {
