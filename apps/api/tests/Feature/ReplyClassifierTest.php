@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\AiUsageLog;
 use App\Models\WhatsAppMessage;
+use App\Services\Messaging\Ai\AiReplyClassifier;
 use App\Services\Messaging\Ai\MockReplyClassifier;
 use App\Services\Messaging\Ai\OpenAiReplyClassifier;
 use App\Services\Messaging\Ai\ReplyClassifier;
@@ -116,6 +118,54 @@ class ReplyClassifierTest extends TestCase
         $this->assertSame(['status' => 1, 'party_size' => 10, 'meal' => 'טבעוני'], $m->suggestion); // clamped to max_party_size, unknown keys dropped
         $this->assertEquals(1.0, (float) $m->confidence);
         Http::assertSent(fn ($r) => $r['model'] === 'gpt-4o-mini' && $r['response_format']['type'] === 'json_object');
+    }
+
+    public function test_xai_classifier_result_is_sanitized_and_uses_the_ai_layer(): void
+    {
+        config(['ai.provider' => 'xai', 'ai.xai.api_key' => 'xai-test', 'ai.xai.backoff_ms' => 0]);
+        Http::fake(['api.x.ai/*' => Http::response([
+            'id' => 'resp_1', 'status' => 'completed', 'model' => 'grok-4.20-0309-non-reasoning',
+            'output' => [['type' => 'message', 'role' => 'assistant', 'content' => [['type' => 'output_text', 'text' => json_encode([
+                'intent' => 'rsvp_update', 'suggestion' => ['status' => 1, 'party_size' => 99, 'meal' => 'טבעוני', 'shuttle' => true, 'guest_id' => 5],
+                'confidence' => 1.7, 'note' => 'מגיעים, טבעוני',
+            ], JSON_UNESCAPED_UNICODE)]]]],
+            'usage' => ['input_tokens' => 300, 'output_tokens' => 40],
+        ])]);
+        $this->app->instance(ReplyClassifier::class, new AiReplyClassifier());
+        $g = $this->guest('דן', 2, ['phone' => '058' . random_int(1000000, 9999999), 'status' => 0]);
+        $this->inbound($g, 'נגיע כולנו, טבעונים');
+
+        $m = WhatsAppMessage::where('guest_id', $g->id)->where('direction', 'in')->latest('id')->first();
+        $this->assertSame('xai', $m->classifier);
+        $this->assertSame(['status' => 1, 'party_size' => 10, 'meal' => 'טבעוני'], $m->suggestion); // same sanitize() as before
+        $this->assertEquals(1.0, (float) $m->confidence);
+        Http::assertSent(fn ($r) => $r['text']['format']['type'] === 'json_object' && $r['temperature'] === 0.0 && $r['max_output_tokens'] === 400);
+        $log = AiUsageLog::where('feature', 'guest_parser')->latest('id')->first();
+        $this->assertSame([$this->user->id, $this->event->id, 'ok'], [$log->user_id, $log->event_id, $log->status]); // logged to the event owner
+    }
+
+    public function test_xai_failure_falls_back_to_rules_and_never_blocks_the_inbox(): void
+    {
+        config(['ai.provider' => 'xai', 'ai.xai.api_key' => 'xai-test', 'ai.xai.backoff_ms' => 0]);
+        Http::fake(['api.x.ai/*' => Http::response(['error' => 'down'], 500)]);
+        $this->app->instance(ReplyClassifier::class, new AiReplyClassifier());
+        $g = $this->guest('דן', 2, ['phone' => '058' . random_int(1000000, 9999999), 'status' => 0]);
+        $this->inbound($g, 'מגיעים רק 2, אני צמחונית');
+
+        $m = WhatsAppMessage::where('guest_id', $g->id)->where('direction', 'in')->latest('id')->first();
+        $this->assertSame('rules', $m->classifier);
+        $this->assertSame(['status' => 1, 'party_size' => 2, 'vegetarian_count' => 1], $m->suggestion);
+        Http::assertSentCount(1); // guest_parser has no retries: a slow model must not stall the webhook
+    }
+
+    public function test_factory_picks_the_ai_layer_only_with_a_key(): void
+    {
+        config(['whatsapp_messaging.ai.provider' => 'auto', 'whatsapp_messaging.ai.api_key' => null, 'ai.provider' => 'xai', 'ai.xai.api_key' => 'xai-test']);
+        $this->assertNull(ReplyClassifierFactory::make(), 'tests never reach a real model on auto');
+        config(['whatsapp_messaging.ai.provider' => 'ai']);
+        $this->assertSame('xai', ReplyClassifierFactory::name());
+        config(['ai.xai.api_key' => '']);
+        $this->assertSame('rules', ReplyClassifierFactory::name());
     }
 
     public function test_ai_failure_falls_back_to_rules(): void

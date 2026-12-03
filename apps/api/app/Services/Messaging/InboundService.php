@@ -156,6 +156,7 @@ class InboundService
         try {
             $out = $classifier->classify($text, [
                 'rules' => $rules,
+                'event_id' => (int) $guest->event_id,
                 'guest_first_name' => preg_split('/\s+/u', trim((string) $guest->full_name))[0] ?? null,
                 'party_size' => (int) $guest->party_size,
                 'max_party_size' => (int) ($cfg['max_party_size'] ?? 10),

@@ -35,7 +35,9 @@ return [
     'min_seats_per_table' => 2,
 
     'ai' => [
-        // auto = OpenAI when OPENAI_API_KEY is set, otherwise the local mock provider.
+        // auto = the AI layer (xAI Grok, config/ai.php) when XAI_API_KEY is set, else OpenAI when OPENAI_API_KEY is set, else the local mock.
+        // ai = always the AI layer; openai = legacy direct OpenAI; mock = local deterministic provider.
+        // With the AI layer the model/timeout/caps come from config/ai.php (feature seating_arrange); the OpenAI keys below are legacy.
         'provider' => env('SEATING_AI_PROVIDER', 'auto'),
         'model' => env('SEATING_AI_MODEL', 'gpt-4o-mini'),
         'api_key' => env('OPENAI_API_KEY'),

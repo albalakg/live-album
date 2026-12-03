@@ -57,9 +57,9 @@ return [
         ],
     ],
 
-    // Free-text reply classifier (suggestions; confident ones auto-apply — see auto_apply_confidence). auto = OpenAI when a key exists, else rules.
+    // Free-text reply classifier (suggestions; confident ones auto-apply — see auto_apply_confidence). auto = the AI layer (xAI Grok, config/ai.php feature guest_parser) when XAI_API_KEY is set, else OpenAI when a key exists, else rules.
     'ai' => [
-        'provider' => env('WHATSAPP_AI_PROVIDER', 'auto'), // auto | openai | mock | rules
+        'provider' => env('WHATSAPP_AI_PROVIDER', 'auto'), // auto | ai | openai | mock | rules
         'model'    => env('WHATSAPP_AI_MODEL', 'gpt-4o-mini'),
         'api_key'  => env('WHATSAPP_OPENAI_API_KEY', env('OPENAI_API_KEY')),
         'base_url' => env('OPENAI_BASE_URL', 'https://api.openai.com/v1'),

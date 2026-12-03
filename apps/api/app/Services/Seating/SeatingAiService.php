@@ -11,6 +11,9 @@ use App\Models\SeatingPlan;
 use App\Models\SeatingTable;
 use App\Services\Enums\EventGuestStatusEnum;
 use App\Services\Seating\Ai\SeatingAiPrompt;
+use App\Services\Ai\Support\AiPricing;
+use App\Services\Seating\Ai\AiSeatingProvider;
+use App\Services\Seating\Ai\RunAwareSeatingProvider;
 use App\Services\Seating\Ai\SeatingAiProvider;
 use App\Services\Seating\Ai\SeatingAiProviderFactory;
 use Illuminate\Support\Facades\DB;
@@ -80,6 +83,9 @@ class SeatingAiService
         if ($this->provider()->name() === 'mock') {
             return 0.0;
         }
+        if ($this->provider() instanceof AiSeatingProvider) {
+            return AiPricing::estimate($this->provider()->model(), $in, 0, $out);
+        }
 
         return $in / 1e6 * (float) config('seating.ai.price_in_per_m', 0.15)
             + $out / 1e6 * (float) config('seating.ai.price_out_per_m', 0.60);
@@ -143,7 +149,11 @@ class SeatingAiService
                     throw new SeatingHttpException('Seating problem is too large for one AI run', 422);
                 }
 
-                $raw = $this->provider()->propose($input);
+                $provider = $this->provider();
+                if ($provider instanceof RunAwareSeatingProvider) {
+                    $provider = $provider->forRun($event_id, $user_id);
+                }
+                $raw = $provider->propose($input);
                 [$accepted, $ai_unplaced] = $this->validateAi($problem, $raw);
                 $keep = $problem['kept'] + $accepted;
                 $result = $packer->pack($problem['tables'], $problem['guests'], $problem['constraints'], $keep);
@@ -165,7 +175,7 @@ class SeatingAiService
                 $run->tokens_in = (int) ($raw['tokens_in'] ?? 0);
                 $run->tokens_out = (int) ($raw['tokens_out'] ?? 0);
                 $run->model = (string) ($raw['model'] ?? $run->model);
-                $run->cost_usd = $this->cost($run->tokens_in, $run->tokens_out);
+                $run->cost_usd = isset($raw['cost_usd']) ? (float) $raw['cost_usd'] : $this->cost($run->tokens_in, $run->tokens_out);
             }
         } catch (SeatingHttpException $ex) {
             $run->status = 'failed';

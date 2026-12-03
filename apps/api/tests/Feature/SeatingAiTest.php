@@ -3,6 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\AiSeatingRun;
+use App\Models\AiUsageLog;
+use App\Services\Seating\Ai\AiSeatingProvider;
+use App\Services\Seating\Ai\SeatingAiProviderFactory;
 use App\Models\EventGuestGroup;
 use App\Services\Seating\Ai\SeatingAiProvider;
 use App\Services\Seating\SeatingPacker;
@@ -170,6 +173,64 @@ class SeatingAiTest extends TestCase
         $this->assertFalse($p->has(99999999));
 
         Http::assertSent(fn ($req) => str_contains($req->url(), '/chat/completions') && $req['temperature'] === 0 && $req->hasHeader('Authorization', 'Bearer sk-test'));
+    }
+
+    public function test_xai_proposal_goes_through_the_ai_layer_and_is_validated_and_repaired(): void
+    {
+        $g = $this->seedPlan();
+        config(['seating.ai.provider' => 'ai', 'ai.provider' => 'xai', 'ai.xai.api_key' => 'xai-test', 'ai.xai.backoff_ms' => 0]);
+        $content = json_encode(['assignments' => [
+            ['guest_id' => $g[0]->id, 'table_id' => $this->tables['a'], 'reason' => 'משפחה'],
+            ['guest_id' => $g[1]->id, 'table_id' => $this->tables['a'], 'reason' => 'משפחה'],
+            ['guest_id' => $g[2]->id, 'table_id' => $this->tables['a'], 'reason' => 'over capacity'], // 4+3+2 > 8 → repaired
+            ['guest_id' => $g[5]->id, 'table_id' => $this->tables['b'], 'reason' => 'declined'],     // not eligible → ignored
+            ['guest_id' => 99999999, 'table_id' => 1, 'reason' => 'hallucinated'],
+        ], 'unplaced' => []]);
+        Http::fake(['api.x.ai/*' => Http::response([
+            'id' => 'resp_1', 'status' => 'completed', 'model' => 'grok-4.20-0309-non-reasoning',
+            'output' => [['type' => 'message', 'role' => 'assistant', 'content' => [['type' => 'output_text', 'text' => $content]]]],
+            'usage' => ['input_tokens' => 900, 'output_tokens' => 120, 'cost_in_usd_ticks' => 1500000],
+        ])]);
+
+        $res = $this->api('POST', '/seating/ai/runs', ['engine' => 'ai'])->assertCreated();
+        $res->assertJsonPath('data.run.provider', 'xai');
+        $res->assertJsonPath('data.run.model', 'grok-4.20-0309-non-reasoning');
+        $res->assertJsonPath('data.run.tokens_in', 900);
+        $this->assertEqualsWithDelta(0.00015, $res->json('data.run.cost_usd'), 1e-9);
+        $p = collect($res->json('data.run.proposal'))->keyBy('guest_id');
+        $this->assertSame('ai', $p[$g[0]->id]['source']);
+        $this->assertSame('repaired', $p[$g[2]->id]['source']);
+        $this->assertFalse($p->has($g[5]->id));
+        $this->assertFalse($p->has(99999999));
+
+        // same prompt, temperature 0, structured output, nothing stored on the provider side
+        Http::assertSent(fn ($req) => str_contains($req->url(), '/responses') && $req['temperature'] === 0.0 && $req['store'] === false
+            && $req['text']['format']['type'] === 'json_schema' && $req['input'][0]['role'] === 'system'
+            && str_contains($req['input'][0]['content'], 'seating planner') && $req->hasHeader('Authorization', 'Bearer xai-test'));
+        $log = AiUsageLog::where('event_id', $this->event->id)->where('feature', 'seating_arrange')->first();
+        $this->assertSame([$this->user->id, 'ok', 900], [$log->user_id, $log->status, $log->input_tokens]);
+    }
+
+    public function test_ai_layer_cap_fails_the_run_with_429_and_is_not_counted(): void
+    {
+        $this->seedPlan();
+        config(['seating.ai.provider' => 'ai', 'ai.features.seating_arrange.max_calls_per_month' => 0]);
+
+        $this->api('POST', '/seating/ai/runs', ['engine' => 'ai'])->assertStatus(429)->assertJsonPath('data.code', 'ai_limit_exceeded');
+        $this->assertSame(1, AiSeatingRun::where('event_id', $this->event->id)->where('status', 'failed')->count());
+        $this->api('POST', '/seating/ai/runs', ['engine' => 'packer'])->assertCreated();
+    }
+
+    public function test_provider_factory_picks_the_ai_layer_only_with_a_key(): void
+    {
+        config(['seating.ai.provider' => 'auto', 'seating.ai.api_key' => null, 'ai.provider' => 'xai', 'ai.xai.api_key' => '']);
+        $this->assertSame('mock', SeatingAiProviderFactory::make()->name());
+        config(['ai.xai.api_key' => 'xai-test']);
+        $this->assertInstanceOf(AiSeatingProvider::class, SeatingAiProviderFactory::make());
+        config(['ai.enabled' => false]);
+        $this->assertSame('mock', SeatingAiProviderFactory::make()->name());
+        config(['ai.enabled' => true, 'seating.ai.provider' => 'openai', 'seating.ai.api_key' => 'sk-test']);
+        $this->assertSame('openai', SeatingAiProviderFactory::make()->name());
     }
 
     public function test_apply_on_stale_revision_needs_force(): void
