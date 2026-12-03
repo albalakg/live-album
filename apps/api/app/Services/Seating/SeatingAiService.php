@@ -16,11 +16,15 @@ use App\Services\Seating\Ai\AiSeatingProvider;
 use App\Services\Seating\Ai\RunAwareSeatingProvider;
 use App\Services\Seating\Ai\SeatingAiProvider;
 use App\Services\Seating\Ai\SeatingAiProviderFactory;
+use App\Services\Seating\Ai\SeatingRulesProvider;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
  * Smart arrange. Every run produces a preview only; the host applies or discards it.
+ * engine=ai (strategy "rules", the default): the model translates the instructions + guest notes into rules,
+ * SeatingRulesCompiler checks them against the event, SeatingPacker seats everyone, and every rule is checked
+ * against the result (run.explanation). Strategy "direct" (legacy) lets the model seat guests and repairs it.
  * engine=ai spends one unit of the per-event quota when it succeeds (failed runs are free);
  * engine=packer is the free deterministic fallback.
  */
@@ -66,8 +70,14 @@ class SeatingAiService
         $tables = $plan ? SeatingTable::where('plan_id', $plan->id)->count() : 0;
         $constraints = DB::table('seating_constraints')->where('event_id', $event_id)->count();
 
-        $tokens_in = 700 + $guests * 30 + $tables * 18 + $constraints * 14;
-        $tokens_out = 60 + $guests * 20;
+        if ($this->usesRules()) {
+            // rules prompt: compact guest list in, a short list of rules out (measured: ~60 guests -> ~3k in / ~1k out)
+            $tokens_in = 1100 + $guests * 30 + $tables * 12 + $constraints * 14;
+            $tokens_out = 350 + $guests * 8;
+        } else {
+            $tokens_in = 700 + $guests * 30 + $tables * 18 + $constraints * 14;
+            $tokens_out = 60 + $guests * 20;
+        }
         $usd = $this->cost($tokens_in, $tokens_out);
 
         return [
@@ -130,7 +140,7 @@ class SeatingAiService
             'engine'         => $engine,
             'provider'       => $engine === 'ai' ? $this->provider()->name() : 'packer',
             'model'          => $engine === 'ai' ? $this->provider()->model() : null,
-            'prompt_version' => $engine === 'ai' ? SeatingAiPrompt::VERSION : null,
+            'prompt_version' => $engine === 'ai' ? ($this->usesRules() ? SeatingAiPrompt::VERSION_RULES : SeatingAiPrompt::VERSION) : null,
             'status'         => 'pending',
             'base_revision'  => (int) $plan->revision,
             'options'        => $opts,
@@ -142,6 +152,14 @@ class SeatingAiService
             if ($engine === 'packer') {
                 $result = $packer->pack($problem['tables'], $problem['guests'], $problem['constraints'], $problem['kept']);
                 $repaired = 0;
+            } elseif ($this->usesRules()) {
+                [$result, $repaired, $explanation, $raw] = $this->runRules($event_id, $user_id, $problem, $opts, $packer);
+                $run->explanation = $explanation;
+                $run->tokens_in = (int) ($raw['tokens_in'] ?? 0);
+                $run->tokens_out = (int) ($raw['tokens_out'] ?? 0);
+                $run->model = (string) ($raw['model'] ?? $run->model);
+                $run->latency_ms = isset($raw['latency_ms']) ? (int) $raw['latency_ms'] : null;
+                $run->cost_usd = isset($raw['cost_usd']) ? (float) $raw['cost_usd'] : $this->cost($run->tokens_in, $run->tokens_out);
             } else {
                 $input = $this->aiInput($problem, $opts);
                 $tokens_guess = SeatingAiPrompt::estimateTokens(SeatingAiPrompt::system() . SeatingAiPrompt::user($input));
@@ -280,6 +298,90 @@ class SeatingAiService
             ->map(fn (AiSeatingRun $r) => $this->formatRun($r, null, null, false))->values()->all();
     }
 
+    /** Rules strategy: only for providers that can produce rules (the AI layer and the local mock). */
+    private function usesRules(): bool
+    {
+        return config('seating.ai.strategy', 'rules') !== 'direct' && $this->provider() instanceof SeatingRulesProvider;
+    }
+
+    /**
+     * @return array{0: array, 1: int, 2: array, 3: array} packer result, repaired count (always 0), explanation, provider meta
+     */
+    private function runRules(int $event_id, int $user_id, array $problem, array $opts, SeatingPacker $packer): array
+    {
+        $input = $this->rulesInput($problem, $opts);
+        $tokens_guess = SeatingAiPrompt::estimateTokens(SeatingAiPrompt::rulesSystem() . SeatingAiPrompt::rulesUser($input));
+        if ($tokens_guess > (int) config('seating.ai.max_input_tokens', 60000)) {
+            throw new SeatingHttpException('Seating problem is too large for one AI run', 422);
+        }
+
+        $provider = $this->provider();
+        if ($provider instanceof RunAwareSeatingProvider) {
+            $provider = $provider->forRun($event_id, $user_id);
+        }
+        /** @var SeatingRulesProvider $provider */
+        $raw = $provider->rules($input);
+
+        $compiler = new SeatingRulesCompiler($problem);
+        $compiled = $compiler->compile($raw);
+        $constraints = array_merge($problem['constraints'], $compiled['constraints']);
+        $result = $packer->pack($problem['tables'], $problem['guests'], $constraints, $problem['kept'], $compiled['prefs'], $compiled['affinity']);
+
+        foreach ($result['assignments'] as &$a) {
+            if ($a['source'] === 'packer') {
+                $a['source'] = 'rules';
+                $tags = $compiler->reasonTags($compiled['rules'], (int) $a['guest_id'], (int) $a['table_id']);
+                if ($tags) {
+                    $a['reason'] = mb_substr(implode(' · ', array_filter(array_merge([$a['reason']], $tags))), 0, 80);
+                }
+            }
+        }
+        unset($a);
+
+        $explanation = [
+            'strategy'   => 'rules',
+            'summary'    => mb_substr(trim((string) ($raw['summary'] ?? '')), 0, 400),
+            'rules'      => $compiler->evaluate($compiled['rules'], $result['assignments']),
+            'unresolved' => $compiled['unresolved'],
+            'stats'      => $compiler->stats($result['assignments']),
+        ];
+
+        return [$result, 0, $explanation, $raw];
+    }
+
+    /** Everything the model needs to resolve names and notes; no phones or emails. */
+    private function rulesInput(array $problem, array $opts): array
+    {
+        $people = [];
+        foreach ($problem['guests'] as $g) {
+            if ($g['group_id']) {
+                $people[$g['group_id']] = ($people[$g['group_id']] ?? 0) + $g['party'];
+            }
+        }
+        $groups = [];
+        $seen = [];
+        foreach ($problem['guests'] as $g) {
+            if ($g['group_id'] && !isset($seen[$g['group_id']])) {
+                $seen[$g['group_id']] = true;
+                $groups[] = array_filter(['id' => $g['group_id'], 'name' => $g['group_name'], 'side' => $g['side'], 'people' => $people[$g['group_id']]], fn ($v) => $v !== null);
+            }
+        }
+
+        return [
+            'mode'          => $opts['mode'],
+            'instructions'  => $opts['instructions'],
+            'fixture_kinds' => array_values(array_unique(array_filter(array_map(fn ($f) => $f['kind'] ?? null, $problem['fixtures']), fn ($k) => in_array($k, SeatingAiPrompt::TARGETS, true)))),
+            'groups'        => $groups,
+            'tables'        => $problem['tables'],
+            'guests'        => array_map(fn ($g) => [
+                'id' => $g['id'], 'name' => $g['name'], 'party_size' => $g['party'], 'kids' => $g['kids'] ?? 0,
+                'group_id' => $g['group_id'], 'side' => $g['side'], 'notes' => $g['notes'],
+                'maybe' => $g['status'] === EventGuestStatusEnum::MAYBE ? true : null,
+            ], $problem['guests']),
+            'constraints'   => $problem['constraints'],
+        ];
+    }
+
     private function assertCanRunAi(int $event_id): void
     {
         $q = $this->quota($event_id);
@@ -326,6 +428,7 @@ class SeatingAiService
                 'id'         => $g->id,
                 'name'       => (string) $g->full_name,
                 'party'      => max(1, (int) $g->party_size),
+                'kids'       => max(0, (int) $g->kids_count),
                 'group_id'   => $g->group_id ? (int) $g->group_id : null,
                 'group_name' => $group?->name,
                 'side'       => $g->side ?: $group?->side,
@@ -514,6 +617,8 @@ class SeatingAiService
             'tokens_in'     => (int) $run->tokens_in,
             'tokens_out'    => (int) $run->tokens_out,
             'cost_usd'      => (float) $run->cost_usd,
+            'latency_ms'    => $run->latency_ms === null ? null : (int) $run->latency_ms,
+            'strategy'      => $run->engine === 'ai' ? ($run->prompt_version === SeatingAiPrompt::VERSION_RULES ? 'rules' : 'direct') : null,
             'error'         => $run->status === 'failed' ? 'failed' : null,
             'summary'       => $summary,
             'created_at'    => optional($run->created_at)->toIso8601String(),
@@ -523,6 +628,7 @@ class SeatingAiService
             $out['proposal'] = $proposal;
             $out['unplaced'] = $run->unplaced ?? [];
             $out['warnings'] = $run->warnings ?? [];
+            $out['explanation'] = $run->explanation;
         }
 
         return $out;

@@ -116,8 +116,11 @@ class AiLayerTest extends TestCase
         $this->assertSame('vision-x', $r->model);
         $this->assertSame('vision', AiUsageLog::find($r->log_id)->tier);
 
-        // the image feature is vision by config
-        $this->assertSame('vision-x', Ai::feature('seating_layout_from_image')->forUser($this->user)->json($this->schema, $messages)->model);
+        // the hall-plan feature is vision_fast by config: a vision tier, so it is not switched to "vision"
+        config(['ai.models.vision_fast' => 'vision-fast-x']);
+        $r = Ai::feature('seating_layout_from_image')->forUser($this->user)->json($this->schema, $messages);
+        $this->assertSame('vision-fast-x', $r->model);
+        $this->assertSame('vision_fast', AiUsageLog::find($r->log_id)->tier);
     }
 
     public function test_provider_cost_wins_over_the_estimate(): void

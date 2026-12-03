@@ -9,20 +9,33 @@ namespace App\Services\Seating;
  *  - Each group is packed onto as few tables as possible, preferring tables with the same side.
  *  - "apart" pairs are avoided when any other table fits (warned, never blocked).
  *  - Never exceeds a table's seats; leftovers are returned as unplaced.
+ *  - Optional soft preferences (from the AI rules, see SeatingRulesCompiler): per-guest table scores
+ *    ("near the dance floor", "at table 3") and soft "prefer together" affinity between guests.
+ *    Groups with preferences are placed first so they get the tables they asked for.
  *  - Stable: same input → same output.
  */
 class SeatingPacker
 {
+    /** @var array<int, array<int, float>> */
+    private array $prefs = [];
+
+    /** @var array<int, array<int, bool>> */
+    private array $affinity = [];
+
     /**
      * @param array $tables      [['id','label','seats','side'], ...] in display order
      * @param array $guests      eligible guests [['id','name','party','group_id','group_name','side'], ...]
      * @param array $constraints [['type' => together|apart, 'guest_ids' => [...]], ...]
      * @param array $keep        guest_id => ['table_id' => int, 'seat' => ?int, 'reason' => ?string, 'source' => string]
      *                           assignments that must stay (fill mode / validated AI picks)
+     * @param array $prefs       guest_id => [table_id => score] soft table preferences (positive = wanted)
+     * @param array $affinity    guest_id => [guest_id => true] soft "prefer the same table"
      * @return array ['assignments' => [...], 'unplaced' => [...]]
      */
-    public function pack(array $tables, array $guests, array $constraints, array $keep = []): array
+    public function pack(array $tables, array $guests, array $constraints, array $keep = [], array $prefs = [], array $affinity = []): array
     {
+        $this->prefs = $prefs;
+        $this->affinity = $affinity;
         $tables = array_values($tables);
         $by_id = [];
         foreach ($guests as $g) {
@@ -119,11 +132,15 @@ class SeatingPacker
             $buckets[$gk]['min_id'] = min($buckets[$gk]['min_id'] ?? PHP_INT_MAX, $ids[0]);
             $buckets[$gk]['side'] = $by_id[$ids[0]]['side'] ?? null;
             $buckets[$gk]['name'] = $by_id[$ids[0]]['group_name'] ?? null;
+            $buckets[$gk]['pref'] = max($buckets[$gk]['pref'] ?? 0.0, ...array_map(fn ($id) => $this->prefWeight($id), $ids));
         }
+        // Groups with a table preference first (they compete for specific tables), then groups before loose guests, larger first.
         uksort($buckets, function ($a, $b) use ($buckets) {
+            $pa = $buckets[$a]['pref'] > 0 ? 0 : 1;
+            $pb = $buckets[$b]['pref'] > 0 ? 0 : 1;
             $ga = str_starts_with($a, 'g:') ? 0 : 1;
             $gb = str_starts_with($b, 'g:') ? 0 : 1;
-            return [$ga, -$buckets[$a]['size'], $buckets[$a]['min_id']] <=> [$gb, -$buckets[$b]['size'], $buckets[$b]['min_id']];
+            return [$pa, -$buckets[$a]['pref'], $ga, -$buckets[$a]['size'], $buckets[$a]['min_id']] <=> [$pb, -$buckets[$b]['pref'], $gb, -$buckets[$b]['size'], $buckets[$b]['min_id']];
         });
 
         $unplaced = [];
@@ -158,7 +175,9 @@ class SeatingPacker
 
             // Split by unit, largest first.
             $sorted = $bucket['units'];
-            usort($sorted, fn ($a, $b) => [-$a['size'], $a['ids'][0]] <=> [-$b['size'], $b['ids'][0]]);
+            // units that asked for a table go first, so a bigger unit of the same group does not take their seats
+            $pw = fn ($u) => max(0.0, ...array_map(fn ($id) => $this->prefWeight($id), $u['ids']));
+            usort($sorted, fn ($a, $b) => [-$pw($a), -$a['size'], $a['ids'][0]] <=> [-$pw($b), -$b['size'], $b['ids'][0]]);
             foreach ($sorted as $u) {
                 $pref = $cluster_table[$u['root']] ?? null;
                 $tid = $this->bestTable($table_by_id, $free, $groups_at, $members_at, $apart, $u['ids'], $u['size'], $gk, $side, $pref);
@@ -231,6 +250,12 @@ class SeatingPacker
                         $score -= 1000;
                     }
                 }
+                $score += $this->prefs[$id][$tid] ?? 0.0;
+                foreach (array_keys($this->affinity[$id] ?? []) as $mate) {
+                    if (isset($members_at[$tid][$mate])) {
+                        $score += 45;
+                    }
+                }
             }
             $score -= ($free[$tid] - $size) * 0.6; // tight fit
             $score -= $t['_order'] * 0.01;          // stable tie-break
@@ -241,6 +266,13 @@ class SeatingPacker
         }
 
         return $best;
+    }
+
+    private function prefWeight(int $id): float
+    {
+        $p = $this->prefs[$id] ?? [];
+
+        return $p === [] ? 0.0 : (float) max(0.0, max($p));
     }
 
     private function party(array $g): int

@@ -34,11 +34,22 @@ return [
     'max_seats_per_table' => 30,
     'min_seats_per_table' => 2,
 
+    // Hall photo / sketch -> editable tables (AI layer feature seating_layout_from_image, vision tier).
+    'layout_import' => [
+        'max_upload_kb' => (int) env('SEATING_LAYOUT_MAX_KB', 8192),
+        // Long side is scaled down to this before it is sent (fewer image tokens, same detail for a floor plan).
+        'max_side_px'   => (int) env('SEATING_LAYOUT_MAX_SIDE', 1600),
+        'default_seats' => 10,
+    ],
+
     'ai' => [
         // auto = the AI layer (xAI Grok, config/ai.php) when XAI_API_KEY is set, else OpenAI when OPENAI_API_KEY is set, else the local mock.
         // ai = always the AI layer; openai = legacy direct OpenAI; mock = local deterministic provider.
         // With the AI layer the model/timeout/caps come from config/ai.php (feature seating_arrange); the OpenAI keys below are legacy.
         'provider' => env('SEATING_AI_PROVIDER', 'auto'),
+        // rules  = the model turns the instructions + guest notes into rules, code seats the guests (default; ids and capacity always valid).
+        // direct = legacy: the model seats every guest itself and the packer repairs it (more tokens, slower).
+        'strategy' => env('SEATING_AI_STRATEGY', 'rules'),
         'model' => env('SEATING_AI_MODEL', 'gpt-4o-mini'),
         'api_key' => env('OPENAI_API_KEY'),
         'base_url' => env('OPENAI_BASE_URL', 'https://api.openai.com/v1'),

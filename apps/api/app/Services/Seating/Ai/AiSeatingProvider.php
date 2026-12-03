@@ -8,9 +8,11 @@ use App\Services\Ai\Data\AiMessage;
 
 /**
  * Smart arrange on the shared AI layer (xAI Grok; feature "seating_arrange" in config/ai.php).
- * Same prompt and same result shape as the old OpenAI provider; the model, retries, caps and usage log come from the layer.
+ *  - rules(): the default. Grok translates the host's requests + guest notes into structured rules; code seats the guests.
+ *  - propose(): legacy "model seats everyone" path (seating.ai.strategy = direct), validated and repaired by the packer.
+ * The model, retries, caps and usage log come from the layer.
  */
-class AiSeatingProvider implements RunAwareSeatingProvider
+class AiSeatingProvider implements RunAwareSeatingProvider, SeatingRulesProvider
 {
     public const FEATURE = 'seating_arrange';
 
@@ -54,6 +56,28 @@ class AiSeatingProvider implements RunAwareSeatingProvider
             'tokens_out'  => $result->usage->output_tokens,
             'model'       => $result->model,
             'cost_usd'    => $result->cost_usd,
+        ];
+    }
+
+    public function rules(array $input): array
+    {
+        $result = Ai::feature(self::FEATURE)
+            ->forUser($this->user_id)
+            ->forEvent($this->event_id)
+            ->json(SeatingAiPrompt::rulesSchema(), [
+                AiMessage::system(SeatingAiPrompt::rulesSystem()),
+                AiMessage::user(SeatingAiPrompt::rulesUser($input)),
+            ], 'seating_rules');
+
+        return [
+            'rules'      => $result->data['rules'] ?? [],
+            'unresolved' => $result->data['unresolved'] ?? [],
+            'summary'    => (string) ($result->data['summary'] ?? ''),
+            'tokens_in'  => $result->usage->input_tokens,
+            'tokens_out' => $result->usage->output_tokens,
+            'model'      => $result->model,
+            'cost_usd'   => $result->cost_usd,
+            'latency_ms' => $result->latency_ms,
         ];
     }
 

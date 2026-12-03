@@ -53,6 +53,9 @@ return [
         'reasoning' => env('AI_MODEL_REASONING', 'grok-4.20-0309-reasoning'),
         'strong'    => env('AI_MODEL_STRONG', 'grok-4.7'),
         'vision'    => env('AI_MODEL_VISION', 'grok-4.7'),
+        // Images without long thinking. Live test on 3 hall plans (Dec 2026): grok-4.20 non-reasoning read every table and
+        // fixture in ~5 s for ~$0.005; grok-4.7 took ~180 s and ~16k reasoning tokens (~$0.10) for the same plan.
+        'vision_fast' => env('AI_MODEL_VISION_FAST', 'grok-4.20-0309-non-reasoning'),
     ],
 
     // USD per 1M tokens (https://docs.x.ai/docs/models). Used only when the API does not report a cost itself.
@@ -88,6 +91,8 @@ return [
     'features' => [
         // Smart arrange (existing feature, runs through App\Services\Seating\Ai\AiSeatingProvider).
         // It has its own per-event quota (config/seating.php), so the monthly numbers are just a safety net.
+        // Since seat-rules-v1 the model only turns the instructions + guest notes into rules (~3k in / ~1k out for 60 invitations,
+        // ~5 s); code seats the guests. 16000 output tokens still leaves room for the legacy "direct" strategy.
         'seating_arrange' => $feature('seating_arrange', [
             'tier' => 'fast', 'max_output_tokens' => 16000, 'timeout' => 90, 'max_calls_per_month' => 200,
         ]),
@@ -96,9 +101,11 @@ return [
             'tier' => 'fast', 'max_output_tokens' => 2000, 'max_calls_per_month' => 150,
         ]),
         // Hall drawing / photo -> tables on the canvas.
+        // vision_fast by default (see models above). For very messy photos: AI_FEATURE_SEATING_LAYOUT_FROM_IMAGE_MODEL=grok-4.7
+        // (and raise its timeout: it thinks for minutes).
         'seating_layout_from_image' => $feature('seating_layout_from_image', [
-            'tier' => 'vision', 'max_output_tokens' => 6000, 'temperature' => null, 'timeout' => 90,
-            'max_calls_per_month' => 20, 'calls_per_minute' => 4,
+            'tier' => 'vision_fast', 'max_output_tokens' => 8000, 'temperature' => 0, 'timeout' => 60,
+            'max_calls_per_month' => 30, 'calls_per_minute' => 4,
         ]),
         // In-app assistant that acts through allowlisted tools, as the signed-in user.
         'assistant' => $feature('assistant', [

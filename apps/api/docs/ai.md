@@ -43,7 +43,8 @@ Settings: `config/ai.php`. Key: `XAI_API_KEY` in the server `.env` (never in the
 | `fast` | `grok-4.20-0309-non-reasoning` | the default: extraction, rules, recommendations, chat, simple tool use |
 | `reasoning` | `grok-4.20-0309-reasoning` | hard constraint problems. Same price per token but it *thinks*: a trivial prompt used ~1,100 output tokens and 8 s |
 | `strong` | `grok-4.7` | long multi-step assistant runs, difficult reasoning |
-| `vision` | `grok-4.7` | images (hall plans). Used automatically when a message contains an image |
+| `vision` | `grok-4.7` | hard images. Used automatically when a message contains an image and the feature's tier cannot see |
+| `vision_fast` | `grok-4.20-0309-non-reasoning` | images that need reading, not thinking (hall plans: ~5 s, ~$0.005 vs ~180 s, ~$0.10 on 4.7) |
 
 Reasoning tokens are billed as output - leave headroom in `max_output_tokens`. All four tiers accepted `temperature` in live checks (set it to `null` to leave it to the model).
 Change models in `.env` (`AI_MODEL_*`), not in code.

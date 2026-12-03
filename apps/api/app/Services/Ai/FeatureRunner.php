@@ -308,7 +308,8 @@ class FeatureRunner
 
     private function tierFor(array $messages): string
     {
-        return $this->hasImages($messages) && $this->feature->tier() !== 'vision' && !$this->feature->hasModelOverride() ? 'vision' : $this->feature->tier();
+        // vision tiers (vision, vision_fast) already see images; any other tier switches to "vision" for an image
+        return $this->hasImages($messages) && !str_starts_with($this->feature->tier(), 'vision') && !$this->feature->hasModelOverride() ? 'vision' : $this->feature->tier();
     }
 
     /** Explicit run override > per-feature env override > tier (images switch to the vision tier). */

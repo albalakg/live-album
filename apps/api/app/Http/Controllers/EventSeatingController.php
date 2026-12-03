@@ -6,6 +6,8 @@ use App\Http\Controllers\Concerns\SeatingResponses;
 use App\Http\Requests\SaveSeatingPlanRequest;
 use App\Http\Requests\SeatingAiRunRequest;
 use App\Http\Requests\SeatingConstraintRequest;
+use App\Http\Requests\SeatingLayoutImportRequest;
+use App\Services\Seating\Layout\LayoutImportService;
 use App\Services\Seating\SeatingAiService;
 use App\Services\Seating\SeatingService;
 use Illuminate\Http\Request;
@@ -81,5 +83,12 @@ class EventSeatingController extends Controller
     public function discard(int $event_id, int $run_id)
     {
         return $this->respond('Proposal discarded', fn () => $this->ai()->discard($event_id, $run_id, Auth::id()));
+    }
+
+    /** Hall photo / sketch -> layout preview (nothing is saved; the builder applies it through the normal save). */
+    public function layoutFromImage(int $event_id, SeatingLayoutImportRequest $request)
+    {
+        return $this->respond('Layout preview ready', fn () => (new LayoutImportService($this->seating()->crm()))
+            ->fromImage($event_id, Auth::id(), $request->file('image'), (string) $request->input('hint', '')));
     }
 }

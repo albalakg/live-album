@@ -178,7 +178,8 @@ class SeatingAiTest extends TestCase
     public function test_xai_proposal_goes_through_the_ai_layer_and_is_validated_and_repaired(): void
     {
         $g = $this->seedPlan();
-        config(['seating.ai.provider' => 'ai', 'ai.provider' => 'xai', 'ai.xai.api_key' => 'xai-test', 'ai.xai.backoff_ms' => 0]);
+        // legacy strategy: the model seats guests itself (the default "rules" strategy is covered in SeatingAiRulesTest)
+        config(['seating.ai.provider' => 'ai', 'seating.ai.strategy' => 'direct', 'ai.provider' => 'xai', 'ai.xai.api_key' => 'xai-test', 'ai.xai.backoff_ms' => 0]);
         $content = json_encode(['assignments' => [
             ['guest_id' => $g[0]->id, 'table_id' => $this->tables['a'], 'reason' => 'משפחה'],
             ['guest_id' => $g[1]->id, 'table_id' => $this->tables['a'], 'reason' => 'משפחה'],

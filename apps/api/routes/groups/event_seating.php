@@ -15,6 +15,8 @@ Route::group(['middleware' => 'auth:api'], function () {
     Route::put('{event_id}/seating/constraints/{constraint_id}', [EventSeatingController::class, 'updateConstraint'])->whereNumber('constraint_id');
     Route::delete('{event_id}/seating/constraints/{constraint_id}', [EventSeatingController::class, 'destroyConstraint'])->whereNumber('constraint_id');
 
+    Route::post('{event_id}/seating/layout/from-image', [EventSeatingController::class, 'layoutFromImage'])->middleware('throttle:6,1');
+
     Route::get('{event_id}/seating/ai/quota', [EventSeatingController::class, 'quota']);
     Route::get('{event_id}/seating/ai/runs', [EventSeatingController::class, 'runs']);
     Route::post('{event_id}/seating/ai/runs', [EventSeatingController::class, 'run'])->middleware('throttle:20,1');
