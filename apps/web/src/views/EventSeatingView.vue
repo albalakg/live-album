@@ -45,6 +45,7 @@
           <button class="gs-btn gs-btn-sm gs-btn-ghost hide-sm" type="button" :disabled="!board.selected.length" title="Delete" @click="board.deleteSelected()">מחיקה</button>
           <span class="sep" aria-hidden="true"></span>
           <button class="gs-btn gs-btn-sm gs-btn-gold" type="button" :disabled="!board.tables.length" @click="showSmart = true">שיבוץ חכם (AI)</button>
+          <button class="gs-btn gs-btn-sm" type="button" @click="showLayoutImport = true">ייבוא מתמונה (AI)</button>
           <button class="gs-btn gs-btn-sm" type="button" @click="showConstraints = true">אילוצים<span v-if="board.constraints.length"> ({{ board.constraints.length }})</span></button>
           <div v-if="board.warnings.length" class="menu-wrap">
             <button class="gs-btn gs-btn-sm warn-btn" type="button" :aria-expanded="warnMenu" @click="warnMenu = !warnMenu">⚠ {{ board.warnings.length }}</button>
@@ -62,11 +63,18 @@
         <button class="gs-btn gs-btn-sm gs-btn-deep" type="button" @click="railOpen = !railOpen">אורחים ({{ board.unseated.length }})</button>
         <button class="gs-btn gs-btn-sm" type="button" @click="addTable('round')">+ שולחן</button>
         <button class="gs-btn gs-btn-sm gs-btn-gold" type="button" :disabled="!board.tables.length" @click="showSmart = true">שיבוץ חכם</button>
+        <button class="gs-btn gs-btn-sm" type="button" @click="showLayoutImport = true">מתמונה</button>
       </nav>
       <div v-if="conflict" class="conflict" role="alert">
         <span>המפה נשמרה ממקום אחר (חלון או מכשיר נוסף). מה לעשות?</span>
         <button class="gs-btn gs-btn-sm" type="button" @click="loadServerVersion">לטעון את הגרסה השמורה</button>
         <button class="gs-btn gs-btn-sm gs-btn-deep" type="button" @click="keepMine">לשמור את הגרסה שלי</button>
+      </div>
+
+      <div v-if="undoBanner" class="undo-banner" role="status">
+        <span>{{ undoBanner }}</span>
+        <button class="gs-btn gs-btn-sm gs-btn-deep" type="button" @click="undoAi">ביטול השינוי</button>
+        <button class="gs-btn gs-btn-sm gs-btn-ghost" type="button" aria-label="סגירה" @click="undoBanner = ''">סגירה</button>
       </div>
 
       <div class="stage" :class="{ compact: isCompact }">
@@ -93,6 +101,7 @@
               </p>
               <div class="row">
                 <button class="gs-btn gs-btn-deep" type="button" @click="starter">תבנית לפי מספר האורחים</button>
+                <button class="gs-btn gs-btn-gold" type="button" @click="showLayoutImport = true">מתמונה של האולם (AI)</button>
                 <button class="gs-btn" type="button" @click="addTable('round')">+ שולחן ראשון</button>
               </div>
             </div>
@@ -145,6 +154,13 @@
       @applied="onApplied"
       @buy-topup="buy('seating_ai_topup')"
     />
+    <SeatingLayoutImportDialog
+      v-if="showLayoutImport"
+      :event-id="eventId"
+      :usd-to-ils="usdToIls"
+      @close="showLayoutImport = false"
+      @apply="onLayoutImport"
+    />
     <SeatingConstraintsDialog v-if="showConstraints" :event-id="eventId" @close="showConstraints = false" @changed="scheduleSave(0, true)" />
   </div>
 </template>
@@ -156,13 +172,14 @@ import SeatingGuestRail from "@/components/event/seating/SeatingGuestRail.vue";
 import SeatingTableInspector from "@/components/event/seating/SeatingTableInspector.vue";
 import SeatingSmartDialog from "@/components/event/seating/SeatingSmartDialog.vue";
 import SeatingConstraintsDialog from "@/components/event/seating/SeatingConstraintsDialog.vue";
+import SeatingLayoutImportDialog from "@/components/event/seating/SeatingLayoutImportDialog.vue";
 import { seatingApi } from "@/helpers/seating/api";
 import { AddonProductKey, startAddonCheckout } from "@/helpers/addons/api";
 import { SeatingBoard } from "@/helpers/seating/board";
 import { FIXTURE_DEFAULTS, GRID, isSeatable, party } from "@/helpers/seating/engine";
 import { apiData, apiError, apiStatus } from "@/helpers/seating/labels";
 import { buildXlsx, downloadBlob } from "@/helpers/seating/spreadsheet";
-import { AiQuota, Entitlement, EntitlementProduct, FixtureKind, PlanState, SeatingStateResponse, SeatingWarning, TableShape } from "@/helpers/seating/types";
+import { AiQuota, Entitlement, EntitlementProduct, Fixture, FixtureKind, PlanState, SeatTable, SeatingStateResponse, SeatingWarning, TableShape } from "@/helpers/seating/types";
 import { notify } from "@/helpers/notify";
 
 type SaveState = "idle" | "dirty" | "saving" | "saved" | "error" | "offline";
@@ -194,7 +211,7 @@ const SAVE_DEBOUNCE = 800;
 export default defineComponent({
   name: "EventSeatingView",
 
-  components: { SeatingCanvas, SeatingGuestRail, SeatingTableInspector, SeatingSmartDialog, SeatingConstraintsDialog },
+  components: { SeatingCanvas, SeatingGuestRail, SeatingTableInspector, SeatingSmartDialog, SeatingConstraintsDialog, SeatingLayoutImportDialog },
 
   setup() {
     const board = reactive(new SeatingBoard()) as SeatingBoard;
@@ -219,6 +236,10 @@ export default defineComponent({
       warnMenu: false,
       showSmart: false,
       showConstraints: false,
+      showLayoutImport: false,
+      undoBanner: "",
+      undoDepth: -1,
+      undoTimer: 0,
       railOpen: false,
       isPhone: false,
       isCompact: false,
@@ -244,6 +265,10 @@ export default defineComponent({
     },
     canvasApi(): CanvasApi | null {
       return (this.$refs.canvas as unknown as CanvasApi) || null;
+    },
+    usdToIls(): number {
+      const e = this.quota.estimate;
+      return e.cost_usd ? e.cost_ils / e.cost_usd : 3.7;
     },
     seatablePeople(): number {
       return this.board.guests.reduce((s, g) => (isSeatable(g) ? s + party(g) : s), 0);
@@ -330,6 +355,7 @@ export default defineComponent({
     window.clearTimeout(this.retryTimer);
     if (this.board.version !== this.savedVersion) {
       window.clearTimeout(this.saveTimer);
+      window.clearTimeout(this.undoTimer);
       this.save();
     }
   },
@@ -489,6 +515,26 @@ export default defineComponent({
       this.savedVersion = this.board.version;
       this.saveState = "saved";
       this.showSmart = false;
+      this.offerUndo("השיבוץ החכם הוחל על המפה.");
+    },
+    onLayoutImport(p: { tables: SeatTable[]; fixtures: Fixture[]; mode: "replace" | "add" }) {
+      const unseated = this.board.importLayout(p.tables, p.fixtures, p.mode);
+      this.showLayoutImport = false;
+      this.$nextTick(() => this.canvasApi?.fit());
+      this.offerUndo(`המפה מהתמונה הוחלה: ${p.tables.length} שולחנות${unseated ? `, ${unseated} אורחים חזרו לרשימה` : ""}.`);
+    },
+    /** One-click undo of the last AI change (same history as Ctrl+Z, so it is saved like any other edit). */
+    offerUndo(text: string) {
+      window.clearTimeout(this.undoTimer);
+      this.undoBanner = text;
+      this.undoDepth = this.board.hist.length;
+      this.undoTimer = window.setTimeout(() => (this.undoBanner = ""), 20000);
+    },
+    undoAi() {
+      // only when nothing else was done since (otherwise Ctrl+Z steps back one edit at a time)
+      if (this.board.hist.length === this.undoDepth) this.board.undo();
+      this.undoBanner = "";
+      window.clearTimeout(this.undoTimer);
     },
 
     /* ───────── toolbar ───────── */
@@ -707,7 +753,7 @@ export default defineComponent({
         }
         return;
       }
-      if (this.showSmart || this.showConstraints || !this.loaded || !this.entitlement.enabled) return;
+      if (this.showSmart || this.showConstraints || this.showLayoutImport || !this.loaded || !this.entitlement.enabled) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.closest("input, textarea, select, [contenteditable='true']") || t.isContentEditable)) return;
       const mod = e.ctrlKey || e.metaKey;
@@ -817,6 +863,24 @@ export default defineComponent({
   p {
     color: #5e564e;
     margin: 0 0 16px;
+  }
+}
+.undo-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: #dff1e5;
+  border: 1px solid #b9dcc5;
+  color: #14502f;
+  font-size: 14px;
+  font-weight: 700;
+  span {
+    color: #14502f;
+    flex: 1;
   }
 }
 .toolbar {

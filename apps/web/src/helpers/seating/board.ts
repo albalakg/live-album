@@ -235,6 +235,43 @@ export class SeatingBoard {
     this.commit();
   }
 
+  /**
+   * Put an imported layout (photo / sketch) on the map, as ONE undoable step.
+   * replace: the imported tables and fixtures replace the current ones; guests at removed tables become unseated.
+   * add: the imported pieces are placed to the right of the current map.
+   * Returns how many guests lost their seat.
+   */
+  importLayout(tables: SeatTable[], fixtures: Fixture[], mode: "replace" | "add"): number {
+    this.pushHist();
+    const fresh = tables.map((t) => applySize({ ...t, id: null, key: uid("n"), rot: t.rot || 0 }));
+    const freshFx = fixtures.map((f) => ({ ...f, id: uid("f"), rot: f.rot || 0 }));
+    let unseated = 0;
+    if (mode === "replace") {
+      unseated = Object.keys(this.seats).length;
+      this.tables = fresh;
+      this.fixtures = freshFx;
+      this.seats = {};
+    } else {
+      const right = this.tables.reduce((m, t) => Math.max(m, t.x + t.w), 0);
+      const rightFx = this.fixtures.reduce((m, f) => Math.max(m, f.x + f.w), right);
+      const minX = Math.min(...fresh.map((t) => t.x), ...freshFx.map((f) => f.x));
+      const dx = this.tables.length || this.fixtures.length ? snap(rightFx + GRID * 6 - minX) : 0;
+      let n = this.nextTableNumber();
+      const labels = new Set(this.tables.map((t) => t.label));
+      fresh.forEach((t) => {
+        t.x += dx;
+        if (labels.has(t.label)) t.label = `שולחן ${n++}`;
+      });
+      freshFx.forEach((f) => (f.x += dx));
+      this.tables = this.tables.concat(fresh);
+      this.fixtures = this.fixtures.concat(freshFx);
+    }
+    this.selected = [];
+    this.selectedSeat = null;
+    this.commit();
+    return unseated;
+  }
+
   duplicateSelected(): void {
     const tables = this.selected.map((id) => this.table(id)).filter(Boolean) as SeatTable[];
     const fixtures = this.selected.map((id) => this.fixture(id)).filter(Boolean) as Fixture[];

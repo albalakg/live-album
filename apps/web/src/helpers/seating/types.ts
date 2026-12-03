@@ -253,7 +253,47 @@ export interface ProposalAssignment {
   table_id: number;
   seat: number | null;
   reason: string | null;
-  source: "kept" | "ai" | "packer" | "repaired";
+  source: "kept" | "ai" | "packer" | "repaired" | "rules";
+}
+
+export type AiRuleType = "together" | "apart" | "near" | "away_from" | "at_table";
+export type AiRuleTarget = "dance" | "stage" | "bar" | "dj" | "door" | "buffet" | "chuppah";
+
+/** One request the AI understood, checked by code against the proposal. */
+export interface AiRuleResult {
+  id: number;
+  type: AiRuleType;
+  strength: "must" | "prefer";
+  target: AiRuleTarget | null;
+  guest_ids: number[];
+  group_ids: number[];
+  table_ids: number[];
+  people: number;
+  source: string;
+  explanation: string;
+  status: "met" | "partial" | "unmet" | "not_seated";
+  ok: number;
+  total: number;
+  dropped_ids: number;
+}
+
+export interface AiRunExplanation {
+  strategy: "rules";
+  summary: string;
+  rules: AiRuleResult[];
+  unresolved: { request: string; reason: string }[];
+  stats: { groups_total: number; groups_whole: number; side_checked: number; side_match: number };
+}
+
+/** Photo / sketch -> layout preview (nothing saved until the host applies it). */
+export interface LayoutImportResult {
+  tables: SeatTable[];
+  fixtures: Fixture[];
+  stats: { tables: number; seats: number; fixtures: number; seats_guessed: number; spread: number };
+  summary: string;
+  confidence: "low" | "medium" | "high";
+  image: { width: number; height: number };
+  ai: { model: string; tokens_in: number; tokens_out: number; cost_usd: number; latency_ms: number; prompt: string };
 }
 
 export interface AiRun {
@@ -268,6 +308,8 @@ export interface AiRun {
   tokens_in: number;
   tokens_out: number;
   cost_usd: number;
+  latency_ms?: number | null;
+  strategy?: "rules" | "direct" | null;
   summary: {
     assignments: number;
     unplaced: number;
@@ -280,6 +322,7 @@ export interface AiRun {
   proposal?: ProposalAssignment[];
   unplaced?: { guest_id: number; reason: string }[];
   warnings?: SeatingWarning[];
+  explanation?: AiRunExplanation | null;
   created_at: string | null;
 }
 

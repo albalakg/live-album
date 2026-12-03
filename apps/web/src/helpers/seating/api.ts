@@ -10,6 +10,7 @@ import {
   ImportCommitResponse,
   ImportPreviewResponse,
   ImportRow,
+  LayoutImportResult,
   PlanState,
   SaveResponse,
   SeatTable,
@@ -89,6 +90,15 @@ export const seatingApi = {
     axios
       .post(`${base(eventId)}/seating/ai/runs/${runId}/apply`, { force })
       .then((r) => unwrap<PlanState & { run: AiRun; quota: AiQuota; dropped: number[] }>(r)),
+  /** Hall photo / sketch -> layout preview. Nothing is saved on the server. */
+  layoutFromImage: (eventId: number, file: File, hint = "") => {
+    const form = new FormData();
+    form.append("image", file);
+    if (hint.trim()) form.append("hint", hint.trim());
+    return axios
+      .post(`${base(eventId)}/seating/layout/from-image`, form, { timeout: 90000 })
+      .then((r) => unwrap<LayoutImportResult>(r));
+  },
   discard: (eventId: number, runId: number) =>
     axios.post(`${base(eventId)}/seating/ai/runs/${runId}/discard`).then((r) => unwrap<{ run: AiRun; quota: AiQuota }>(r)),
 };

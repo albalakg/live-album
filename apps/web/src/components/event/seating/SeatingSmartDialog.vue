@@ -60,7 +60,9 @@
       <template v-else-if="phase === 'preview' && run_">
         <h2>הצעת שיבוץ</h2>
         <p class="gs-dialog-lede">
-          {{ run_.engine === "ai" ? "הצעה של ה-AI" : "סידור אוטומטי" }}. בדקו, ואם זה נראה טוב אשרו כדי להחיל על המפה.
+          <template v-if="run_.engine === 'ai' && run_.explanation">ה-AI תרגם את הבקשות וההערות לכללים, והמערכת שיבצה לפיהם, לפי הקבוצות והמקום בכל שולחן.</template>
+          <template v-else>{{ run_.engine === "ai" ? "הצעה של ה-AI" : "סידור אוטומטי" }}.</template>
+          בדקו, ואם זה נראה טוב אשרו כדי להחיל על המפה.
         </p>
         <div class="sum-grid">
           <div class="sum"><strong>{{ newCount }}</strong><span>יושבו עכשיו</span></div>
@@ -68,6 +70,34 @@
           <div class="sum"><strong>{{ (run_.unplaced || []).length }}</strong><span>לא נמצא מקום</span></div>
           <div class="sum"><strong>{{ run_.summary?.tables_used ?? 0 }}</strong><span>שולחנות</span></div>
         </div>
+        <section v-if="explanation" class="ai-understood" aria-label="מה ה-AI הבין">
+          <h3>מה ה-AI הבין מהבקשות</h3>
+          <p v-if="explanation.summary" class="ai-summary">{{ explanation.summary }}</p>
+          <ul v-if="explanation.rules.length" class="rule-list">
+            <li v-for="r in explanation.rules" :key="r.id" class="rule" :class="'st-' + r.status">
+              <span class="rule-badge" :aria-label="statusText(r.status)">{{ statusIcon(r.status) }}</span>
+              <span class="rule-text">
+                <b>{{ r.explanation }}</b>
+                <small>{{ ruleWho(r) }}<template v-if="r.source"> · "{{ r.source }}"</template></small>
+              </span>
+              <span class="rule-count" :title="statusText(r.status)">{{ statusText(r.status) }}<span v-if="r.total > 1" class="rule-frac" dir="ltr">{{ r.ok }}/{{ r.total }}</span></span>
+            </li>
+          </ul>
+          <p v-else class="ai-summary">לא נמצאו בקשות מיוחדות. השיבוץ לפי קבוצות, צדדים ומקום פנוי.</p>
+          <div v-if="explanation.unresolved.length" class="unresolved-box">
+            <b>לא יושם:</b>
+            <ul>
+              <li v-for="(u, i) in explanation.unresolved" :key="i">"{{ u.request }}" · {{ u.reason }}</li>
+            </ul>
+          </div>
+          <p class="ai-meta">
+            <span v-if="explanation.stats.groups_total">{{ explanation.stats.groups_whole }} מתוך {{ explanation.stats.groups_total }} קבוצות יושבות בשולחן אחד</span>
+            <span v-if="explanation.stats.side_checked">{{ explanation.stats.side_match }} מתוך {{ explanation.stats.side_checked }} בצד הנכון</span>
+            <span>{{ run_.model }}</span>
+            <span v-if="run_.latency_ms">{{ (run_.latency_ms / 1000).toFixed(1) }} שניות</span>
+            <span v-if="!quota.is_mock">עלות ₪{{ costIls }}</span>
+          </p>
+        </section>
         <ul v-if="(run_.warnings || []).length" class="warn-list">
           <li v-for="(w, i) in run_.warnings" :key="i">{{ w.message }}<span v-if="w.guest_ids.length">: {{ namesOf(w.guest_ids) }}</span></li>
         </ul>
@@ -105,7 +135,7 @@ import { defineComponent, inject, PropType } from "vue";
 import { seatingApi } from "@/helpers/seating/api";
 import { SeatingBoard } from "@/helpers/seating/board";
 import { apiData, apiError, apiStatus } from "@/helpers/seating/labels";
-import { AiQuota, AiRun, AiRunOptions, EntitlementProduct, PlanState } from "@/helpers/seating/types";
+import { AiQuota, AiRuleResult, AiRun, AiRunExplanation, AiRunOptions, EntitlementProduct, PlanState } from "@/helpers/seating/types";
 import { notify } from "@/helpers/notify";
 
 interface PropRow {
@@ -191,6 +221,13 @@ export default defineComponent({
       });
       return Array.from(rows.values()).filter((r) => r.items.length);
     },
+    explanation(): AiRunExplanation | null {
+      return this.run_?.explanation || null;
+    },
+    costIls(): string {
+      const rate = this.quota.estimate.cost_usd ? this.quota.estimate.cost_ils / this.quota.estimate.cost_usd : 3.7;
+      return ((this.run_?.cost_usd || 0) * rate).toFixed(3);
+    },
     newCount(): number {
       return this.proposalByTable.reduce((s, r) => s + r.items.filter((i) => i.isNew).length, 0);
     },
@@ -210,6 +247,20 @@ export default defineComponent({
     },
     nameOf(id: number): string {
       return this.board.guestMap.get(id)?.full_name || `#${id}`;
+    },
+    statusIcon(st: AiRuleResult["status"]): string {
+      return { met: "✓", partial: "◐", unmet: "✕", not_seated: "–" }[st];
+    },
+    statusText(st: AiRuleResult["status"]): string {
+      return { met: "בוצע", partial: "חלקית", unmet: "לא הסתדר", not_seated: "לא בשיבוץ" }[st];
+    },
+    ruleWho(r: AiRuleResult): string {
+      const groups = r.group_ids.map((id) => this.board.groupMap.get(id)?.name).filter(Boolean) as string[];
+      const inGroups = new Set(this.board.guests.filter((g) => g.group_id && r.group_ids.includes(g.group_id)).map((g) => g.id));
+      const people = r.guest_ids.filter((id) => !inGroups.has(id));
+      const parts = groups.concat(people.slice(0, 3).map(this.nameOf));
+      if (people.length > 3) parts.push(`ועוד ${people.length - 3}`);
+      return parts.join(", ");
     },
     namesOf(ids: number[]): string {
       return ids.slice(0, 4).map(this.nameOf).join(", ") + (ids.length > 4 ? ` ועוד ${ids.length - 4}` : "");
@@ -423,6 +474,150 @@ export default defineComponent({
     font-size: 12px;
     color: #5e564e;
     font-weight: 700;
+  }
+}
+.ai-understood {
+  flex-shrink: 0;
+  margin-top: 12px;
+  border: 1px solid rgba(201, 163, 106, 0.45);
+  background: #fbf7f0;
+  color: #161310;
+  border-radius: 16px;
+  padding: 10px 12px;
+  h3 {
+    margin: 0 0 4px;
+    font-size: 14px;
+    font-weight: 800;
+    color: #161310;
+  }
+}
+.ai-summary {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: #3b342d;
+}
+.rule-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.rule {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  background: #ffffff;
+  border: 1px solid rgba(22, 19, 16, 0.1);
+  border-radius: 12px;
+  padding: 6px 8px;
+  b {
+    display: block;
+    font-size: 13px;
+    color: #161310;
+  }
+  small {
+    display: block;
+    font-size: 12px;
+    color: #5e564e;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+.rule-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 900;
+}
+.rule-frac {
+  margin: 0 4px;
+  color: inherit;
+}
+.rule-count {
+  font-size: 12px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.st-met {
+  .rule-badge,
+  .rule-frac {
+  margin: 0 4px;
+  color: inherit;
+}
+.rule-count {
+    background: #dff1e5;
+    color: #14502f;
+  }
+}
+.st-partial {
+  .rule-badge,
+  .rule-frac {
+  margin: 0 4px;
+  color: inherit;
+}
+.rule-count {
+    background: #f6ecd2;
+    color: #5c4210;
+  }
+}
+.st-unmet {
+  .rule-badge,
+  .rule-frac {
+  margin: 0 4px;
+  color: inherit;
+}
+.rule-count {
+    background: #fbe3e6;
+    color: #7d1a25;
+  }
+}
+.st-not_seated {
+  .rule-badge,
+  .rule-frac {
+  margin: 0 4px;
+  color: inherit;
+}
+.rule-count {
+    background: #ece4d8;
+    color: #3b342d;
+  }
+}
+.unresolved-box {
+  margin-top: 8px;
+  font-size: 12px;
+  background: #fdf0f1;
+  color: #7d1a25;
+  border-radius: 12px;
+  padding: 6px 10px;
+  b {
+    color: #7d1a25;
+  }
+  ul {
+    margin: 2px 0 0;
+    padding-inline-start: 18px;
+  }
+  li {
+    color: #7d1a25;
+  }
+}
+.ai-meta {
+  margin: 8px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 12px;
+  color: #5e564e;
+  span {
+    color: #5e564e;
   }
 }
 .warn-list {
