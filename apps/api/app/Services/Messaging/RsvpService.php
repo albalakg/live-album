@@ -19,7 +19,7 @@ class RsvpService
 {
     public const STATUS = ['yes' => EventGuestStatusEnum::CONFIRMED, 'no' => EventGuestStatusEnum::DECLINED, 'maybe' => EventGuestStatusEnum::MAYBE];
 
-    /** Apply answers. $answers: status (yes|no|maybe), party_size, meal, allergies, shuttle, note. */
+    /** Apply answers. $answers: status (yes|no|maybe), party_size, kids_count, vegetarian_count, vegan_count, meal, allergies, shuttle, note. */
     public function apply(EventGuest $guest, array $answers, string $source): EventGuest
     {
         $settings = MessagingContext::settings((int) $guest->event_id);
@@ -30,8 +30,18 @@ class RsvpService
         if (isset($answers['party_size']) && (int) $guest->status !== EventGuestStatusEnum::DECLINED) {
             $guest->party_size = max(1, min((int) ($cfg['max_party_size'] ?? 10), (int) $answers['party_size']));
         }
+        foreach (['kids_count', 'vegetarian_count', 'vegan_count'] as $k) {
+            if (array_key_exists($k, $answers)) {
+                $guest->{$k} = max(0, min(30, (int) $answers[$k]));
+            }
+        }
+        $guest->clampMealCounts(); // counts never exceed party_size, also when only party_size changed
         $meta = (array) ($guest->metadata ?? []);
         $rsvp = (array) ($meta['rsvp'] ?? []);
+        if (array_intersect(['kids_count', 'vegetarian_count', 'vegan_count', 'allergies', 'meal'], array_keys($answers)) !== []) {
+            $rsvp['menu_source'] = $source;
+            $rsvp['menu_answered_at'] = now()->toIso8601String();
+        }
         if (array_key_exists('meal', $answers)) {
             $meal = trim((string) $answers['meal']);
             $rsvp['meal'] = $meal === '' ? null : mb_substr($meal, 0, 60);
@@ -39,6 +49,7 @@ class RsvpService
         if (array_key_exists('allergies', $answers)) {
             $al = trim((string) $answers['allergies']);
             $rsvp['allergies'] = ($al === '' || in_array($al, ['אין', 'לא', 'no', 'none'], true)) ? null : mb_substr($al, 0, 200);
+            $guest->allergies = $rsvp['allergies'];
         }
         if (array_key_exists('shuttle', $answers)) {
             $rsvp['shuttle'] = (bool) $answers['shuttle'];
@@ -69,7 +80,8 @@ class RsvpService
         return [
             'guest' => [
                 'first_name' => $vars['first_name'], 'party_size' => (int) $guest->party_size, 'status' => (int) $guest->status,
-                'answers' => (array) (($guest->metadata['rsvp'] ?? null) ?: new \stdClass()),
+                'kids_count' => (int) $guest->kids_count, 'vegetarian_count' => (int) $guest->vegetarian_count, 'vegan_count' => (int) $guest->vegan_count,
+                'answers' => (array) (($guest->metadata['rsvp'] ?? null) ?: new \stdClass()) + ['allergies' => (new GuestCrmService())->allergiesOf($guest)],
             ],
             'event' => [
                 'title' => $vars['event_title'], 'couple_names' => $vars['couple_names'], 'date' => $vars['event_date'], 'day' => $vars['event_day'],
@@ -137,6 +149,7 @@ class RsvpService
             'ask_party_size' => (bool) $cfg['ask_party_size'], 'max_party_size' => (int) $cfg['max_party_size'],
             'ask_meal' => (bool) $cfg['ask_meal'], 'meals' => array_values($cfg['meals'] ?? []),
             'ask_allergies' => (bool) $cfg['ask_allergies'], 'ask_shuttle' => (bool) $cfg['ask_shuttle'],
+            'ask_kids' => (bool) ($cfg['ask_kids'] ?? false), 'ask_diet' => (bool) ($cfg['ask_diet'] ?? false), 'kids_age_text' => (string) ($cfg['kids_age_text'] ?? ''),
         ];
     }
 
@@ -147,7 +160,7 @@ class RsvpService
             throw new MessagingHttpException('Please choose whether you are coming', 422);
         }
         $out = ['status' => $status];
-        foreach (['party_size', 'meal', 'allergies', 'shuttle', 'note'] as $k) {
+        foreach (['party_size', 'kids_count', 'vegetarian_count', 'vegan_count', 'meal', 'allergies', 'shuttle', 'note'] as $k) {
             if (array_key_exists($k, $data)) {
                 $out[$k] = $data[$k];
             }

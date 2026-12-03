@@ -24,6 +24,10 @@ class EventGuest extends Model
         'email_hash',
         'status',
         'party_size',
+        'kids_count',
+        'vegetarian_count',
+        'vegan_count',
+        'allergies',
         'group_key',
         'group_id',
         'side',
@@ -39,10 +43,25 @@ class EventGuest extends Model
         'phone'     => 'encrypted',
         'email'     => 'encrypted',
         'notes'     => 'encrypted',
+        'allergies' => 'encrypted',
         'metadata'  => 'array',
         'wa_opted_out_at'   => 'datetime',
         'rsvp_responded_at' => 'datetime',
     ];
+
+    /**
+     * Keep the menu counts consistent with party_size: kids <= people, vegetarian + vegan <= people.
+     * Kids and diet are independent categories (a vegan child counts in both).
+     */
+    public function clampMealCounts(): static
+    {
+        $party = max(1, (int) $this->party_size);
+        $this->kids_count = max(0, min($party, (int) $this->kids_count));
+        $this->vegetarian_count = max(0, min($party, (int) $this->vegetarian_count));
+        $this->vegan_count = max(0, min($party - $this->vegetarian_count, (int) $this->vegan_count));
+
+        return $this;
+    }
 
     public function event()
     {

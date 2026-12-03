@@ -20,6 +20,7 @@ class BulkGuestCrmRequest extends FormRequest
             'changes.status'   => 'sometimes|integer|min:0|max:4',
             'changes.side'     => 'sometimes|nullable|in:bride,groom,shared',
             'changes.group_id' => 'sometimes|nullable|integer|min:0',
+            'changes.menu'     => 'sometimes|in:regular,vegetarian,vegan,no_kids',
         ];
     }
 }

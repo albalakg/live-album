@@ -142,9 +142,24 @@ class GuestCrmService
         if (array_key_exists('group_id', $changes)) {
             $set['group_id'] = $this->assertGroupId($event_id, $changes['group_id']);
         }
+        $menu = $changes['menu'] ?? null;
+        if (in_array($menu, ['regular', 'vegetarian', 'vegan', 'no_kids'], true)) {
+            match ($menu) {
+                'regular'    => $set += ['vegetarian_count' => 0, 'vegan_count' => 0],
+                'vegetarian' => $set += ['vegetarian_count' => DB::raw('party_size'), 'vegan_count' => 0],
+                'vegan'      => $set += ['vegetarian_count' => 0, 'vegan_count' => DB::raw('party_size')],
+                'no_kids'    => $set += ['kids_count' => 0],
+            };
+        }
 
         if ($set !== []) {
             EventGuest::whereIn('id', $ids)->update($set);
+            if ($menu) {
+                foreach (EventGuest::whereIn('id', $ids)->get() as $g) {
+                    $g->metadata = self::stampMenuSource((array) ($g->metadata ?? []), 'manual');
+                    $g->save();
+                }
+            }
             $this->unseatInactive($event_id, $ids);
         }
 
@@ -232,7 +247,7 @@ class GuestCrmService
 
     /**
      * Rows were parsed + column-mapped in the browser (xlsx/csv) and arrive as
-     * [{full_name, phone, email, party_size, group, side, status, notes}].
+     * [{full_name, phone, email, party_size, adults, kids_count, vegetarian_count, vegan_count, diet_text, allergies, group, side, status, notes}].
      * Returns per-row action (new | update | skip | duplicate_in_file | error) without writing.
      */
     public function previewImport(int $event_id, int $user_id, array $rows, string $on_duplicate = 'skip'): array
@@ -290,6 +305,16 @@ class GuestCrmService
                 if ($v['notes'] !== null) {
                     $attrs['notes'] = $v['notes'];
                 }
+                $menu_meta = null;
+                if ($v['menu_given']) {
+                    $attrs['kids_count'] = $v['kids_count'];
+                    $attrs['vegetarian_count'] = $v['vegetarian_count'];
+                    $attrs['vegan_count'] = $v['vegan_count'];
+                    if ($v['allergies'] !== null) {
+                        $attrs['allergies'] = $v['allergies'];
+                    }
+                    $menu_meta = true;
+                }
 
                 if ($row['action'] === 'update') {
                     $guest = EventGuest::where('event_id', $event_id)->find($row['match_id']);
@@ -298,10 +323,20 @@ class GuestCrmService
                         if (!$v['status_given']) {
                             unset($attrs['status']);
                         }
-                        $guest->fill($attrs)->save();
+                        if ($menu_meta) {
+                            $attrs['metadata'] = self::stampMenuSource((array) ($guest->metadata ?? []), 'excel');
+                        }
+                        $guest->fill($attrs);
+                        if (!$menu_meta) {
+                            $guest->clampMealCounts();
+                        }
+                        $guest->save();
                         $updated++;
                     }
                 } else {
+                    if ($menu_meta) {
+                        $attrs['metadata'] = self::stampMenuSource([], 'excel');
+                    }
                     EventGuest::create(array_merge([
                         'event_id'   => $event_id,
                         'phone'      => null,
@@ -343,7 +378,7 @@ class GuestCrmService
         $seen_phone = [];
         $seen_email = [];
         $out = [];
-        $summary = ['new' => 0, 'update' => 0, 'skip' => 0, 'duplicate_in_file' => 0, 'error' => 0, 'warnings' => 0, 'people' => 0];
+        $summary = ['new' => 0, 'update' => 0, 'skip' => 0, 'duplicate_in_file' => 0, 'error' => 0, 'warnings' => 0, 'people' => 0, 'kids' => 0, 'vegetarian' => 0, 'vegan' => 0];
 
         foreach (array_values($rows) as $i => $raw) {
             $line = (int) ($raw['_line'] ?? ($i + 2));
@@ -413,6 +448,9 @@ class GuestCrmService
             }
             if (in_array($action, ['new', 'update'], true)) {
                 $summary['people'] += $values['party_size'];
+                $summary['kids'] += $values['kids_count'];
+                $summary['vegetarian'] += $values['vegetarian_count'];
+                $summary['vegan'] += $values['vegan_count'];
             }
 
             $out[] = [
@@ -460,9 +498,31 @@ class GuestCrmService
             }
         }
 
+        $count = function (string $key, string $label) use ($raw, &$warnings): ?int {
+            $v = trim((string) ($raw[$key] ?? ''));
+            if ($v === '') {
+                return null;
+            }
+            $d = preg_replace('/[^\d]/u', '', $v);
+            if ($d === '') {
+                $warnings[] = ['code' => $key . '_invalid', 'message' => $label . ' לא מובן — נקבע 0'];
+
+                return 0;
+            }
+
+            return min(self::MAX_PARTY_SIZE, (int) $d);
+        };
+        $adults = $count('adults', 'מבוגרים');
+        $kids_in = $count('kids_count', 'ילדים');
+        $veg_in = $count('vegetarian_count', 'צמחוניים');
+        $vegan_in = $count('vegan_count', 'טבעוניים');
+
         $party_raw = trim((string) ($raw['party_size'] ?? ''));
         $party = 1;
-        if ($party_raw !== '') {
+        if ($party_raw === '' && $adults !== null) {
+            // No total column: adults + kids.
+            $party = max(1, min(self::MAX_PARTY_SIZE, $adults + ($kids_in ?? 0)));
+        } elseif ($party_raw !== '') {
             $digits = preg_replace('/[^\d]/u', '', $party_raw);
             if ($digits === '' || (int) $digits < 1) {
                 $warnings[] = ['code' => 'party_invalid', 'message' => 'מספר מגיעים לא מובן — נקבע 1'];
@@ -499,6 +559,31 @@ class GuestCrmService
         $group = $this->cleanName((string) ($raw['group'] ?? ''), 80);
         $notes = trim(mb_substr((string) ($raw['notes'] ?? ''), 0, 1000));
 
+        // Free-text diet cell ("צמחוני", "טבעונית", "V"): one person; flagged when the invitation has more people.
+        $diet_text = mb_strtolower(trim((string) ($raw['diet_text'] ?? '')));
+        if ($diet_text !== '' && $veg_in === null && $vegan_in === null) {
+            if (preg_match('/טבעונ|vegan/u', $diet_text)) {
+                $vegan_in = 1;
+            } elseif (preg_match('/צמחונ|vegetarian|^v$|^veg$/u', $diet_text)) {
+                $veg_in = 1;
+            }
+            if (($vegan_in || $veg_in) && $party > 1) {
+                $warnings[] = ['code' => 'diet_text_one', 'message' => 'העדפת התפריט "' . mb_substr($diet_text, 0, 20) . '" נספרה כאדם אחד, ויש ' . $party . ' מגיעים. כדאי לוודא'];
+            }
+        }
+        $kids = $kids_in ?? 0;
+        if ($kids > $party) {
+            $warnings[] = ['code' => 'kids_capped', 'message' => 'ילדים (' . $kids . ') יותר ממגיעים (' . $party . '): נקבע ' . $party];
+            $kids = $party;
+        }
+        $veg = min($party, $veg_in ?? 0);
+        $vegan = min($party - $veg, $vegan_in ?? 0);
+        if (($veg_in ?? 0) + ($vegan_in ?? 0) > $party) {
+            $warnings[] = ['code' => 'diet_capped', 'message' => 'צמחוניים וטבעוניים ביחד יותר ממגיעים: קוצצו ל-' . $party];
+        }
+        $allergies = trim(mb_substr((string) ($raw['allergies'] ?? ''), 0, 200));
+        $menu_given = $kids_in !== null || $veg_in !== null || $vegan_in !== null || $allergies !== '';
+
         return [
             'full_name'    => $name,
             'phone'        => $phone,
@@ -509,6 +594,11 @@ class GuestCrmService
             'status_given' => $status_given,
             'group'        => $group === '' ? null : $group,
             'notes'        => $notes === '' ? null : $notes,
+            'kids_count'       => $kids,
+            'vegetarian_count' => $veg,
+            'vegan_count'      => $vegan,
+            'allergies'        => $allergies === '' ? null : $allergies,
+            'menu_given'       => $menu_given,
         ];
     }
 
@@ -523,13 +613,17 @@ class GuestCrmService
 
         $fh = fopen('php://temp', 'r+');
         fwrite($fh, "\xEF\xBB\xBF");
-        fputcsv($fh, ['שם מלא', 'טלפון', 'מייל', 'מספר מגיעים', 'סטטוס', 'קבוצה', 'צד', 'שולחן', 'הערות']);
+        fputcsv($fh, ['שם מלא', 'טלפון', 'מייל', 'מספר מגיעים', 'ילדים', 'צמחוניים', 'טבעוניים', 'אלרגיות', 'סטטוס', 'קבוצה', 'צד', 'שולחן', 'הערות']);
         foreach ($data['guests'] as $g) {
             fputcsv($fh, array_map([$this, 'csvSafe'], [
                 $g['full_name'],
                 $g['phone'] ?? '',
                 $g['email'] ?? '',
                 $g['party_size'],
+                $g['kids_count'],
+                $g['vegetarian_count'],
+                $g['vegan_count'],
+                $g['allergies'] ?? '',
                 $labels[$g['status']] ?? '',
                 $g['group_id'] ? ($groups[$g['group_id']]['name'] ?? '') : '',
                 $sides[$g['side']] ?? '',
@@ -614,6 +708,13 @@ class GuestCrmService
             'email'       => $g->email,
             'status'      => (int) $g->status,
             'party_size'  => (int) $g->party_size,
+            'kids_count'       => (int) $g->kids_count,
+            'vegetarian_count' => (int) $g->vegetarian_count,
+            'vegan_count'      => (int) $g->vegan_count,
+            'allergies'        => $this->allergiesOf($g),
+            'menu_answered'    => $this->menuAnswered($g),
+            'menu_source'      => $this->rsvpMeta($g)['menu_source'] ?? null,
+            'legacy_meal'      => $this->legacyMeal($g),
             'side'        => $g->side,
             'group_id'    => $g->group_id ? (int) $g->group_id : null,
             'notes'       => $g->notes,
@@ -625,7 +726,85 @@ class GuestCrmService
         ];
     }
 
-    private function sanitize(int $event_id, array $data, ?EventGuest $guest): array
+    // ───────────────────────── menu fields (kids / vegetarian / vegan / allergies) ─────────────────────────
+
+    public const MENU_KEYS = ['kids_count', 'vegetarian_count', 'vegan_count', 'allergies'];
+
+    private function rsvpMeta(EventGuest $g): array
+    {
+        return (array) (($g->metadata ?? [])['rsvp'] ?? []);
+    }
+
+    /** The allergies column, falling back to the free-text answer the old questionnaire stored in metadata. */
+    public function allergiesOf(EventGuest $g): ?string
+    {
+        $v = trim((string) ($g->allergies ?? ''));
+        if ($v === '') {
+            $v = trim((string) ($this->rsvpMeta($g)['allergies'] ?? ''));
+        }
+
+        return $v === '' ? null : $v;
+    }
+
+    /** Old single-choice meal answer (metadata.rsvp.meal), only while no menu count is set. Shown as "legacy", never re-asked. */
+    public function legacyMeal(EventGuest $g): ?string
+    {
+        if ((int) $g->vegetarian_count > 0 || (int) $g->vegan_count > 0) {
+            return null;
+        }
+        $m = trim((string) ($this->rsvpMeta($g)['meal'] ?? ''));
+
+        return $m === '' ? null : $m;
+    }
+
+    public function menuAnswered(EventGuest $g): bool
+    {
+        return (int) $g->kids_count > 0 || (int) $g->vegetarian_count > 0 || (int) $g->vegan_count > 0
+            || $this->allergiesOf($g) !== null || !empty($this->rsvpMeta($g)['menu_source']) || $this->legacyMeal($g) !== null;
+    }
+
+    /** Stamps who answered the menu questions (whatsapp / web / host / manual / excel) so "answered: all regular" differs from "no answer yet". */
+    public static function stampMenuSource(array $metadata, string $source): array
+    {
+        $rsvp = (array) ($metadata['rsvp'] ?? []);
+        $rsvp['menu_source'] = $source;
+        $rsvp['menu_answered_at'] = now()->toIso8601String();
+        $metadata['rsvp'] = $rsvp;
+
+        return $metadata;
+    }
+
+    /**
+     * Menu fields of a create/update payload, clamped to the effective party size. Returns attrs to merge.
+     * When only party_size changes, existing counts are re-clamped so they never exceed the new total.
+     */
+    private function menuAttrs(array $data, ?EventGuest $guest, array $attrs, string $source = 'manual'): array
+    {
+        $touched = array_intersect(self::MENU_KEYS, array_keys($data)) !== [];
+        $party = (int) ($attrs['party_size'] ?? ($guest->party_size ?? 1));
+        $cur = fn (string $k) => (int) ($data[$k] ?? ($guest->{$k} ?? 0));
+        $kids = max(0, min($party, $cur('kids_count')));
+        $veg = max(0, min($party, $cur('vegetarian_count')));
+        $vegan = max(0, min($party - $veg, $cur('vegan_count')));
+        $out = [];
+        $changed = $guest === null
+            ? ($kids || $veg || $vegan)
+            : ($kids !== (int) $guest->kids_count || $veg !== (int) $guest->vegetarian_count || $vegan !== (int) $guest->vegan_count);
+        if ($touched || $changed) {
+            $out += ['kids_count' => $kids, 'vegetarian_count' => $veg, 'vegan_count' => $vegan];
+        }
+        if (array_key_exists('allergies', $data)) {
+            $a = trim(mb_substr((string) ($data['allergies'] ?? ''), 0, 200));
+            $out['allergies'] = $a === '' ? null : $a;
+        }
+        if ($touched) {
+            $out['metadata'] = self::stampMenuSource((array) ($guest->metadata ?? []), $source);
+        }
+
+        return $out;
+    }
+
+    private function sanitize(int $event_id, array $data, ?EventGuest $guest, string $menu_source = 'manual'): array
     {
         $attrs = [];
         $guest_id = $guest?->id;
@@ -692,6 +871,8 @@ class GuestCrmService
         } elseif ($guest === null) {
             $attrs['party_size'] = 1;
         }
+
+        $attrs += $this->menuAttrs($data, $guest, $attrs, $menu_source);
 
         if (array_key_exists('side', $data)) {
             $attrs['side'] = $this->assertSide($data['side']);

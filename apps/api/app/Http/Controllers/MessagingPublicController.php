@@ -18,6 +18,7 @@ class MessagingPublicController extends Controller
     {
         return $request->validate([
             'status' => 'required|string|in:yes,no,maybe', 'party_size' => 'sometimes|integer|min:1|max:30',
+            'kids_count' => 'sometimes|integer|min:0|max:30', 'vegetarian_count' => 'sometimes|integer|min:0|max:30', 'vegan_count' => 'sometimes|integer|min:0|max:30',
             'meal' => 'sometimes|nullable|string|max:60', 'allergies' => 'sometimes|nullable|string|max:200',
             'shuttle' => 'sometimes|boolean', 'note' => 'sometimes|nullable|string|max:500',
         ]);

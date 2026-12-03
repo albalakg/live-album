@@ -142,6 +142,15 @@ class GuestMessagesService
         $rsvp = (array) ($meta['rsvp'] ?? []);
         $rsvp['meal'] = $snap['meal'] ?? null;
         $rsvp['allergies'] = $snap['allergies'] ?? null;
+        // Menu counts only exist in snapshots taken after the guest-fields release; older log rows leave them alone.
+        if (array_key_exists('kids_count', $snap)) {
+            $guest->kids_count = (int) $snap['kids_count'];
+            $guest->vegetarian_count = (int) $snap['vegetarian_count'];
+            $guest->vegan_count = (int) $snap['vegan_count'];
+            $guest->allergies = $snap['allergies_text'] ?? null;
+            $rsvp['menu_source'] = $snap['menu_source'] ?? null;
+        }
+        $guest->clampMealCounts();
         $meta['rsvp'] = $rsvp;
         $guest->metadata = $meta;
         $guest->save();
@@ -177,29 +186,52 @@ class GuestMessagesService
 
     // ───────────────────────── caterer report ─────────────────────────
 
-    /** Meals by people (household meal × party size) for confirmed guests, plus allergy rows. */
+    /**
+     * Caterer numbers for confirmed guests: people, kids, and meals by head count. Meals come from the structured menu
+     * fields (vegetarian_count / vegan_count / the rest are regular), plus old single-choice answers (metadata.rsvp.meal)
+     * for invitations that never got counts. Invitations with no menu answer at all are listed as "לא ענו על התפריט".
+     */
     public function meals(int $event_id, int $user_id): array
     {
         $event = MessagingContext::event($event_id, $user_id);
         $guests = EventGuest::where('event_id', $event_id)->where('status', EventGuestStatusEnum::CONFIRMED)->orderBy('full_name')->get();
+        $crm = new GuestCrmService();
         $counts = [];
+        $add = function (string $label, int $n) use (&$counts) {
+            if ($n > 0) {
+                $counts[$label] = ($counts[$label] ?? 0) + $n;
+            }
+        };
         $people = 0;
+        $kids = 0;
         $allergies = 0;
+        $unanswered = 0;
         foreach ($guests as $g) {
             $n = max(1, (int) $g->party_size);
             $people += $n;
-            $rsvp = (array) (($g->metadata ?? [])['rsvp'] ?? []);
-            $meal = trim((string) ($rsvp['meal'] ?? '')) ?: 'לא נבחרה מנה';
-            $counts[$meal] = ($counts[$meal] ?? 0) + $n;
-            if (!empty($rsvp['allergies'])) {
+            $kids += min($n, (int) $g->kids_count);
+            if ($crm->allergiesOf($g) !== null) {
                 $allergies++;
+            }
+            $veg = (int) $g->vegetarian_count;
+            $vegan = (int) $g->vegan_count;
+            $legacy = $crm->legacyMeal($g);
+            if (!$crm->menuAnswered($g)) {
+                $unanswered++;
+                $add('לא ענו על התפריט', $n);
+            } elseif ($legacy !== null) {
+                $add($legacy, $n); // old single-choice answer, applied to the whole invitation as before
+            } else {
+                $add('צמחוני', $veg);
+                $add('טבעוני', $vegan);
+                $add('רגיל', $n - $veg - $vegan);
             }
         }
         arsort($counts);
 
         return [
             'event' => ['name' => $event->name, 'date' => $event->starts_at ? Carbon::parse($event->starts_at, 'UTC')->setTimezone('Asia/Jerusalem')->format('d.m.Y') : null],
-            'people' => $people, 'households' => $guests->count(), 'allergies' => $allergies,
+            'people' => $people, 'kids' => $kids, 'adults' => $people - $kids, 'households' => $guests->count(), 'allergies' => $allergies, 'unanswered' => $unanswered,
             'meals' => array_map(fn ($k, $v) => ['label' => $k, 'count' => $v], array_keys($counts), array_values($counts)),
             'caterer_phone' => MessagingContext::settings($event_id)->caterer_phone,
             'can_send' => ProviderFactory::isMock() || (bool) config('whatsapp_messaging.caterer_template'),
@@ -211,12 +243,16 @@ class GuestMessagesService
     {
         $tables = DB::table('seating_assignments as a')->join('seating_tables as t', 't.id', '=', 'a.table_id')->join('seating_plans as p', 'p.id', '=', 'a.plan_id')
             ->where('p.event_id', $event_id)->pluck('t.label', 'a.guest_id');
+        $crm = new GuestCrmService();
         $out = fopen('php://temp', 'r+');
         fwrite($out, "\xEF\xBB\xBF");
-        fputcsv($out, ['שם', 'כמה מגיעים', 'מנה', 'אלרגיות', 'שולחן', 'הערה']);
+        fputcsv($out, ['שם', 'כמה מגיעים', 'ילדים', 'צמחוניים', 'טבעוניים', 'מנה (תשובה ישנה)', 'אלרגיות', 'שולחן', 'הערה']);
         foreach (EventGuest::where('event_id', $event_id)->where('status', EventGuestStatusEnum::CONFIRMED)->orderBy('full_name')->get() as $g) {
             $rsvp = (array) (($g->metadata ?? [])['rsvp'] ?? []);
-            fputcsv($out, [$g->full_name, max(1, (int) $g->party_size), $rsvp['meal'] ?? '', $rsvp['allergies'] ?? '', $tables[$g->id] ?? '', $rsvp['note'] ?? '']);
+            fputcsv($out, array_map([$crm, 'csvSafe'], [
+                $g->full_name, max(1, (int) $g->party_size), (int) $g->kids_count, (int) $g->vegetarian_count, (int) $g->vegan_count,
+                $crm->legacyMeal($g) ?? '', $crm->allergiesOf($g) ?? '', $tables[$g->id] ?? '', $rsvp['note'] ?? '',
+            ]));
         }
         rewind($out);
 

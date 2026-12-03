@@ -208,13 +208,16 @@ class MessagingService
         if (array_key_exists('rsvp_config', $data)) {
             $in = (array) $data['rsvp_config'];
             $cur = MessagingContext::rsvpConfig($s);
-            foreach (['ask_party_size', 'ask_meal', 'ask_allergies', 'ask_shuttle'] as $k) {
+            foreach (['ask_party_size', 'ask_kids', 'ask_diet', 'ask_meal', 'ask_allergies', 'ask_shuttle'] as $k) {
                 if (array_key_exists($k, $in)) {
                     $cur[$k] = (bool) $in[$k];
                 }
             }
             if (array_key_exists('max_party_size', $in)) {
                 $cur['max_party_size'] = max(1, min(30, (int) $in['max_party_size']));
+            }
+            if (array_key_exists('kids_age_text', $in)) {
+                $cur['kids_age_text'] = trim(mb_substr((string) $in['kids_age_text'], 0, 40));
             }
             if (array_key_exists('meals', $in)) {
                 $cur['meals'] = array_values(array_slice(array_filter(array_map(fn ($m) => trim(mb_substr((string) $m, 0, 40)), (array) $in['meals'])), 0, 8));

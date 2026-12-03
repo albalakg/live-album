@@ -147,8 +147,13 @@ class TemplateCatalog
         return [
             'ask_party_size' => true,
             'max_party_size' => 10,
-            'ask_meal' => true,
-            'meals' => ['רגיל', 'צמחוני', 'טבעוני', 'ללא גלוטן', 'ילדים'],
+            // Kids and vegetarian / vegan are asked as structured counts (event_guests.kids_count / vegetarian_count / vegan_count).
+            // The old single "which meal" question stays available for events with a set menu, but is off by default.
+            'ask_kids' => true,
+            'kids_age_text' => 'עד גיל 12',
+            'ask_diet' => true,
+            'ask_meal' => false,
+            'meals' => ['בשר', 'דג'],
             'ask_allergies' => true,
             'ask_shuttle' => false,
             'thank_you_yes' => 'תודה! שמרנו לך מקום 💛 נשלח תזכורת קרובה לאירוע.',
