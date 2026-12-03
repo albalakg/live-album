@@ -70,7 +70,7 @@ class User extends Authenticatable
     */
     public function isAdmin(): bool
     {
-        return $this->role_id === RoleEnum::ADMIN_ID;
+        return (int) $this->role_id === RoleEnum::ADMIN_ID;
     }
                     
     /**

@@ -87,6 +87,10 @@ class RouteServiceProvider extends ServiceProvider
             Route::prefix('api/discount-codes')
                 ->group(base_path('routes/groups/discount_code.php'));
 
+            Route::prefix('api/admin')
+                ->middleware(\Illuminate\Routing\Middleware\SubstituteBindings::class)
+                ->group(base_path('routes/groups/admin.php'));
+
             Route::middleware('api')
                 ->group(base_path('routes/groups/openwa_webhook.php'));
 
@@ -103,6 +107,8 @@ class RouteServiceProvider extends ServiceProvider
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
         });
+
+        RateLimiter::for('admin', fn (Request $request) => Limit::perMinute((int) config('admin.rate_limit_per_minute', 120))->by('admin|' . ($request->user()?->id ?: $request->ip())));
 
         RateLimiter::for('google-auth-code', function (Request $request) {
             return Limit::perMinute(10)->by($request->ip());
