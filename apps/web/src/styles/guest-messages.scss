@@ -10,6 +10,10 @@
   --r:20px; --r-sm:14px; --sh:0 1px 2px rgba(27,23,20,.05),0 8px 28px rgba(27,23,20,.07); --sh-lg:0 30px 80px rgba(27,23,20,.22);
 }
 *,*::before,*::after{box-sizing:border-box}
+/* The app ships a global `* { color: #161310 }` in /assets/style.css. That paints every child
+   (b, small, span, i, svg) near-black, so labels on a dark active pill do not inherit #fff.
+   Inherit unless a rule below sets a colour. */
+*{color:inherit}
 h1,h2,h3,p{margin:0;padding:0}
 &{background:var(--cream);color:var(--ink);font-family:Heebo,Rubik,system-ui,sans-serif;font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;direction:rtl;text-align:start}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;margin:0;padding:0}
@@ -28,17 +32,26 @@ svg.gi{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;str
 .dot-count{background:var(--coral-ink);color:#fff;font-size:11px;font-weight:700;min-width:20px;height:20px;border-radius:99px;display:grid;place-items:center;padding:0 5px}
 /* stages */
 .stages{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 16px 4px;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:5px;box-shadow:var(--sh);position:sticky;top:8px;z-index:20}
-.stages button{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:13px;padding:8px 4px;text-align:start}
-.stages i{font-style:normal;width:24px;height:24px;border-radius:99px;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--cream-2);color:var(--muted)}
-.stages b{display:block;font-size:14px;line-height:1.2}
-.stages small{display:none;font-size:11.5px;color:var(--muted)}
-.stages button.on{background:var(--ink);color:#fff}
-.stages button.on i{background:var(--grad-ink);color:#fff}
-.stages button.on small{color:#cfc5b9}
-.stages button.done i{background:var(--ok-bg);color:var(--ok-ink)}
+.stages button{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:13px;padding:8px 4px;text-align:start;color:var(--ink)}
+.stages button i{font-style:normal;width:24px;height:24px;border-radius:99px;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--cream-2);color:var(--ink-2);flex:none}
+.stages button span{color:var(--ink)}
+.stages button b{display:block;font-size:14px;line-height:1.2;color:var(--ink)}
+.stages button small{display:none;font-size:11.5px;color:var(--muted)}
 .stages button:hover:not(.on){background:var(--cream-2)}
-.stages button.on:hover{background:#2a2521;color:#fff}
+.stages button:hover:not(.on),.stages button:hover:not(.on) b,.stages button:hover:not(.on) span{color:var(--ink)}
+.stages button:hover:not(.on) i{color:var(--ink-2)}
+.stages button:hover:not(.on) small{color:var(--ink-2)}
+.stages button.on,.stages button.on:hover,.stages button.on:focus-visible{background:var(--ink);color:#fff}
+.stages button.on:hover{background:#2a2521}
+.stages button.on b,.stages button.on span,.stages button.on i,
+.stages button.on:hover b,.stages button.on:hover span,.stages button.on:hover i,
+.stages button.on:focus-visible b,.stages button.on:focus-visible span,.stages button.on:focus-visible i{color:#fff}
+.stages button.on small,.stages button.on:hover small,.stages button.on:focus-visible small{color:#f3eee6}
+.stages button.on i,.stages button.on:hover i,.stages button.on:focus-visible i{background:var(--grad-ink);color:#fff}
+.stages button.done i,.stages button.done:hover i{background:var(--ok-bg);color:var(--ok-ink)}
+.stages button:disabled,.stages button:disabled b,.stages button:disabled span,.stages button:disabled small{color:var(--muted)}
 .here{position:absolute;top:-9px;inset-inline-start:50%;transform:translateX(50%);font-style:normal;font-size:10px;font-weight:700;background:var(--grad-ink);color:#fff;border-radius:99px;padding:1px 7px;white-space:nowrap;box-shadow:0 2px 8px rgba(224,100,110,.35)}
+.here *{color:#fff}
 .view{padding:14px 16px 0;max-width:1180px}
 /* generic */
 .card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:16px}
@@ -51,14 +64,23 @@ svg.gi{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;str
 .grow{flex:1;min-width:0}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:13px;padding:11px 16px;font-weight:700;font-size:14.5px;white-space:nowrap;border:1px solid transparent}
 .btn-pri{background:var(--grad-ink);color:#fff;box-shadow:0 6px 18px rgba(224,100,110,.28)}
+.btn-pri,.btn-pri:hover:not(:disabled),.btn-pri:focus-visible,.btn-pri *,.btn-pri:hover:not(:disabled) *,.btn-pri:focus-visible *{color:#fff}
 .btn-dark{background:var(--ink);color:#fff}
+.btn-dark,.btn-dark:hover:not(:disabled),.btn-dark:focus-visible,.btn-dark *,.btn-dark:hover:not(:disabled) *,.btn-dark:focus-visible *{color:#fff}
 .btn-ghost{background:var(--paper);border-color:var(--line-2);color:var(--ink)}
+.btn-ghost,.btn-ghost:hover:not(:disabled),.btn-ghost:focus-visible,.btn-ghost *,.btn-ghost:hover:not(:disabled) *,.btn-ghost:focus-visible *{color:var(--ink)}
 .btn-soft{background:var(--cream-2);color:var(--ink)}
+.btn-soft,.btn-soft:hover:not(:disabled),.btn-soft *,.btn-soft:hover:not(:disabled) *{color:var(--ink)}
 .btn-wa{background:#157a43;color:#fff}
+.btn-wa,.btn-wa:hover:not(:disabled),.btn-wa *,.btn-wa:hover:not(:disabled) *{color:#fff}
 .btn-wa:hover:not(:disabled){background:#10653a}
 .btn-pri:hover:not(:disabled){filter:brightness(.94)}
 .btn-dark:hover:not(:disabled){background:#000}
 .btn-ghost:hover:not(:disabled),.btn-soft:hover:not(:disabled){background:var(--cream-2);color:var(--ink)}
+.btn-pri:disabled,.btn-pri:disabled *{color:#fff}
+.btn-dark:disabled,.btn-dark:disabled *{color:#fff}
+.btn-wa:disabled,.btn-wa:disabled *{color:#fff}
+.btn-ghost:disabled,.btn-ghost:disabled *,.btn-soft:disabled,.btn-soft:disabled *{color:var(--muted)}
 .btn-sm{padding:7px 11px;font-size:13px;border-radius:11px}
 .btn-block{width:100%}
 .chip{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;border-radius:99px;padding:3px 10px;background:var(--cream-2);color:var(--ink-2);white-space:nowrap}
@@ -220,14 +242,22 @@ svg.gi{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;str
 .wiz-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0 14px}
 .wiz-steps button{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--paper);border-radius:12px;padding:8px 10px;text-align:start;color:var(--ink)}
 .wiz-steps button i{font-style:normal;width:22px;height:22px;border-radius:99px;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--cream-2);color:var(--ink-2);flex:none}
-.wiz-steps button b{display:block;font-size:13px;line-height:1.25;font-weight:700}
+.wiz-steps button span{color:var(--ink)}
+.wiz-steps button b{display:block;font-size:13px;line-height:1.25;font-weight:700;color:var(--ink)}
 .wiz-steps button small{display:none;font-size:11px;color:var(--muted)}
-.wiz-steps button:hover:not(.on){border-color:var(--ink-2);background:var(--cream-2);color:var(--ink)}
-.wiz-steps button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-.wiz-steps button.on i{background:var(--grad-ink);color:#fff}
-.wiz-steps button.on small{color:#cfc5b9}
-.wiz-steps button.done i{background:var(--ok-bg);color:var(--ok-ink)}
-.wiz-steps button.on:hover{background:#2a2521;border-color:#2a2521;color:#fff}
+.wiz-steps button:hover:not(.on){border-color:var(--ink-2);background:var(--cream-2)}
+.wiz-steps button:hover:not(.on),.wiz-steps button:hover:not(.on) b,.wiz-steps button:hover:not(.on) span{color:var(--ink)}
+.wiz-steps button:hover:not(.on) i{color:var(--ink-2)}
+.wiz-steps button:hover:not(.on) small{color:var(--ink-2)}
+.wiz-steps button.on,.wiz-steps button.on:hover,.wiz-steps button.on:focus-visible{background:var(--ink);color:#fff;border-color:var(--ink)}
+.wiz-steps button.on:hover{background:#2a2521;border-color:#2a2521}
+.wiz-steps button.on b,.wiz-steps button.on span,.wiz-steps button.on i,
+.wiz-steps button.on:hover b,.wiz-steps button.on:hover span,.wiz-steps button.on:hover i,
+.wiz-steps button.on:focus-visible b,.wiz-steps button.on:focus-visible span,.wiz-steps button.on:focus-visible i{color:#fff}
+.wiz-steps button.on small,.wiz-steps button.on:hover small,.wiz-steps button.on:focus-visible small{color:#f3eee6}
+.wiz-steps button.on i,.wiz-steps button.on:hover i,.wiz-steps button.on:focus-visible i{background:var(--grad-ink);color:#fff}
+.wiz-steps button.done i,.wiz-steps button.done:hover i{background:var(--ok-bg);color:var(--ok-ink)}
+.wiz-steps button:disabled,.wiz-steps button:disabled b,.wiz-steps button:disabled span,.wiz-steps button:disabled small{color:var(--muted)}
 .stage-pager{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:16px 0 8px;padding:4px 0 12px}
 .stage-pager .btn{min-width:0}
 .wiz h2{font-size:24px;font-weight:900;letter-spacing:-.3px;line-height:1.25}
