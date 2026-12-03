@@ -34,6 +34,20 @@
               <span>כמה תגיעו (כולל אתכם)?</span>
               <input v-model.number="partySize" type="number" min="1" :max="data.config.max_party_size" required />
             </label>
+            <label v-if="data.config.ask_kids" class="rsvp-field">
+              <span>כמה מהמגיעים ילדים ({{ data.config.kids_age_text || "עד גיל 12" }})?</span>
+              <input v-model.number="kids" type="number" min="0" :max="partySize" inputmode="numeric" />
+            </label>
+            <template v-if="data.config.ask_diet">
+              <label class="rsvp-field">
+                <span>כמה צמחוניים?</span>
+                <input v-model.number="veg" type="number" min="0" :max="partySize" inputmode="numeric" />
+              </label>
+              <label class="rsvp-field">
+                <span>כמה טבעוניים?</span>
+                <input v-model.number="vegan" type="number" min="0" :max="Math.max(0, partySize - veg)" inputmode="numeric" />
+              </label>
+            </template>
             <label v-if="data.config.ask_meal && data.config.meals.length" class="rsvp-field">
               <span>מנה</span>
               <select v-model="meal">
@@ -77,6 +91,9 @@ export default defineComponent({
       done: false,
       status: "" as "" | "yes" | "no" | "maybe",
       partySize: 1,
+      kids: 0,
+      veg: 0,
+      vegan: 0,
       meal: "",
       allergies: "",
       shuttle: false,
@@ -109,6 +126,9 @@ export default defineComponent({
     apply(d: PublicRsvp) {
       this.data = d;
       this.partySize = d.guest.party_size || 1;
+      this.kids = d.guest.kids_count || 0;
+      this.veg = d.guest.vegetarian_count || 0;
+      this.vegan = d.guest.vegan_count || 0;
       this.meal = d.guest.answers?.meal || "";
       this.allergies = d.guest.answers?.allergies || "";
       this.note = d.guest.answers?.note || "";
@@ -121,7 +141,14 @@ export default defineComponent({
       this.error = "";
       try {
         const payload = { status: this.status, note: this.note || null } as Record<string, unknown>;
-        if (this.status === "yes") Object.assign(payload, { party_size: this.partySize, meal: this.meal || null, allergies: this.allergies || null, shuttle: this.shuttle });
+        if (this.status === "yes") {
+          const party = Math.max(1, this.partySize || 1);
+          const clamp = (n: number, max: number) => Math.max(0, Math.min(max, Math.floor(Number(n) || 0)));
+          const veg = clamp(this.veg, party);
+          Object.assign(payload, { party_size: this.partySize, meal: this.meal || null, allergies: this.allergies || null, shuttle: this.shuttle });
+          if (this.data?.config.ask_kids) payload.kids_count = clamp(this.kids, party);
+          if (this.data?.config.ask_diet) Object.assign(payload, { vegetarian_count: veg, vegan_count: clamp(this.vegan, party - veg) });
+        }
         this.apply(await publicRsvpApi.submit(this.token, payload as never));
         this.done = true;
       } catch (e) {

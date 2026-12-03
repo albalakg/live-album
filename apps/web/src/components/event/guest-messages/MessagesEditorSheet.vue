@@ -75,9 +75,13 @@
             </div>
           </div>
           <details class="q-more">
-            <summary>אפשרויות התשובה (מנות, כמה מגיעים לכל היותר)</summary>
+            <summary>אפשרויות התשובה (גיל ילדים, מנות, כמה מגיעים לכל היותר)</summary>
             <div class="field" style="margin-top: 8px">
-              <label class="flabel" for="gm-ed-meals">המנות, מופרדות בפסיק</label>
+              <label class="flabel" for="gm-ed-kidsage">עד איזה גיל נחשב ילד, בניסוח השאלה</label>
+              <input id="gm-ed-kidsage" v-model="rsvp.kids_age_text" class="input" maxlength="30" placeholder="עד גיל 12" style="max-width: 220px" />
+            </div>
+            <div class="field" style="margin-top: 8px">
+              <label class="flabel" for="gm-ed-meals">המנות של השאלון הישן, מופרדות בפסיק</label>
               <input id="gm-ed-meals" v-model="mealsText" class="input" />
             </div>
             <div class="field" style="margin-top: 8px">
@@ -165,7 +169,7 @@ import { errData, msgError, toLocalInput, CONFLICT_LABEL } from "@/helpers/messa
 import { notify } from "@/helpers/notify";
 import { AudienceGuest, MessagingSend, MessagingTemplate, RsvpConfig, Segment, TemplateButton } from "@/helpers/messaging/types";
 
-type QKey = "ask_party_size" | "ask_meal" | "ask_allergies" | "ask_shuttle";
+type QKey = "ask_party_size" | "ask_kids" | "ask_diet" | "ask_meal" | "ask_allergies" | "ask_shuttle";
 const TEST_PHONE_KEY = "snapshare.gm.testPhone";
 
 export default defineComponent({
@@ -311,7 +315,9 @@ export default defineComponent({
       const c = this.rsvp;
       return [
         { k: "ask_party_size", t: "כמה מגיעים?", s: `עד ${c?.max_party_size || 6} לאורח` },
-        { k: "ask_meal", t: "בחירת מנה", s: (c?.meals || []).join(" · ") || "לפי רשימת המנות" },
+        { k: "ask_kids", t: "ילדים", s: `כמה ילדים (${c?.kids_age_text || "עד גיל 12"}) מתוך המגיעים` },
+        { k: "ask_diet", t: "צמחוני / טבעוני", s: "כמה צמחוניים וכמה טבעוניים" },
+        { k: "ask_meal", t: "בחירת מנה (שאלון ישן)", s: (c?.meals || []).join(" · ") || "לפי רשימת המנות" },
         { k: "ask_allergies", t: "אלרגיות ורגישויות", s: "נשאל רק אם יש" },
         { k: "ask_shuttle", t: "הסעה", s: "כן / לא + כמה מקומות" },
       ];

@@ -55,7 +55,7 @@
 
       <template v-else>
         <h2>ככה תיראה ההזמנה</h2>
-        <p class="lead">אחרי "מגיע/ה" הבוט שואל כמה מגיעים, איזו מנה ואם יש אלרגיות. התשובות נכנסות לרשימה לבד.</p>
+        <p class="lead">אחרי "מגיע/ה" הבוט שואל כמה מגיעים, כמה ילדים, כמה צמחוניים וטבעוניים, ואם יש אלרגיות. התשובות נכנסות לרשימה לבד.</p>
         <div class="cols" style="margin-top: 14px">
           <div class="stack">
             <section class="card">
@@ -148,7 +148,7 @@ import { msgError } from "@/helpers/messaging/labels";
 import { notify } from "@/helpers/notify";
 import { AudienceGuest, MessagingTemplate, RsvpConfig } from "@/helpers/messaging/types";
 
-type QKey = "ask_party_size" | "ask_meal" | "ask_allergies" | "ask_shuttle";
+type QKey = "ask_party_size" | "ask_kids" | "ask_diet" | "ask_meal" | "ask_allergies" | "ask_shuttle";
 
 export default defineComponent({
   name: "MessagesSetupWizard",
@@ -257,7 +257,9 @@ export default defineComponent({
       const c = this.rsvp;
       return [
         { k: "ask_party_size", t: "כמה מגיעים?", s: `עד ${c?.max_party_size || 6} לאורח` },
-        { k: "ask_meal", t: "בחירת מנה", s: (c?.meals || []).join(" · ") },
+        { k: "ask_kids", t: "ילדים", s: `כמה ילדים (${c?.kids_age_text || "עד גיל 12"}) מתוך המגיעים` },
+        { k: "ask_diet", t: "צמחוני / טבעוני", s: "כמה צמחוניים וכמה טבעוניים" },
+        { k: "ask_meal", t: "בחירת מנה (שאלון ישן)", s: (c?.meals || []).join(" · ") },
         { k: "ask_allergies", t: "אלרגיות ורגישויות", s: "נשאל רק אם יש" },
         { k: "ask_shuttle", t: "הסעה", s: "כן / לא + כמה מקומות" },
       ];

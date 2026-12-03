@@ -34,7 +34,7 @@
         </label>
         <p v-if="parseError" class="gs-error big" role="alert">{{ parseError }}</p>
         <div class="tips">
-          <p><b>מה צריך בקובץ?</b> שורת כותרות ואז שורה לכל הזמנה. רק השם חובה. טלפון, מייל, כמה מגיעים, קבוצה, צד, אישור הגעה והערות הם רשות.</p>
+          <p><b>מה צריך בקובץ?</b> שורת כותרות ואז שורה לכל הזמנה. רק השם חובה. טלפון, מייל, כמה מגיעים, קבוצה, צד, אישור הגעה והערות הם רשות. אפשר גם עמודות לילדים, צמחוניים, טבעוניים ואלרגיות.</p>
           <p>עברית עובדת גם בקובצי CSV שנשמרו ב-Excel הישן. אין צורך לסדר את העמודות, נתאים אותן בשלב הבא.</p>
           <button class="gs-btn gs-btn-sm" type="button" @click="downloadTemplate">הורדת קובץ לדוגמה</button>
         </div>
@@ -93,7 +93,7 @@
           </button>
         </div>
         <p class="review-note">
-          ייובאו <b>{{ result.summary.new + result.summary.update }}</b> הזמנות, <b>{{ result.summary.people }}</b> אנשים.
+          ייובאו <b>{{ result.summary.new + result.summary.update }}</b> הזמנות, <b>{{ result.summary.people }}</b> אנשים<span v-if="menuSummary">, {{ menuSummary }}</span>.
           <button type="button" class="link" @click="filter = 'all'">הצגת הכל</button>
         </p>
         <div class="review-list">
@@ -104,6 +104,10 @@
               <small>
                 <span v-if="r.values.phone" dir="ltr">{{ r.values.phone }}</span>
                 <span v-if="r.values.party_size > 1"> · {{ r.values.party_size }} מקומות</span>
+                <span v-if="r.values.kids_count" class="mchip kids">{{ r.values.kids_count === 1 ? "ילד אחד" : r.values.kids_count + " ילדים" }}</span>
+                <span v-if="r.values.vegetarian_count" class="mchip veg">{{ r.values.vegetarian_count }} צמחוני</span>
+                <span v-if="r.values.vegan_count" class="mchip vegan">{{ r.values.vegan_count }} טבעוני</span>
+                <span v-if="r.values.allergies" class="mchip alg">אלרגיה: {{ r.values.allergies }}</span>
                 <span v-if="r.values.group"> · {{ r.values.group }}</span>
                 <span v-if="r.values.side"> · {{ sideLabels[r.values.side] }}</span>
                 <span v-if="r.values.status_given"> · {{ statusLabels[r.values.status] }}</span>
@@ -239,6 +243,15 @@ export default defineComponent({
     visibleRows(): ImportPreviewRow[] {
       return this.filteredRows.slice(0, 300);
     },
+    menuSummary(): string {
+      const s = this.result?.summary;
+      if (!s) return "";
+      const parts: string[] = [];
+      if (s.kids) parts.push(s.kids === 1 ? "ילד אחד" : `${s.kids} ילדים`);
+      if (s.vegetarian) parts.push(`${s.vegetarian} צמחוניים`);
+      if (s.vegan) parts.push(`${s.vegan} טבעוניים`);
+      return parts.join(", ");
+    },
     importable(): number {
       return this.result ? this.result.summary.new + this.result.summary.update : 0;
     },
@@ -340,18 +353,30 @@ export default defineComponent({
     },
     downloadTemplate() {
       const rows = [
-        ["שם מלא", "טלפון", "מייל", "מספר מגיעים", "קבוצה", "צד", "אישור הגעה", "הערות"],
-        ["משפחת לוי", "050-1234567", "", 4, "משפחה", "צד כלה", "מגיעים", "כסא תינוק"],
-        ["יוסי כהן", "052-7654321", "yossi@example.com", 2, "חברים מהעבודה", "צד חתן", "", ""],
-        ["סבתא רחל", "", "", 1, "משפחה", "צד כלה", "מגיעה", "קרוב ליציאה"],
+        ["שם מלא", "טלפון", "מייל", "מספר מגיעים", "ילדים", "צמחוניים", "טבעוניים", "אלרגיות", "קבוצה", "צד", "אישור הגעה", "הערות"],
+        ["משפחת לוי", "050-1234567", "", 4, 2, 1, 0, "בוטנים", "משפחה", "צד כלה", "מגיעים", "כסא תינוק"],
+        ["יוסי כהן", "052-7654321", "yossi@example.com", 2, 0, 0, 1, "", "חברים מהעבודה", "צד חתן", "", ""],
+        ["סבתא רחל", "", "", 1, 0, 0, 0, "ללא גלוטן", "משפחה", "צד כלה", "מגיעה", "קרוב ליציאה"],
       ];
-      downloadBlob(buildXlsx("אורחים", rows, [22, 16, 24, 12, 18, 12, 14, 24]), "snapshare-guests-template.xlsx");
+      downloadBlob(buildXlsx("אורחים", rows, [22, 16, 24, 12, 9, 10, 10, 18, 18, 12, 14, 24]), "snapshare-guests-template.xlsx");
     },
   },
 });
 </script>
 
 <style lang="scss" scoped>
+.mchip {
+  display: inline-block;
+  margin-inline-start: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+  &.kids { background: #e3ebfa; color: #1f3b78; }
+  &.veg { background: #dff1e5; color: #14502f; }
+  &.vegan { background: #cfe8d6; color: #0d4527; }
+  &.alg { background: #fbe3e5; color: #7d1a25; }
+}
 .import-dialog {
   width: min(860px, 100%);
 }
@@ -584,7 +609,7 @@ export default defineComponent({
 }
 .line {
   width: 34px;
-  color: #8a8278;
+  color: #5e564e;
   font-size: 12px;
   font-weight: 700;
   padding-top: 2px;

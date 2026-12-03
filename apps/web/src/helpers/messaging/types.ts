@@ -113,6 +113,11 @@ export interface QuotaSummary {
 export interface RsvpConfig {
   ask_party_size: boolean;
   max_party_size: number;
+  ask_kids: boolean;
+  /** shown only inside the question, e.g. "עד גיל 12" */
+  kids_age_text: string;
+  ask_diet: boolean;
+  /** old single-choice meal question, off by default; existing answers stay as legacy */
   ask_meal: boolean;
   meals: string[];
   ask_allergies: boolean;
@@ -367,6 +372,10 @@ export interface CatererReport {
   people: number;
   households: number;
   allergies: number;
+  kids?: number;
+  adults?: number;
+  /** confirmed invitations that never answered the menu questions */
+  unanswered?: number;
   meals: { label: string; count: number }[];
   caterer_phone: string | null;
   can_send: boolean;

@@ -529,21 +529,21 @@ export default defineComponent({
       }
     },
     exportSeating() {
-      const rows: (string | number | null)[][] = [["שולחן", "כסא", "שם", "מקומות", "קבוצה", "טלפון", "הערות"]];
+      const rows: (string | number | null)[][] = [["שולחן", "כסא", "שם", "מקומות", "ילדים", "צמחוניים", "טבעוניים", "אלרגיות", "קבוצה", "טלפון", "הערות"]];
       const sorted = this.board.tables.slice().sort((a, b) => a.label.localeCompare(b.label, "he", { numeric: true }));
       sorted.forEach((t) => {
         this.board.cells(t).forEach((cell, i) => {
           if (cell && cell.offset === 0) {
             const g = cell.guest;
-            rows.push([t.label, i + 1, g.full_name, g.party_size, g.group_id ? this.board.groupMap.get(g.group_id)?.name || "" : "", g.phone || "", g.notes || ""]);
+            rows.push([t.label, i + 1, g.full_name, g.party_size, g.kids_count, g.vegetarian_count, g.vegan_count, g.allergies || "", g.group_id ? this.board.groupMap.get(g.group_id)?.name || "" : "", g.phone || "", g.notes || ""]);
           }
         });
         this.board.guests
           .filter((g) => this.board.seats[g.id]?.table === t.key && this.board.seats[g.id]?.seat == null)
-          .forEach((g) => rows.push([t.label, null, g.full_name, g.party_size, "", g.phone || "", "חריגה ממספר הכסאות"]));
+          .forEach((g) => rows.push([t.label, null, g.full_name, g.party_size, g.kids_count, g.vegetarian_count, g.vegan_count, g.allergies || "", "", g.phone || "", "חריגה ממספר הכסאות"]));
       });
-      this.board.unseated.forEach((g) => rows.push(["לא הושבו", null, g.full_name, g.party_size, g.group_id ? this.board.groupMap.get(g.group_id)?.name || "" : "", g.phone || "", g.notes || ""]));
-      downloadBlob(buildXlsx("הושבה", rows, [16, 7, 24, 9, 16, 15, 30]), `seating-${this.eventId}.xlsx`);
+      this.board.unseated.forEach((g) => rows.push(["לא הושבו", null, g.full_name, g.party_size, g.kids_count, g.vegetarian_count, g.vegan_count, g.allergies || "", g.group_id ? this.board.groupMap.get(g.group_id)?.name || "" : "", g.phone || "", g.notes || ""]));
+      downloadBlob(buildXlsx("הושבה", rows, [16, 7, 24, 9, 9, 10, 10, 22, 16, 15, 30]), `seating-${this.eventId}.xlsx`);
     },
 
     /* ───────── guest drag ───────── */

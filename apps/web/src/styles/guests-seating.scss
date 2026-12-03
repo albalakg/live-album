@@ -207,6 +207,37 @@
     }
   }
 
+  /* Menu chips (kids / vegetarian / vegan / allergies): dark text on light fills, every pair ≥ 4.5:1 */
+  .gs-mc-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    min-width: 0;
+  }
+  .gs-mc {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 24px;
+    max-width: 100%;
+    padding: 0 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    b {
+      font-weight: 900;
+    }
+    &.kids { background: #e3ebfa; color: #1f3b78; }
+    &.veg { background: #dff1e5; color: #14502f; }
+    &.vegan { background: #cfe8d6; color: #0d4527; }
+    &.alg { background: #fbe3e5; color: #7d1a25; }
+    &.reg { background: #ece4d8; color: #161310; }
+    &.miss { background: transparent; color: #5e564e; border: 1px dashed #b9ad9c; font-weight: 700; }
+  }
+
   /* overlay / dialog — teleported to body so they sit above the site header
      (.event-main creates a stacking context at z-index 11; DesktopBar is 100,
      MobileBar 10000, mobile SideBar 10050). */

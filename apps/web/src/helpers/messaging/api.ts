@@ -112,6 +112,9 @@ export const publicRsvpApi = {
 export interface RsvpAnswers {
   status: "yes" | "no" | "maybe";
   party_size?: number;
+  kids_count?: number;
+  vegetarian_count?: number;
+  vegan_count?: number;
   meal?: string | null;
   allergies?: string | null;
   shuttle?: boolean;
@@ -119,7 +122,7 @@ export interface RsvpAnswers {
 }
 
 export interface PublicRsvp {
-  guest: { first_name: string; party_size: number; status: number; answers: { meal?: string; allergies?: string; note?: string } };
+  guest: { first_name: string; party_size: number; kids_count?: number; vegetarian_count?: number; vegan_count?: number; status: number; answers: { meal?: string; allergies?: string; note?: string } };
   event: { title: string; couple_names: string; date: string; day: string; time: string; venue_name: string; venue_address: string; waze_link: string; hub_link: string };
-  config: { ask_party_size: boolean; max_party_size: number; ask_meal: boolean; meals: string[]; ask_allergies: boolean; ask_shuttle: boolean };
+  config: { ask_party_size: boolean; max_party_size: number; ask_kids?: boolean; kids_age_text?: string; ask_diet?: boolean; ask_meal: boolean; meals: string[]; ask_allergies: boolean; ask_shuttle: boolean };
 }

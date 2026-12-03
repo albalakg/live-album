@@ -10,6 +10,16 @@ export interface CrmGuest {
   email: string | null;
   status: GuestStatus;
   party_size: number;
+  /** Menu fields (guest-fields release): head counts inside party_size, kids and diet are independent categories. */
+  kids_count: number;
+  vegetarian_count: number;
+  vegan_count: number;
+  allergies: string | null;
+  /** false = nobody answered the menu questions yet (not the same as "all regular"). */
+  menu_answered: boolean;
+  menu_source: "whatsapp" | "web" | "host" | "manual" | "excel" | null;
+  /** Old single-choice meal answer; shown as "legacy", never re-asked. */
+  legacy_meal: string | null;
   side: Side | null;
   group_id: number | null;
   notes: string | null;
@@ -56,6 +66,12 @@ export type ImportField =
   | "phone"
   | "email"
   | "party_size"
+  | "adults"
+  | "kids_count"
+  | "vegetarian_count"
+  | "vegan_count"
+  | "diet_text"
+  | "allergies"
   | "group"
   | "side"
   | "status"
@@ -74,6 +90,11 @@ export interface ImportPreviewRow {
     phone: string | null;
     email: string | null;
     party_size: number;
+    kids_count: number;
+    vegetarian_count: number;
+    vegan_count: number;
+    allergies: string | null;
+    menu_given: boolean;
     side: Side | null;
     status: GuestStatus;
     status_given: boolean;
@@ -92,6 +113,9 @@ export interface ImportSummary {
   error: number;
   warnings: number;
   people: number;
+  kids: number;
+  vegetarian: number;
+  vegan: number;
 }
 
 export interface ImportPreviewResponse {

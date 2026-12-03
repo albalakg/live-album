@@ -28,6 +28,10 @@ export interface GuestPayload {
   email?: string | null;
   status?: number;
   party_size?: number;
+  kids_count?: number;
+  vegetarian_count?: number;
+  vegan_count?: number;
+  allergies?: string | null;
   side?: Side | null;
   group_id?: number | null;
   group_name?: string | null;
@@ -42,7 +46,7 @@ export const guestsApi = {
     axios.put(`${base(eventId)}/guests/${id}`, payload).then((r) => unwrap<CrmGuest>(r)),
   remove: (eventId: number, ids: number[]) =>
     axios.delete(`${base(eventId)}/guests`, { data: { guest_ids: ids } }).then((r) => unwrap<{ deleted: number }>(r)),
-  bulkUpdate: (eventId: number, ids: number[], changes: { status?: number; side?: Side | null; group_id?: number | null }) =>
+  bulkUpdate: (eventId: number, ids: number[], changes: { status?: number; side?: Side | null; group_id?: number | null; menu?: "regular" | "vegetarian" | "vegan" | "no_kids" }) =>
     axios.post(`${base(eventId)}/guests/bulk-update`, { guest_ids: ids, changes }).then((r) => unwrap<{ updated: number }>(r)),
   importPreview: (eventId: number, rows: ImportRow[], onDuplicate: "skip" | "update") =>
     axios
