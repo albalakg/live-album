@@ -18,6 +18,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('event:notification-1-day')->dailyAt('17:00');
         $schedule->command('event:notification-5-days')->dailyAt('17:30');
         $schedule->command('event:warning')->dailyAt('18:00');
+        $schedule->command('tasks:send-reminders')->dailyAt('09:15')->timezone('Asia/Jerusalem')->withoutOverlapping();
         $schedule->command('whatsapp:dispatch-scheduled')->everyMinute();
         $schedule->command('whatsapp-messaging:tick')->everyMinute()->withoutOverlapping();
         $schedule->command('icebreaker:purge')->hourly();

@@ -99,6 +99,16 @@ class Event extends Model
         return $this->hasOne(TriviaGame::class, 'event_id', 'id');
     }
 
+    public function tasks()
+    {
+        return $this->hasMany(EventTask::class, 'event_id', 'id');
+    }
+
+    public function taskTemplateRemovals()
+    {
+        return $this->hasMany(EventTaskTemplateRemoval::class, 'event_id', 'id');
+    }
+
     /**
      * @return bool
      */

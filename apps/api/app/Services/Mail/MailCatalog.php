@@ -44,6 +44,7 @@ class MailCatalog
         'quota_alert' => ['G3', V2\QuotaAlertMail::class, MailPolicy::URGENT, true],
         'ai_runs_low' => ['G4', V2\AiRunsLowMail::class, MailPolicy::DIGEST, true],
         'seating_nudge' => ['H1', V2\SeatingNudgeMail::class, MailPolicy::DIGEST, true],
+        'task_reminders' => ['H3', V2\TaskRemindersMail::class, MailPolicy::DIGEST, true],
         'table_links_ready' => ['H2', V2\TableLinksReadyMail::class, MailPolicy::DIGEST, true],
         'whatsapp_ready' => ['I1', V2\WhatsAppReadyMail::class, MailPolicy::ACTIVITY, true],
         'template_reviewed' => ['I2', V2\TemplateReviewedMail::class, MailPolicy::ACTIVITY, true],

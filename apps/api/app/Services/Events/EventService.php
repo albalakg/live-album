@@ -28,7 +28,9 @@ use App\Services\Enums\EventGalleryTypeEnum;
 use App\Services\Enums\SubscriptionEnum;
 use App\Services\Trivia\TriviaService;
 use App\Jobs\ModerateEventAssetJob;
+use App\Jobs\RecalculateEventTaskDates;
 use App\Services\FaceRecognition\EventPeopleService;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
@@ -646,6 +648,10 @@ class EventService
                 $event->image = FileService::create($data['image'], "events/$event_id");
             }
 
+            $prevDate = $event->starts_at
+                ? Carbon::parse($event->starts_at)->toDateString()
+                : null;
+
             if ($event->isPending()) {
                 $event->starts_at = $this->getEventStartTime($data['starts_at'] ?? '') ?? $event->starts_at;
                 if (!empty($data['starts_at'])) {
@@ -654,6 +660,13 @@ class EventService
             }
 
             $event->save();
+
+            $newDate = $event->starts_at
+                ? Carbon::parse($event->starts_at)->toDateString()
+                : null;
+            if ($prevDate !== $newDate) {
+                RecalculateEventTaskDates::dispatch($event->id);
+            }
 
             $this->updateEventConfig($event_id, $data['config'] ?? []);
             return $event->load('config');
@@ -674,6 +687,10 @@ class EventService
             throw new Exception(MessagesEnum::EVENT_NOT_FOUND);
         }
 
+        $prevDate = $event->starts_at
+            ? Carbon::parse($event->starts_at)->toDateString()
+            : null;
+
         $event->name = $data['name'] ?? $event->name;
         $event->image = FileService::create($data['image'], "events/$event_id");
         // $event->description = $data['description'] ?? $event->description;
@@ -684,6 +701,14 @@ class EventService
         }
 
         $event->save();
+
+        $newDate = $event->starts_at
+            ? Carbon::parse($event->starts_at)->toDateString()
+            : null;
+        if ($prevDate !== $newDate) {
+            RecalculateEventTaskDates::dispatch($event->id);
+        }
+
         return $event;
     }
 

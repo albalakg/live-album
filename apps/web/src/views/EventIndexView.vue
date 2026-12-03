@@ -190,6 +190,7 @@ export default defineComponent({
         { text: "Save the Date", path: "/event/save-the-date", isActive: false },
         { text: "טריוויה", path: "/event/trivia", isActive: false },
         { text: "אורחים", path: "/event/guests", isActive: false },
+        { text: "משימות", path: "/event/tasks", isActive: false },
         ...(isSeatingEnabled()
           ? [{ text: "הושבה", path: "/event/seating", isActive: false }]
           : []),

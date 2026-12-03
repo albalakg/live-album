@@ -33,6 +33,8 @@ const ICONS: Record<string, string> = {
   "/event/trivia": `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/><path fill="none" d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path fill="none" d="M12 17h.01"/></svg>`,
   /* People + list lines */
   "/event/guests": `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle fill="none" cx="9" cy="8" r="3.2"/><path fill="none" d="M3.5 19.5a5.5 5.5 0 0 1 11 0"/><path fill="none" d="M16 7.5h4.5M16 11.5h4.5M17.5 15.5h3"/></svg>`,
+  /* Checklist */
+  "/event/tasks": `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M9 6h11M9 12h11M9 18h11"/><path fill="none" d="M4 6.2l1.2 1.2L7 5"/><path fill="none" d="M4 12.2l1.2 1.2L7 11"/><path fill="none" d="M4 18.2l1.2 1.2L7 17"/></svg>`,
   /* Round table with chairs */
   "/event/seating": `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle fill="none" cx="12" cy="12" r="4.6"/><circle fill="none" cx="12" cy="3.6" r="1.4"/><circle fill="none" cx="12" cy="20.4" r="1.4"/><circle fill="none" cx="3.6" cy="12" r="1.4"/><circle fill="none" cx="20.4" cy="12" r="1.4"/></svg>`,
   /* Chat bubble with check (guest messaging) */

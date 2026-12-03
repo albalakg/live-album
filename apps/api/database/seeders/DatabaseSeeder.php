@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
         Model::unguard();
         $this->call(UserSeeder::class);
         $this->call(RoleSeeder::class);
+        $this->call(TaskTemplateSeeder::class);
         Model::reguard();
     }
 }

@@ -56,6 +56,7 @@ class MailEnum extends BaseEnum
     const QUOTA_ALERT = \App\Mail\V2\QuotaAlertMail::class;
     const AI_RUNS_LOW = \App\Mail\V2\AiRunsLowMail::class;
     const SEATING_NUDGE = \App\Mail\V2\SeatingNudgeMail::class;
+    const TASK_REMINDERS = \App\Mail\V2\TaskRemindersMail::class;
     const TABLE_LINKS_READY = \App\Mail\V2\TableLinksReadyMail::class;
     const WHATSAPP_READY = \App\Mail\V2\WhatsAppReadyMail::class;
     const TEMPLATE_REVIEWED = \App\Mail\V2\TemplateReviewedMail::class;

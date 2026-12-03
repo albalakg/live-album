@@ -1,0 +1,2930 @@
+[
+  {
+    "event_type": "wedding",
+    "name": "חתונה",
+    "version": 3,
+    "team": [
+      [
+        "יעל",
+        "כלה"
+      ],
+      [
+        "דן",
+        "חתן"
+      ],
+      [
+        "ההורים",
+        "משפחה"
+      ],
+      [
+        "שושבינה",
+        "חברה קרובה"
+      ],
+      [
+        "מפיק/ה",
+        "מפיק/ה (אם יש)"
+      ]
+    ],
+    "items": [
+      {
+        "key": "budget",
+        "title": "להגדיר תקציב ומי משתתף",
+        "category": "plan",
+        "offset_value": 12,
+        "offset_unit": "month",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "לשבת יחד עם ההורים משני הצדדים",
+          "לקבוע סכום כולל וסעיפים",
+          "לפתוח טבלת תקציב ולרשום כל מקדמה"
+        ],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": "התקציב קובע את האולם, והאולם קובע כמעט הכול",
+        "sort": 1
+      },
+      {
+        "key": "guestdraft",
+        "title": "רשימת מוזמנים ראשונית (מספר גס)",
+        "category": "guests",
+        "offset_value": 12,
+        "offset_unit": "month",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "רשימה של כל צד",
+          "להעריך מספר מוזמנים לחיפוש אולם"
+        ],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": "צריך מספר כדי לחפש אולם. היא תשתנה.",
+        "sort": 2
+      },
+      {
+        "key": "venue",
+        "title": "לסגור אולם או גן אירועים ולחתום על חוזה",
+        "category": "venue",
+        "offset_value": 11,
+        "offset_unit": "month",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 0,
+        "vendor_category": "venue",
+        "est_cost": 85000,
+        "checklist": [
+          "מחיר למנה ומינימום מנות",
+          "מועד מסירת מספר סופי",
+          "מה כלול: בר, הגברה, עיצוב בסיסי",
+          "מדיניות ביטול ושינוי תאריך",
+          "מקדמה וחוזה חתום"
+        ],
+        "depends_on_keys": [
+          "budget"
+        ],
+        "applies_if": null,
+        "notes": "בימי חול, שישי בצהריים ובחורף זול יותר",
+        "sort": 3
+      },
+      {
+        "key": "officiant",
+        "title": "פגישה ראשונה עם רב או עורך טקס",
+        "category": "ritual",
+        "offset_value": 10,
+        "offset_unit": "month",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 1,
+        "vendor_category": "officiant",
+        "est_cost": 1500,
+        "checklist": [
+          "לתאם ציפיות לטקס",
+          "לברר מה נדרש לפתיחת תיק נישואין",
+          "נוסח הכתובה (אם יש)"
+        ],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 4
+      },
+      {
+        "key": "photo",
+        "title": "לסגור צלם סטילס וצלם וידאו",
+        "category": "media",
+        "offset_value": 10,
+        "offset_unit": "month",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 0,
+        "vendor_category": "photographer",
+        "est_cost": 14000,
+        "checklist": [
+          "תיק עבודות מאירוע מלא",
+          "האם כלול קליפ קצר ותוך כמה זמן מקבלים",
+          "בדיקת יומן ולא רק סגנון"
+        ],
+        "depends_on_keys": [
+          "venue"
+        ],
+        "applies_if": null,
+        "notes": "הטובים נתפסים שנה מראש",
+        "sort": 5
+      },
+      {
+        "key": "dj",
+        "title": "לסגור דיג׳יי או להקה",
+        "category": "music",
+        "offset_value": 10,
+        "offset_unit": "month",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 1,
+        "vendor_category": "dj",
+        "est_cost": 12000,
+        "checklist": [
+          "לשמוע סט מאירוע חי",
+          "ציוד גיבוי ותוכנית לתקלה",
+          "תיאום שעות הגעה והגברה עם האולם"
+        ],
+        "depends_on_keys": [
+          "venue"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 6
+      },
+      {
+        "key": "dress",
+        "title": "שמלה וחליפה: בחירה, הזמנה ומדידות",
+        "category": "attire",
+        "offset_value": 8,
+        "offset_unit": "month",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": 9000,
+        "checklist": [
+          "לבחור מעצבת או חנות",
+          "מדידה ראשונה",
+          "תפירה והתאמות"
+        ],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": "שמלה בתפירה אישית לוקחת כמה חודשים",
+        "sort": 7
+      },
+      {
+        "key": "makeup",
+        "title": "מאפרת ומעצבת שיער, כולל ניסיון",
+        "category": "attire",
+        "offset_value": 8,
+        "offset_unit": "month",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 0,
+        "vendor_category": "makeup",
+        "est_cost": 2500,
+        "checklist": [
+          "סגירת מועד",
+          "יום ניסיון מלא"
+        ],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 8
+      },
+      {
+        "key": "design",
+        "title": "מעצב/ת אירוע ופרחים",
+        "category": "decor",
+        "offset_value": 8,
+        "offset_unit": "month",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 0,
+        "vendor_category": "designer",
+        "est_cost": 18000,
+        "checklist": [
+          "קונספט וצבעים",
+          "פרחים וחופה",
+          "אישור עיצוב סופי באולם"
+        ],
+        "depends_on_keys": [
+          "venue"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 9
+      },
+      {
+        "key": "caterer",
+        "title": "קייטרינג חיצוני (רק אם האולם לא כולל)",
+        "category": "food",
+        "offset_value": 8,
+        "offset_unit": "month",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 1,
+        "vendor_category": "caterer",
+        "est_cost": null,
+        "checklist": [
+          "הצעות מחיר",
+          "טעימות"
+        ],
+        "depends_on_keys": [],
+        "applies_if": {
+          "label": "אם צריך"
+        },
+        "notes": null,
+        "sort": 10
+      },
+      {
+        "key": "merge",
+        "title": "איחוד רשימות מוזמנים, עם טלפון נייד לכל אורח",
+        "category": "guests",
+        "offset_value": 7,
+        "offset_unit": "month",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "איחוד שתי הרשימות",
+          "טלפון נייד לכל אורח או משפחה",
+          "ייבוא לרשימת האורחים ב-SnapShare"
+        ],
+        "depends_on_keys": [
+          "guestdraft"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 11
+      },
+      {
+        "key": "honey",
+        "title": "ירח דבש: יעד, בדיקת דרכונים והזמנות",
+        "category": "plan",
+        "offset_value": 6,
+        "offset_unit": "month",
+        "offset_dir": "before",
+        "priority": "low",
+        "default_owner_slot": 1,
+        "vendor_category": null,
+        "est_cost": 25000,
+        "checklist": [
+          "לבחור יעד ותאריכים",
+          "לבדוק תוקף דרכונים",
+          "להזמין טיסות ולינה"
+        ],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 12
+      },
+      {
+        "key": "std",
+        "title": "לשלוח \"שמרו את התאריך\", במיוחד לאורחים מחו״ל",
+        "category": "guests",
+        "offset_value": 6,
+        "offset_unit": "month",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "נוסח קצר",
+          "שליחה בוואטסאפ"
+        ],
+        "depends_on_keys": [
+          "merge"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 13
+      },
+      {
+        "key": "rabbinate",
+        "title": "לפתוח תיק נישואין ברבנות (אם רלוונטי)",
+        "category": "ritual",
+        "offset_value": 5,
+        "offset_unit": "month",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 1,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "מסמכים ותעודות זהות",
+          "עדים",
+          "תאריך חתימה"
+        ],
+        "depends_on_keys": [
+          "officiant"
+        ],
+        "applies_if": {
+          "label": "דתי / רבנות"
+        },
+        "notes": null,
+        "sort": 14
+      },
+      {
+        "key": "rings",
+        "title": "טבעות",
+        "category": "attire",
+        "offset_value": 5,
+        "offset_unit": "month",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 1,
+        "vendor_category": null,
+        "est_cost": 6000,
+        "checklist": [
+          "לבחור סגנון ומתכת",
+          "לתאם מידה וחריטה"
+        ],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 15
+      },
+      {
+        "key": "invite",
+        "title": "עיצוב וניסוח ההזמנה",
+        "category": "guests",
+        "offset_value": 4,
+        "offset_unit": "month",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": 1500,
+        "checklist": [
+          "לסגור את הטקסט לפני העיצוב",
+          "בחירת עיצוב",
+          "אישור סופי"
+        ],
+        "depends_on_keys": [
+          "std"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 16
+      },
+      {
+        "key": "tasting",
+        "title": "טעימות ובחירת תפריט",
+        "category": "food",
+        "offset_value": 4,
+        "offset_unit": "month",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "לקבוע טעימה",
+          "תפריט צמחוני וטבעוני",
+          "אלרגיות ידועות"
+        ],
+        "depends_on_keys": [
+          "venue"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 17
+      },
+      {
+        "key": "transport",
+        "title": "הסעות ולינה לאורחים",
+        "category": "logi",
+        "offset_value": 4,
+        "offset_unit": "month",
+        "offset_dir": "before",
+        "priority": "low",
+        "default_owner_slot": 2,
+        "vendor_category": "transport",
+        "est_cost": 6000,
+        "checklist": [
+          "מי צריך הסעה",
+          "הצעות מחיר"
+        ],
+        "depends_on_keys": [],
+        "applies_if": {
+          "label": "אם צריך"
+        },
+        "notes": null,
+        "sort": 18
+      },
+      {
+        "key": "favors",
+        "title": "מזכרות ומתנות לאורחים",
+        "category": "decor",
+        "offset_value": 3,
+        "offset_unit": "month",
+        "offset_dir": "before",
+        "priority": "low",
+        "default_owner_slot": 3,
+        "vendor_category": null,
+        "est_cost": 2500,
+        "checklist": [],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 19
+      },
+      {
+        "key": "send",
+        "title": "לשלוח הזמנות עם אישור הגעה",
+        "category": "guests",
+        "offset_value": 6,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "קישור אישי לכל אורח בוואטסאפ",
+          "לתזמן סבב תזכורת",
+          "לעקוב אחרי אישורי הגעה ב-SnapShare"
+        ],
+        "depends_on_keys": [
+          "invite",
+          "merge"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 20
+      },
+      {
+        "key": "fitting",
+        "title": "מדידה אחרונה: שמלה וחליפה",
+        "category": "attire",
+        "offset_value": 4,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [
+          "dress"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 21
+      },
+      {
+        "key": "songs",
+        "title": "שירי כניסה, חופה ושבירת הכוס, ופלייליסט",
+        "category": "music",
+        "offset_value": 4,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 1,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "שיר כניסה",
+          "שיר חופה",
+          "שיר שבירת הכוס",
+          "רשימת \"אסור לנגן\""
+        ],
+        "depends_on_keys": [
+          "dj"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 22
+      },
+      {
+        "key": "shotlist",
+        "title": "רשימת תמונות חובה ולו״ז עם הצלם",
+        "category": "media",
+        "offset_value": 4,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "קבוצות משפחה",
+          "לוקיישנים לצילומי זוג",
+          "מי מזהה את המשפחה לצלם"
+        ],
+        "depends_on_keys": [
+          "photo"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 23
+      },
+      {
+        "key": "logimeet",
+        "title": "פגישת לוגיסטיקה במקום ותיאום ספקים",
+        "category": "logi",
+        "offset_value": 4,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [
+          "venue"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 24
+      },
+      {
+        "key": "remind",
+        "title": "סבב אחרון של אישורי הגעה וטלפונים",
+        "category": "guests",
+        "offset_value": 2,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 3,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "הודעת תזכורת",
+          "שיחות טלפון למי שלא ענה"
+        ],
+        "depends_on_keys": [
+          "send"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 25
+      },
+      {
+        "key": "headcount",
+        "title": "למסור מספר אורחים סופי לאולם",
+        "category": "venue",
+        "offset_value": 2,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [
+          "remind"
+        ],
+        "applies_if": null,
+        "notes": "לפי המועד שבחוזה",
+        "sort": 26
+      },
+      {
+        "key": "seating",
+        "title": "סידורי הושבה",
+        "category": "guests",
+        "offset_value": 2,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "לשבץ אורחים לשולחנות",
+          "בדיקת קבוצות ושמות",
+          "הדפסת מפת הושבה"
+        ],
+        "depends_on_keys": [
+          "remind"
+        ],
+        "applies_if": null,
+        "notes": "מתחילים רק כשרוב האורחים ענו",
+        "sort": 27
+      },
+      {
+        "key": "runsheet",
+        "title": "לו״ז יום החתונה לכל הספקים",
+        "category": "logi",
+        "offset_value": 2,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [
+          "logimeet"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 28
+      },
+      {
+        "key": "envelopes",
+        "title": "מעטפות תשלום וטיפים לספקים, ומי מחזיק בהן",
+        "category": "plan",
+        "offset_value": 1,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 2,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "מעטפה לכל ספק",
+          "לבחור אחראי/ת תשלומים"
+        ],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 29
+      },
+      {
+        "key": "bag",
+        "title": "תיק ליום החתונה: מסמכים, טבעות, תרופות, מטען",
+        "category": "logi",
+        "offset_value": 1,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 3,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 30
+      },
+      {
+        "key": "confirm",
+        "title": "אישור סופי של שעות הגעה מול כל ספק",
+        "category": "logi",
+        "offset_value": 1,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [
+          "runsheet"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 31
+      },
+      {
+        "key": "daybefore",
+        "title": "יום לפני: מנוחה, איסוף חליפה ושמלה, העברת ציוד",
+        "category": "day",
+        "offset_value": 1,
+        "offset_unit": "day",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 2,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 32
+      },
+      {
+        "key": "dayof",
+        "title": "למנות אחראי/ת ספקים ליום עצמו (לא החתן והכלה)",
+        "category": "day",
+        "offset_value": 0,
+        "offset_unit": "day",
+        "offset_dir": "on",
+        "priority": "high",
+        "default_owner_slot": 3,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "מי עונה לספקים",
+          "מי מחזיק את המעטפות"
+        ],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 33
+      },
+      {
+        "key": "thanks",
+        "title": "תודה לאורחים ולספקים, ושיתוף אלבום האירוע",
+        "category": "after",
+        "offset_value": 1,
+        "offset_unit": "week",
+        "offset_dir": "after",
+        "priority": "medium",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "הודעת תודה",
+          "שיתוף אלבום SnapShare"
+        ],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 34
+      },
+      {
+        "key": "pay",
+        "title": "לסגור תשלומים אחרונים וחשבוניות",
+        "category": "after",
+        "offset_value": 2,
+        "offset_unit": "week",
+        "offset_dir": "after",
+        "priority": "medium",
+        "default_owner_slot": 1,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 35
+      },
+      {
+        "key": "photoback",
+        "title": "לוודא שהצלם מסר חומר ולבחור תמונות לאלבום",
+        "category": "after",
+        "offset_value": 4,
+        "offset_unit": "week",
+        "offset_dir": "after",
+        "priority": "low",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [
+          "photo"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 36
+      }
+    ]
+  },
+  {
+    "event_type": "barmitzvah",
+    "name": "בר / בת מצווה",
+    "version": 2,
+    "team": [
+      [
+        "נועה",
+        "אמא"
+      ],
+      [
+        "אורי",
+        "אבא"
+      ],
+      [
+        "עידו",
+        "החוגג"
+      ],
+      [
+        "סבא וסבתא",
+        "משפחה מורחבת"
+      ],
+      [
+        "מפיק/ה",
+        "מפיק/ה (אם יש)"
+      ]
+    ],
+    "items": [
+      {
+        "key": "hdate",
+        "title": "לבדוק את התאריך העברי והפרשה",
+        "category": "ritual",
+        "offset_value": 12,
+        "offset_unit": "month",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 1,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "תאריך עברי ולא לועזי",
+          "השבת הקרובה והפרשה",
+          "להתחשב בחגים ובספירת העומר"
+        ],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 1
+      },
+      {
+        "key": "type",
+        "title": "להחליט על סוג הטקס והחגיגה, ותקציב",
+        "category": "plan",
+        "offset_value": 12,
+        "offset_unit": "month",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "בית כנסת, מסיבה, טיול או ערב משפחתי",
+          "קריאה בתורה או בלי",
+          "מספר אורחים ותקציב"
+        ],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": "קודם הטקס ואחר כך האולם",
+        "sort": 2
+      },
+      {
+        "key": "hall",
+        "title": "לשריין אולם או מקום לחגיגה",
+        "category": "venue",
+        "offset_value": 11,
+        "offset_unit": "month",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 0,
+        "vendor_category": "venue",
+        "est_cost": 40000,
+        "checklist": [],
+        "depends_on_keys": [
+          "type"
+        ],
+        "applies_if": null,
+        "notes": "אולמות מבוקשים נסגרים שנה מראש",
+        "sort": 3
+      },
+      {
+        "key": "teacher",
+        "title": "למצוא מורה לקריאה בתורה והפטרה",
+        "category": "ritual",
+        "offset_value": 10,
+        "offset_unit": "month",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 1,
+        "vendor_category": "teacher",
+        "est_cost": 4000,
+        "checklist": [
+          "מורה שמכיר את נוסח הקהילה",
+          "לוח לימוד שבועי"
+        ],
+        "depends_on_keys": [
+          "hdate"
+        ],
+        "applies_if": {
+          "label": "אם יקרא"
+        },
+        "notes": "מורים טובים מתמלאים",
+        "sort": 4
+      },
+      {
+        "key": "project",
+        "title": "לבחור יחד פרויקט בר מצווה",
+        "category": "content",
+        "offset_value": 9,
+        "offset_unit": "month",
+        "offset_dir": "before",
+        "priority": "low",
+        "default_owner_slot": 2,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "התנדבות, שורשים משפחתיים או יצירה",
+          "לקבוע אבני דרך"
+        ],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 5
+      },
+      {
+        "key": "photo",
+        "title": "לסגור צלם",
+        "category": "media",
+        "offset_value": 9,
+        "offset_unit": "month",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 0,
+        "vendor_category": "photographer",
+        "est_cost": 6000,
+        "checklist": [],
+        "depends_on_keys": [
+          "hall"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 6
+      },
+      {
+        "key": "dj",
+        "title": "לסגור די־ג׳יי או הפעלה",
+        "category": "music",
+        "offset_value": 9,
+        "offset_unit": "month",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 1,
+        "vendor_category": "dj",
+        "est_cost": 7000,
+        "checklist": [],
+        "depends_on_keys": [
+          "hall"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 7
+      },
+      {
+        "key": "caterer",
+        "title": "לסגור קייטרינג ולתכנן את האוכל",
+        "category": "food",
+        "offset_value": 6,
+        "offset_unit": "month",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 0,
+        "vendor_category": "caterer",
+        "est_cost": 30000,
+        "checklist": [],
+        "depends_on_keys": [
+          "hall"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 8
+      },
+      {
+        "key": "concept",
+        "title": "לבחור קו עיצובי, צבעים ונושא",
+        "category": "decor",
+        "offset_value": 6,
+        "offset_unit": "month",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 0,
+        "vendor_category": "designer",
+        "est_cost": 6000,
+        "checklist": [],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 9
+      },
+      {
+        "key": "std",
+        "title": "לשלוח \"שמרו את התאריך\" לאורחים שגרים רחוק",
+        "category": "guests",
+        "offset_value": 6,
+        "offset_unit": "month",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 10
+      },
+      {
+        "key": "photos",
+        "title": "להתחיל לאסוף תמונות לכל השנים למצגת",
+        "category": "content",
+        "offset_value": 6,
+        "offset_unit": "month",
+        "offset_dir": "before",
+        "priority": "low",
+        "default_owner_slot": 3,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "תמונות מכל גיל",
+          "סרטונים קצרים",
+          "סריקת תמונות ישנות"
+        ],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 11
+      },
+      {
+        "key": "tefillin",
+        "title": "להזמין תפילין מסופר סת״ם",
+        "category": "ritual",
+        "offset_value": 5,
+        "offset_unit": "month",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 1,
+        "vendor_category": null,
+        "est_cost": 3500,
+        "checklist": [],
+        "depends_on_keys": [],
+        "applies_if": {
+          "label": "בר מצווה"
+        },
+        "notes": "מקורות נותנים 4–6 חודשים. כתיבה ובדיקה לוקחות זמן",
+        "sort": 12
+      },
+      {
+        "key": "invite",
+        "title": "לעצב את ההזמנה",
+        "category": "guests",
+        "offset_value": 4,
+        "offset_unit": "month",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": 800,
+        "checklist": [],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 13
+      },
+      {
+        "key": "clothes",
+        "title": "בגדים לחוגג ולמשפחה, טלית וכיפה",
+        "category": "attire",
+        "offset_value": 4,
+        "offset_unit": "month",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": 3000,
+        "checklist": [],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 14
+      },
+      {
+        "key": "speech",
+        "title": "להתחיל לכתוב את הדרשה או הנאום",
+        "category": "content",
+        "offset_value": 3,
+        "offset_unit": "month",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 2,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "שתי פגישות קצרות ולא ערב אחד",
+          "טיוטה ראשונה",
+          "תיקונים עם הורה או מלמד"
+        ],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": "הפריט שנדחה הכי הרבה",
+        "sort": 15
+      },
+      {
+        "key": "menu",
+        "title": "לסגור תפריט ועיצוב: פרחים, שולחנות, עמדת צילום",
+        "category": "food",
+        "offset_value": 3,
+        "offset_unit": "month",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [
+          "caterer",
+          "concept"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 16
+      },
+      {
+        "key": "playlist",
+        "title": "פלייליסט ושירים לרגעים המיוחדים",
+        "category": "music",
+        "offset_value": 3,
+        "offset_unit": "month",
+        "offset_dir": "before",
+        "priority": "low",
+        "default_owner_slot": 2,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "כניסה",
+          "ריקוד עם ההורים"
+        ],
+        "depends_on_keys": [
+          "dj"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 17
+      },
+      {
+        "key": "send",
+        "title": "לשלוח הזמנות (6–8 שבועות לפני)",
+        "category": "guests",
+        "offset_value": 8,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "קישור אישי לכל משפחה",
+          "לתזמן תזכורת"
+        ],
+        "depends_on_keys": [
+          "invite"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 18
+      },
+      {
+        "key": "tefstart",
+        "title": "להתחיל להניח תפילין לפי המנהג",
+        "category": "ritual",
+        "offset_value": 6,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 1,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [],
+        "applies_if": {
+          "label": "לפי מנהג"
+        },
+        "notes": "אשכנזים: חודש עד שלושה לפני. עדות המזרח: ביום עצמו",
+        "sort": 19
+      },
+      {
+        "key": "quiz",
+        "title": "חידון על החוגג לאורחים ומזכרת",
+        "category": "content",
+        "offset_value": 6,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "low",
+        "default_owner_slot": 3,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "חידון",
+          "מזכרת",
+          "כרטיסי ברכה"
+        ],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 20
+      },
+      {
+        "key": "rsvp",
+        "title": "אישורי הגעה ותזכורת למי שלא ענה",
+        "category": "guests",
+        "offset_value": 4,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [
+          "send"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 21
+      },
+      {
+        "key": "seating",
+        "title": "סידור הושבה",
+        "category": "guests",
+        "offset_value": 4,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "שולחנות",
+          "שמות על הכרטיסים"
+        ],
+        "depends_on_keys": [
+          "rsvp"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 22
+      },
+      {
+        "key": "kiddush",
+        "title": "לתאם קידוש בבית הכנסת וסוכריות לזריקה",
+        "category": "ritual",
+        "offset_value": 4,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 1,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "לתאם עם הגבאי",
+          "לקנות סוכריות רכות"
+        ],
+        "depends_on_keys": [],
+        "applies_if": {
+          "label": "לפי מנהג"
+        },
+        "notes": null,
+        "sort": 23
+      },
+      {
+        "key": "rehearse",
+        "title": "חזרה על הנאום מול המשפחה, עם שעון",
+        "category": "content",
+        "offset_value": 4,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 2,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [
+          "speech"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 24
+      },
+      {
+        "key": "count",
+        "title": "מספר אורחים סופי לקייטרינג ולמקום",
+        "category": "venue",
+        "offset_value": 2,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [
+          "rsvp"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 25
+      },
+      {
+        "key": "times",
+        "title": "לאשר שעות הגעה עם כל ספק",
+        "category": "logi",
+        "offset_value": 2,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 26
+      },
+      {
+        "key": "blessings",
+        "title": "לבקש מבני משפחה להכין ברכה קצרה (2–3 דקות)",
+        "category": "content",
+        "offset_value": 2,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "low",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 27
+      },
+      {
+        "key": "bag",
+        "title": "תיק לאירוע: נאום מודפס, תפילין וטלית, מטען, פלסטרים",
+        "category": "logi",
+        "offset_value": 1,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 28
+      },
+      {
+        "key": "pay",
+        "title": "להכין תשלומים לספקים",
+        "category": "plan",
+        "offset_value": 1,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 1,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 29
+      },
+      {
+        "key": "syn",
+        "title": "חזרה בבית הכנסת",
+        "category": "ritual",
+        "offset_value": 1,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 2,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [],
+        "applies_if": {
+          "label": "אם יש קריאה בתורה"
+        },
+        "notes": null,
+        "sort": 30
+      },
+      {
+        "key": "lead",
+        "title": "למנות מבוגר אחראי על הספקים ביום עצמו",
+        "category": "day",
+        "offset_value": 0,
+        "offset_unit": "day",
+        "offset_dir": "on",
+        "priority": "high",
+        "default_owner_slot": 3,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": "כדי שההורים יהיו עם החוגג",
+        "sort": 31
+      },
+      {
+        "key": "thanks",
+        "title": "תודה לאורחים ולספקים, ושיתוף אלבום האירוע",
+        "category": "after",
+        "offset_value": 1,
+        "offset_unit": "week",
+        "offset_dir": "after",
+        "priority": "medium",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 32
+      }
+    ]
+  },
+  {
+    "event_type": "brit",
+    "name": "ברית מילה",
+    "version": 2,
+    "team": [
+      [
+        "שירה",
+        "אמא"
+      ],
+      [
+        "אלון",
+        "אבא"
+      ],
+      [
+        "סבא וסבתא",
+        "משפחה"
+      ],
+      [
+        "חבר/ה לעזרה",
+        "חברים"
+      ],
+      [
+        "מפיק/ה",
+        "מפיק/ה (אם יש)"
+      ]
+    ],
+    "items": [
+      {
+        "key": "mohelshort",
+        "title": "לאסוף 3 מוהלים מוסמכים ולבקש המלצות",
+        "category": "ritual",
+        "offset_value": 60,
+        "offset_unit": "day",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 1,
+        "vendor_category": "mohel",
+        "est_cost": null,
+        "checklist": [
+          "3 שמות עם המלצות",
+          "רישיון רבנות",
+          "ניסיון"
+        ],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 1
+      },
+      {
+        "key": "budget",
+        "title": "תקציב לאירוע קצר ורשימת אורחים (50–120)",
+        "category": "plan",
+        "offset_value": 45,
+        "offset_unit": "day",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "תקציב",
+          "משפחה קרובה, קהילה וחברים"
+        ],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 2
+      },
+      {
+        "key": "venueopt",
+        "title": "לסמן 2–3 אפשרויות מקום: בית, בית כנסת או אולם",
+        "category": "venue",
+        "offset_value": 30,
+        "offset_unit": "day",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 1,
+        "vendor_category": "venue",
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 3
+      },
+      {
+        "key": "mohel",
+        "title": "לקרוא למוהל ולתאם תאריך ושעה",
+        "category": "ritual",
+        "offset_value": 7,
+        "offset_unit": "day",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 1,
+        "vendor_category": "mohel",
+        "est_cost": 2500,
+        "checklist": [
+          "תאריך ושעה (בוקר/צהריים)",
+          "מה המוהל צריך במקום: שולחן, תאורה, כיסא",
+          "דחייה רפואית אם צריך"
+        ],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 4
+      },
+      {
+        "key": "sandak",
+        "title": "לבחור סנדק",
+        "category": "ritual",
+        "offset_value": 7,
+        "offset_unit": "day",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 1,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 5
+      },
+      {
+        "key": "venue",
+        "title": "לסגור מקום ולחתום על חוזה",
+        "category": "venue",
+        "offset_value": 6,
+        "offset_unit": "day",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 1,
+        "vendor_category": "venue",
+        "est_cost": 6000,
+        "checklist": [
+          "מקום אחד זמין ונוח, לא מחפשים מושלם",
+          "אם בבית: כיסאות, מקום לטקס וחנייה"
+        ],
+        "depends_on_keys": [
+          "mohel"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 6
+      },
+      {
+        "key": "invite",
+        "title": "לשלוח הזמנה דיגיטלית בוואטסאפ (בלי שם התינוק)",
+        "category": "guests",
+        "offset_value": 6,
+        "offset_unit": "day",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "תאריך, שעה, מקום, חנייה",
+          "קישור אישי לכל משפחה",
+          "אחד מבני המשפחה מרכז אישורי הגעה"
+        ],
+        "depends_on_keys": [
+          "venue"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 7
+      },
+      {
+        "key": "caterer",
+        "title": "קייטרינג כשר ועוגה ושתייה",
+        "category": "food",
+        "offset_value": 5,
+        "offset_unit": "day",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 0,
+        "vendor_category": "caterer",
+        "est_cost": 5500,
+        "checklist": [
+          "סעודת מצווה: מגשי אירוח, סלטים, מאפים",
+          "כשרות בהשגחה מוכרת",
+          "יין לברכות"
+        ],
+        "depends_on_keys": [
+          "venue"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 8
+      },
+      {
+        "key": "honors",
+        "title": "לחלק כיבודים: סנדק, קוואטר, מברך",
+        "category": "ritual",
+        "offset_value": 4,
+        "offset_unit": "day",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 1,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [
+          "sandak"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 9
+      },
+      {
+        "key": "photo",
+        "title": "לסגור צלם (משפחתי או מקצועי)",
+        "category": "media",
+        "offset_value": 4,
+        "offset_unit": "day",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 3,
+        "vendor_category": "photographer",
+        "est_cost": 1500,
+        "checklist": [],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 10
+      },
+      {
+        "key": "decor",
+        "title": "עיצוב: בלונים, שלט, כיסא אליהו",
+        "category": "decor",
+        "offset_value": 4,
+        "offset_unit": "day",
+        "offset_dir": "before",
+        "priority": "low",
+        "default_owner_slot": 3,
+        "vendor_category": "designer",
+        "est_cost": 900,
+        "checklist": [
+          "כיסא אליהו (לפעמים מגיע עם המוהל)",
+          "בלונים ושלט שם",
+          "פינת צילום"
+        ],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 11
+      },
+      {
+        "key": "clothes",
+        "title": "בגדי חג לתינוק, לאמא ולאבא",
+        "category": "attire",
+        "offset_value": 4,
+        "offset_unit": "day",
+        "offset_dir": "before",
+        "priority": "low",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 12
+      },
+      {
+        "key": "name",
+        "title": "לבחור את השם ולהכין נאום קצר על המשמעות",
+        "category": "content",
+        "offset_value": 3,
+        "offset_unit": "day",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 1,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": "השם מוכרז בטקס ולא בהזמנה",
+        "sort": 13
+      },
+      {
+        "key": "rsvp",
+        "title": "אישורי הגעה ומעקב",
+        "category": "guests",
+        "offset_value": 2,
+        "offset_unit": "day",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 3,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [
+          "invite"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 14
+      },
+      {
+        "key": "times",
+        "title": "לתאם שעות הגעה של ספקים",
+        "category": "logi",
+        "offset_value": 2,
+        "offset_unit": "day",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 3,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "קייטרינג",
+          "עיצוב",
+          "צלם"
+        ],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 15
+      },
+      {
+        "key": "bag",
+        "title": "תיק לתינוק: חיתולים, בגדים חלופיים, מוצץ",
+        "category": "logi",
+        "offset_value": 1,
+        "offset_unit": "day",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 16
+      },
+      {
+        "key": "confirm",
+        "title": "אישור סופי מול המוהל, הקייטרינג והמקום",
+        "category": "logi",
+        "offset_value": 1,
+        "offset_unit": "day",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 1,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [
+          "mohel",
+          "venue",
+          "caterer"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 17
+      },
+      {
+        "key": "siblings",
+        "title": "מי משגיח על האחים הגדולים בזמן הברית",
+        "category": "logi",
+        "offset_value": 1,
+        "offset_unit": "day",
+        "offset_dir": "before",
+        "priority": "low",
+        "default_owner_slot": 2,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 18
+      },
+      {
+        "key": "gifts",
+        "title": "מתנות תודה לבעלי הכיבודים",
+        "category": "plan",
+        "offset_value": 1,
+        "offset_unit": "day",
+        "offset_dir": "before",
+        "priority": "low",
+        "default_owner_slot": 3,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 19
+      },
+      {
+        "key": "early",
+        "title": "להגיע 30 דקות לפני, והאכלה 45 דקות לפני הטקס",
+        "category": "day",
+        "offset_value": 0,
+        "offset_unit": "day",
+        "offset_dir": "on",
+        "priority": "high",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "הגעה מוקדמת למוהל",
+          "האכלת התינוק",
+          "מעטפת תשלום למוהל ותעודת לידה"
+        ],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 20
+      },
+      {
+        "key": "thanks",
+        "title": "תודה לסנדק ולמעגלי התמיכה, ושיתוף אלבום",
+        "category": "after",
+        "offset_value": 3,
+        "offset_unit": "day",
+        "offset_dir": "after",
+        "priority": "low",
+        "default_owner_slot": 1,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 21
+      }
+    ]
+  },
+  {
+    "event_type": "birthday",
+    "name": "יום הולדת עגול",
+    "version": 2,
+    "team": [
+      [
+        "דנה",
+        "החוגגת"
+      ],
+      [
+        "רועי",
+        "בן זוג"
+      ],
+      [
+        "חברים קרובים",
+        "חברים"
+      ],
+      [
+        "משפחה",
+        "משפחה"
+      ],
+      [
+        "מפיק/ה",
+        "מפיק/ה (אם יש)"
+      ]
+    ],
+    "items": [
+      {
+        "key": "budget",
+        "title": "לקבוע תקציב ותאריך (סוף שבוע הכי מוצלח)",
+        "category": "plan",
+        "offset_value": 16,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 1
+      },
+      {
+        "key": "surprise",
+        "title": "להחליט: הפתעה או אירוע מתוכנן יחד",
+        "category": "plan",
+        "offset_value": 16,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 1,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "לשאול אדם קרוב אם החוגג ישמח בהפתעה",
+          "אם הפתעה: שותף אחד לסוד"
+        ],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 2
+      },
+      {
+        "key": "guestlist",
+        "title": "רשימת מוזמנים בחלוקה למעגלים",
+        "category": "guests",
+        "offset_value": 16,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 1,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "משפחה",
+          "חברי ילדות",
+          "לימודים וצבא",
+          "עבודה"
+        ],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": "50–150 קרובים",
+        "sort": 3
+      },
+      {
+        "key": "venue",
+        "title": "לסגור מקום: מסעדה פרטית, אולם קטן, גג או וילה",
+        "category": "venue",
+        "offset_value": 8,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 1,
+        "vendor_category": "venue",
+        "est_cost": 12000,
+        "checklist": [
+          "נוח לאורחים המבוגרים",
+          "אזור הופעה קרוב לשולחנות",
+          "חשמל, מסך ורמקול"
+        ],
+        "depends_on_keys": [
+          "budget"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 4
+      },
+      {
+        "key": "food",
+        "title": "לסגור אוכל שמתאים לסגנון המקום",
+        "category": "food",
+        "offset_value": 8,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 1,
+        "vendor_category": "caterer",
+        "est_cost": 18000,
+        "checklist": [],
+        "depends_on_keys": [
+          "venue"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 5
+      },
+      {
+        "key": "dj",
+        "title": "לסגור DJ או מוזיקה חיה",
+        "category": "music",
+        "offset_value": 8,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 1,
+        "vendor_category": "dj",
+        "est_cost": 6000,
+        "checklist": [],
+        "depends_on_keys": [
+          "venue"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 6
+      },
+      {
+        "key": "photo",
+        "title": "לסגור צלם (לפחות 2–3 שעות)",
+        "category": "media",
+        "offset_value": 8,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 3,
+        "vendor_category": "photographer",
+        "est_cost": 3500,
+        "checklist": [],
+        "depends_on_keys": [
+          "venue"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 7
+      },
+      {
+        "key": "theme",
+        "title": "לבחור תמה וקונספט",
+        "category": "decor",
+        "offset_value": 8,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "low",
+        "default_owner_slot": 2,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "שנות ה-80, טרופי או אלגנט"
+        ],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 8
+      },
+      {
+        "key": "secretpartner",
+        "title": "לסגור אמן או מופע לפני שליחת ההזמנות",
+        "category": "music",
+        "offset_value": 7,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 1,
+        "vendor_category": "animator",
+        "est_cost": 3000,
+        "checklist": [
+          "להעביר לאמן פרטים על החוגג ושמות אורחים מיוחדים"
+        ],
+        "depends_on_keys": [],
+        "applies_if": {
+          "label": "הפתעה"
+        },
+        "notes": null,
+        "sort": 9
+      },
+      {
+        "key": "invite",
+        "title": "לשלוח הזמנות דיגיטליות עם אישור הגעה",
+        "category": "guests",
+        "offset_value": 4,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 1,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "בהפתעה: שעת הגעה מוקדמת בחצי שעה",
+          "בהפתעה: בקשה לא לפרסם",
+          "קישור אישי לכל אורח"
+        ],
+        "depends_on_keys": [
+          "guestlist"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 10
+      },
+      {
+        "key": "decor",
+        "title": "עיצוב: בלונים, פרחים, שלטים אישיים",
+        "category": "decor",
+        "offset_value": 4,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 2,
+        "vendor_category": "designer",
+        "est_cost": 4000,
+        "checklist": [],
+        "depends_on_keys": [
+          "theme"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 11
+      },
+      {
+        "key": "cake",
+        "title": "עוגה מרכזית עם שם החוגגת",
+        "category": "food",
+        "offset_value": 4,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 3,
+        "vendor_category": "cake",
+        "est_cost": 900,
+        "checklist": [],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": "במאפיות טובות יש המתנה של 3–4 שבועות",
+        "sort": 12
+      },
+      {
+        "key": "outfit",
+        "title": "בגדים לחוגגת ולמארחים",
+        "category": "attire",
+        "offset_value": 4,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "low",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 13
+      },
+      {
+        "key": "gift",
+        "title": "מתנה משותפת מהאורחים (אם רוצים)",
+        "category": "plan",
+        "offset_value": 4,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "low",
+        "default_owner_slot": 2,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "מי מרכז",
+          "סכום יעד",
+          "ההשתתפות לבחירה"
+        ],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 14
+      },
+      {
+        "key": "whatsapp",
+        "title": "קבוצת וואטסאפ בלי החוגגת",
+        "category": "guests",
+        "offset_value": 4,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 1,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "שם משעמם לקבוצה",
+          "בקשה לא לתייג ברשתות"
+        ],
+        "depends_on_keys": [],
+        "applies_if": {
+          "label": "הפתעה"
+        },
+        "notes": null,
+        "sort": 15
+      },
+      {
+        "key": "count",
+        "title": "לאשר מספר אורחים ולהעביר למקום",
+        "category": "venue",
+        "offset_value": 2,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 1,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [
+          "invite"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 16
+      },
+      {
+        "key": "playlist",
+        "title": "פלייליסט אישי עם שירים חשובים מהחיים",
+        "category": "music",
+        "offset_value": 2,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "low",
+        "default_owner_slot": 2,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [
+          "dj"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 17
+      },
+      {
+        "key": "video",
+        "title": "סרטון או מצגת תמונות להקרנה",
+        "category": "content",
+        "offset_value": 2,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 2,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "לבחור את התמונות הכי טובות",
+          "להגביל לכמה דקות",
+          "לבדוק שעובד בלי אינטרנט"
+        ],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 18
+      },
+      {
+        "key": "speeches",
+        "title": "לבקש מ-3–4 קרובים נאום קצר (עד 3 דקות)",
+        "category": "content",
+        "offset_value": 2,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 1,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 19
+      },
+      {
+        "key": "seat",
+        "title": "סידורי ישיבה (אם יש שולחנות)",
+        "category": "guests",
+        "offset_value": 2,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 1,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [
+          "count"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 20
+      },
+      {
+        "key": "confirm",
+        "title": "לאשר עם כל הספקים יום-יומיים לפני",
+        "category": "logi",
+        "offset_value": 3,
+        "offset_unit": "day",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 1,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 21
+      },
+      {
+        "key": "times",
+        "title": "לוח זמנים: כניסה, נאומים, עוגה, ריקודים",
+        "category": "logi",
+        "offset_value": 5,
+        "offset_unit": "day",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 1,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "מנחה לאורך הערב",
+          "רגע משותף אחד",
+          "מי מצלם"
+        ],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 22
+      },
+      {
+        "key": "cue",
+        "title": "הכניסה: אות כניסה, מי מכבה אור ומי מצלם",
+        "category": "day",
+        "offset_value": 0,
+        "offset_unit": "day",
+        "offset_dir": "on",
+        "priority": "high",
+        "default_owner_slot": 2,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "שותף שמביא את החוגגת",
+          "הודעה מוסכמת \"מגיעים בעוד חמש דקות\""
+        ],
+        "depends_on_keys": [],
+        "applies_if": {
+          "label": "הפתעה"
+        },
+        "notes": null,
+        "sort": 23
+      },
+      {
+        "key": "thanks",
+        "title": "תודה לאורחים ושיתוף אלבום",
+        "category": "after",
+        "offset_value": 1,
+        "offset_unit": "week",
+        "offset_dir": "after",
+        "priority": "medium",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 24
+      }
+    ]
+  },
+  {
+    "event_type": "corporate",
+    "name": "אירוע עסקי",
+    "version": 2,
+    "team": [
+      [
+        "מירב",
+        "מנהלת אירוע"
+      ],
+      [
+        "איתי",
+        "תוכן ודוברים"
+      ],
+      [
+        "הילה",
+        "לוגיסטיקה"
+      ],
+      [
+        "צוות שיווק",
+        "שיווק"
+      ],
+      [
+        "ספק חיצוני",
+        "הפקה"
+      ]
+    ],
+    "items": [
+      {
+        "key": "obj",
+        "title": "לנסח מטרה אחת, מסר מרכזי וחיווי הצלחה",
+        "category": "plan",
+        "offset_value": 12,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "משפט אחד: מה צריך להיות נכון אחרי האירוע",
+          "מסר שהקהל זוכר",
+          "מדדי הצלחה: הגעה, מעורבות, שביעות רצון"
+        ],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": "קודם מטרה, אחר כך לוגיסטיקה",
+        "sort": 1
+      },
+      {
+        "key": "budget",
+        "title": "תקציב כולל תוכן, וידאו ועתודה",
+        "category": "plan",
+        "offset_value": 12,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "מע״מ ושירות",
+          "עתודה",
+          "תוכן ולא רק אולם וקייטרינג"
+        ],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 2
+      },
+      {
+        "key": "owners",
+        "title": "למנות אחראי לכל תחום: תוכן, לוגיסטיקה, אורחים, תקשורת",
+        "category": "plan",
+        "offset_value": 12,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 3
+      },
+      {
+        "key": "brief",
+        "title": "מסמך אירוע של עמוד אחד לכל ספק ודובר",
+        "category": "plan",
+        "offset_value": 11,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [
+          "obj"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 4
+      },
+      {
+        "key": "dates",
+        "title": "לוודא תאריך מול יומני המשתתפים ולשמור טווח בכמה אולמות",
+        "category": "venue",
+        "offset_value": 11,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 3,
+        "vendor_category": "venue",
+        "est_cost": null,
+        "checklist": [
+          "סיור באולמות",
+          "קיבולת שימושית, חנייה, נגישות, אינטרנט וחשמל"
+        ],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 5
+      },
+      {
+        "key": "speakers",
+        "title": "רשימת דוברים מדורגת ושליחת הזמנות ראשונות",
+        "category": "content",
+        "offset_value": 10,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 1,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [
+          "brief"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 6
+      },
+      {
+        "key": "venue",
+        "title": "לחתום על אולם והסכמי ספקים: הגברה, קייטרינג, הפקה",
+        "category": "venue",
+        "offset_value": 9,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 2,
+        "vendor_category": "venue",
+        "est_cost": 60000,
+        "checklist": [
+          "מקדמה ואישורי רכש",
+          "תנאי ביטול ומספר סופי"
+        ],
+        "depends_on_keys": [
+          "dates",
+          "budget"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 7
+      },
+      {
+        "key": "catering",
+        "title": "קייטרינג: קונספט ותפריט וטיפול בהעדפות תזונה",
+        "category": "food",
+        "offset_value": 9,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 2,
+        "vendor_category": "caterer",
+        "est_cost": 45000,
+        "checklist": [],
+        "depends_on_keys": [
+          "venue"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 8
+      },
+      {
+        "key": "av",
+        "title": "הגברה, מסכים ותאורה: בריף טכני",
+        "category": "media",
+        "offset_value": 9,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 4,
+        "vendor_category": "av",
+        "est_cost": 20000,
+        "checklist": [],
+        "depends_on_keys": [
+          "venue"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 9
+      },
+      {
+        "key": "reg",
+        "title": "לפתוח עמוד הרשמה ולבדוק הודעות אישור",
+        "category": "guests",
+        "offset_value": 9,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 3,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "שדות: קטגוריית אורח, העדפות תזונה, נגישות",
+          "לבדוק הודעת אישור"
+        ],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 10
+      },
+      {
+        "key": "std",
+        "title": "\"שמרו את התאריך\" למוזמנים",
+        "category": "guests",
+        "offset_value": 8,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 3,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [
+          "reg"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 11
+      },
+      {
+        "key": "bios",
+        "title": "אישור דוברים ואיסוף ביוגרפיות, תמונות וצרכים טכניים",
+        "category": "content",
+        "offset_value": 7,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 1,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [
+          "speakers"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 12
+      },
+      {
+        "key": "agenda",
+        "title": "טיוטת סדר יום ועלילת הכנס",
+        "category": "content",
+        "offset_value": 6,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 1,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [
+          "bios"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 13
+      },
+      {
+        "key": "invite",
+        "title": "שליחת הזמנות רשמיות (6–8 שבועות לפני)",
+        "category": "guests",
+        "offset_value": 6,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 3,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [
+          "reg"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 14
+      },
+      {
+        "key": "brand",
+        "title": "מיתוג במה, שילוט ומסכים: עיצוב והדפסה",
+        "category": "decor",
+        "offset_value": 6,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 3,
+        "vendor_category": "printer",
+        "est_cost": 12000,
+        "checklist": [],
+        "depends_on_keys": [
+          "venue"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 15
+      },
+      {
+        "key": "travel",
+        "title": "נסיעות ולינה לדוברים ולאורחי כבוד",
+        "category": "logi",
+        "offset_value": 5,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 2,
+        "vendor_category": null,
+        "est_cost": 15000,
+        "checklist": [],
+        "depends_on_keys": [],
+        "applies_if": {
+          "label": "אם צריך"
+        },
+        "notes": null,
+        "sort": 16
+      },
+      {
+        "key": "safety",
+        "title": "ביטחון, עזרה ראשונה, ביטוח והיתרים",
+        "category": "logi",
+        "offset_value": 5,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 2,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 17
+      },
+      {
+        "key": "agendafinal",
+        "title": "אישור סופי של סדר היום",
+        "category": "content",
+        "offset_value": 4,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [
+          "agenda"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 18
+      },
+      {
+        "key": "remind",
+        "title": "תזכורות הרשמה ואיסוף העדפות תזונה",
+        "category": "guests",
+        "offset_value": 4,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 3,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [
+          "invite"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 19
+      },
+      {
+        "key": "brief2",
+        "title": "תדריך לכל דובר: תפקיד, מסר וחלון זמן",
+        "category": "content",
+        "offset_value": 3,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 1,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [
+          "agendafinal"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 20
+      },
+      {
+        "key": "runsheet",
+        "title": "טיוטת לו״ז הפקה עם אחראים וערוצי קשר",
+        "category": "logi",
+        "offset_value": 3,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 2,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [
+          "agendafinal"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 21
+      },
+      {
+        "key": "seating",
+        "title": "הושבה ושילוט: אישור סופי",
+        "category": "guests",
+        "offset_value": 2,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "medium",
+        "default_owner_slot": 2,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [
+          "remind"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 22
+      },
+      {
+        "key": "count",
+        "title": "מספר משתתפים סופי לאולם ולקייטרינג",
+        "category": "venue",
+        "offset_value": 1,
+        "offset_unit": "week",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 2,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [
+          "remind"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 23
+      },
+      {
+        "key": "rehearsal",
+        "title": "חזרה טכנית עם דוברים והגברה",
+        "category": "media",
+        "offset_value": 3,
+        "offset_unit": "day",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 4,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [
+          "brief2",
+          "av"
+        ],
+        "applies_if": null,
+        "notes": null,
+        "sort": 24
+      },
+      {
+        "key": "loadin",
+        "title": "הקמה והעמסה: מועד, כניסה ואחסון",
+        "category": "logi",
+        "offset_value": 1,
+        "offset_unit": "day",
+        "offset_dir": "before",
+        "priority": "high",
+        "default_owner_slot": 2,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 25
+      },
+      {
+        "key": "dayof",
+        "title": "אחראי/ת יום האירוע: קבלת פנים, הרשמה ותוכנית",
+        "category": "day",
+        "offset_value": 0,
+        "offset_unit": "day",
+        "offset_dir": "on",
+        "priority": "high",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [
+          "סיור בוקר",
+          "תדריך צוות",
+          "יומן תקלות"
+        ],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 26
+      },
+      {
+        "key": "thanks",
+        "title": "הודעת תודה למשתתפים ולדוברים, וסקר",
+        "category": "after",
+        "offset_value": 2,
+        "offset_unit": "day",
+        "offset_dir": "after",
+        "priority": "medium",
+        "default_owner_slot": 3,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 27
+      },
+      {
+        "key": "recon",
+        "title": "דוח סיכום, התאמת עלויות ותחקיר",
+        "category": "after",
+        "offset_value": 2,
+        "offset_unit": "week",
+        "offset_dir": "after",
+        "priority": "medium",
+        "default_owner_slot": 0,
+        "vendor_category": null,
+        "est_cost": null,
+        "checklist": [],
+        "depends_on_keys": [],
+        "applies_if": null,
+        "notes": null,
+        "sort": 28
+      }
+    ]
+  }
+]

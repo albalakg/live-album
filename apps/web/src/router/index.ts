@@ -243,6 +243,11 @@ const routes: Array<RouteRecordRaw> = [
         name: "eventGuests",
         component: () => import("../views/EventGuestsView.vue"),
       },
+      {
+        path: "tasks",
+        name: "eventTasks",
+        component: () => import("../views/EventTasksView.vue"),
+      },
       ...(isSeatingEnabled()
         ? [
             {
