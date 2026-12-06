@@ -66,9 +66,9 @@ export default defineComponent({
   position: fixed;
   bottom: 0;
   z-index: 30;
-  /* Stay in the content column: start after the host sidebar (RTL = right). */
-  inset-inline-start: calc(var(--host-sidebar, 236px) + 16px);
-  inset-inline-end: 24px;
+  /* Stay in the centered content column (vars come from .event-main). */
+  inset-inline-start: var(--event-shell-start, calc(var(--host-sidebar, 236px) + 16px));
+  inset-inline-end: var(--event-shell-end, 24px);
   margin: 0;
   padding: 12px 16px;
   padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));

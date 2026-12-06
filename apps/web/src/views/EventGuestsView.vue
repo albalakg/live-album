@@ -487,7 +487,7 @@ export default defineComponent({
 
 <style lang="scss" scoped>
 .guests-page {
-  max-width: 1280px;
+  max-width: var(--event-content-max, 1440px);
 }
 .page-top {
   display: flex;

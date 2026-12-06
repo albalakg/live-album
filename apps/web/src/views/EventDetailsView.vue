@@ -72,10 +72,7 @@ export default defineComponent({
 </style>
 
 <style lang="scss">
-/* Extra inset when the rail is collapsed (the 148px gutter is on .event-main). */
-.event-main.is-sidebar-collapsed .details-save-bar {
-  inset-inline-start: calc(var(--host-sidebar, 72px) + 148px);
-}
+/* Collapsed-rail inset is applied via --event-shell-start on .event-main. */
 /* Keep the floating help button clear of the sticky save bar. */
 body:has(.event-details .details-save-bar) .assist,
 body:has(.event-details .details-save-bar) .assist-fab--wa {

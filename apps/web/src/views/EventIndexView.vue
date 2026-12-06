@@ -254,6 +254,17 @@ export default defineComponent({
 .event-main {
   --host-sidebar: 236px;
   --host-nav: 72px;
+  /* Shared cap for every host event page. Per-view max-widths should use this variable. */
+  --event-content-max: 1440px;
+  --event-col-pad-start: calc(var(--host-sidebar) + 16px);
+  --event-col-pad-end: 24px;
+  /* When the column beside the sidebar is wider than the cap, center the content. */
+  --event-col-slack: max(
+    0px,
+    calc(100vw - var(--event-col-pad-start) - var(--event-col-pad-end) - var(--event-content-max))
+  );
+  --event-shell-start: calc(var(--event-col-pad-start) + var(--event-col-slack) / 2);
+  --event-shell-end: calc(var(--event-col-pad-end) + var(--event-col-slack) / 2);
   min-height: calc(100vh - 72px);
   width: 100%;
   max-width: none;
@@ -262,15 +273,20 @@ export default defineComponent({
   z-index: 11;
   display: block;
   padding-block: 12px 96px;
-  padding-inline-start: calc(var(--host-sidebar) + 16px);
-  padding-inline-end: 24px;
+  padding-inline-start: var(--event-shell-start);
+  padding-inline-end: var(--event-shell-end);
   box-sizing: border-box;
   background: #f3eee6;
-  transition: padding-inline-start 0.2s ease;
+  transition: padding-inline-start 0.2s ease, padding-inline-end 0.2s ease;
 
   /* Collapsed rail: leave room for teleported tooltips (~8px gap + tip width) */
   &.is-sidebar-collapsed {
-    padding-inline-start: calc(var(--host-sidebar) + 148px);
+    --event-col-pad-start: calc(var(--host-sidebar) + 148px);
+  }
+
+  /* Seating canvas uses the full column beside the sidebar, not the 1440 cap. */
+  &.is-seating-page {
+    --event-col-slack: 0px;
   }
 }
 
@@ -312,6 +328,9 @@ export default defineComponent({
 @media (max-width: 900px) {
   .event-main {
     width: 100%;
+    --event-col-slack: 0px;
+    --event-shell-start: 12px;
+    --event-shell-end: 12px;
     padding: 8px 12px 120px;
     transition: none;
   }

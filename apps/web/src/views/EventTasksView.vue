@@ -458,7 +458,7 @@ export default defineComponent({
 <style scoped lang="scss">
 .tasks-page {
   padding: 18px 20px 40px;
-  max-width: 1200px;
+  max-width: var(--event-content-max, 1440px);
   margin: 0 auto;
   direction: rtl;
   background:

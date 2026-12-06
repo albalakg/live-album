@@ -52,7 +52,7 @@ svg.gi{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;str
 .stages button:disabled,.stages button:disabled b,.stages button:disabled span,.stages button:disabled small{color:var(--muted)}
 .here{position:absolute;top:-9px;inset-inline-start:50%;transform:translateX(50%);font-style:normal;font-size:10px;font-weight:700;background:var(--grad-ink);color:#fff;border-radius:99px;padding:1px 7px;white-space:nowrap;box-shadow:0 2px 8px rgba(224,100,110,.35)}
 .here *{color:#fff}
-.view{padding:14px 16px 0;max-width:1180px}
+.view{padding:14px 16px 0;max-width:var(--event-content-max, 1440px)}
 /* generic */
 .card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:16px}
 .card+.card,.stack>*+*{margin-top:12px}
@@ -302,7 +302,7 @@ svg.gi{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;str
   .tb-title h1{font-size:28px}
   .tb-title p{font-size:13.5px}
   .inbox-txt{display:inline}
-  .stages{margin:14px 32px 6px;max-width:1180px;top:12px;padding:6px}
+  .stages{margin:14px 32px 6px;max-width:var(--event-content-max, 1440px);top:12px;padding:6px}
   .stages button{justify-content:flex-start;padding:10px 14px;gap:12px}
   .stages i{width:30px;height:30px;font-size:14px}
   .stages b{font-size:15.5px}
