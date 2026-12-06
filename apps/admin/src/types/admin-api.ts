@@ -87,7 +87,7 @@ export interface AdminEvent {
 export interface AdminAuditEntry {
   id: number;
   action: string;
-  target_type: "user" | "event";
+  target_type: "user" | "event" | "vendor";
   target_id: number | null;
   before: Record<string, unknown> | null;
   after: Record<string, unknown> | null;

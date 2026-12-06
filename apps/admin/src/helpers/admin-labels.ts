@@ -63,6 +63,18 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "event.features": "שינוי פיצ׳רים",
   "event.archive": "העברה לארכיון",
   "event.unarchive": "החזרה מהארכיון",
+  "vendor.create": "הוספת ספק",
+  "vendor.update": "עריכת ספק",
+  "vendor.status": "שינוי סטטוס ספק",
+  "vendor.delete": "מחיקת ספק",
+};
+
+export const VENDOR_STATUS_LABELS: Record<string, string> = {
+  draft: "טיוטה",
+  pending: "ממתין לאישור",
+  active: "פעיל",
+  suspended: "מושהה",
+  rejected: "נדחה",
 };
 
 export function fullName(person: { first_name: string; last_name: string }): string {

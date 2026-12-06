@@ -19,6 +19,7 @@ const { isSignedIn, me } = storeToRefs(session);
 const section = computed(() => {
   if (route.path.startsWith("/users")) return "users";
   if (route.path.startsWith("/events")) return "events";
+  if (route.path.startsWith("/vendors")) return "vendors";
   if (route.path.startsWith("/login")) return "login";
   return "dashboard";
 });
@@ -100,6 +101,23 @@ async function signOut() {
             <path d="M8 3.5v3M16 3.5v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
           </svg>
           אירועים
+        </router-link>
+        <router-link
+          class="nav-link"
+          :class="{ 'is-active': section === 'vendors' }"
+          to="/vendors"
+        >
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 9.5V19a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V9.5" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+            <path
+              d="M3 9.5l1.6-4.4A1 1 0 0 1 5.5 4.5h13a1 1 0 0 1 .9.6L21 9.5a2.5 2.5 0 0 1-4.5 1.5 2.5 2.5 0 0 1-4.5 0 2.5 2.5 0 0 1-4.5 0A2.5 2.5 0 0 1 3 9.5z"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linejoin="round"
+            />
+            <path d="M9.5 20v-5h5v5" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+          </svg>
+          ספקים
         </router-link>
       </nav>
 

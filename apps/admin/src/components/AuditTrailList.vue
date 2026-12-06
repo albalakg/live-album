@@ -23,7 +23,7 @@ function describe(values: Record<string, unknown> | null): string {
         <strong>{{ AUDIT_ACTION_LABELS[entry.action] ?? entry.action }}</strong>
         <span v-if="showTarget && entry.target_id" class="cell-muted">
           · <router-link :to="`/${entry.target_type}s/${entry.target_id}`">
-            {{ entry.target_type === "user" ? "משתמש" : "אירוע" }} {{ entry.target_id }}
+            {{ entry.target_type === "user" ? "משתמש" : entry.target_type === "vendor" ? "ספק" : "אירוע" }} {{ entry.target_id }}
           </router-link>
         </span>
         <span v-if="entry.client_environment === 'prod'" class="badge badge-env-prod">PROD</span>
