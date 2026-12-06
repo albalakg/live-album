@@ -253,6 +253,16 @@ const routes: Array<RouteRecordRaw> = [
         name: "eventBudget",
         component: () => import("../views/EventBudgetView.vue"),
       },
+      {
+        path: "vendors",
+        name: "eventVendors",
+        component: () => import("../views/EventVendorsView.vue"),
+      },
+      {
+        path: "vendors/:vendorId(\\d+)",
+        name: "eventVendor",
+        component: () => import("../views/EventVendorsView.vue"),
+      },
       ...(isSeatingEnabled()
         ? [
             {

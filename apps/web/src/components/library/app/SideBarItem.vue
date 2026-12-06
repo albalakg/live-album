@@ -37,6 +37,8 @@ const ICONS: Record<string, string> = {
   "/event/tasks": `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M9 6h11M9 12h11M9 18h11"/><path fill="none" d="M4 6.2l1.2 1.2L7 5"/><path fill="none" d="M4 12.2l1.2 1.2L7 11"/><path fill="none" d="M4 18.2l1.2 1.2L7 17"/></svg>`,
   /* Wallet / budget */
   "/event/budget": `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M3.5 8.5h17v10a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 3.5 18.5z"/><path fill="none" d="M3.5 8.5l1.8-3.2A1.5 1.5 0 0 1 6.6 4.5h10.8a1.5 1.5 0 0 1 1.3.8L20.5 8.5"/><circle fill="none" cx="16.5" cy="13.5" r="1.4"/></svg>`,
+  /* Storefront / vendors */
+  "/event/vendors": `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path fill="none" d="M4 9.5V19a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V9.5"/><path fill="none" d="M3 9.5l1.6-4.4A1 1 0 0 1 5.5 4.5h13a1 1 0 0 1 .9.6L21 9.5a2.5 2.5 0 0 1-4.5 1.5 2.5 2.5 0 0 1-4.5 0 2.5 2.5 0 0 1-4.5 0A2.5 2.5 0 0 1 3 9.5z"/><path fill="none" d="M9.5 20v-5h5v5"/></svg>`,
   /* Round table with chairs */
   "/event/seating": `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle fill="none" cx="12" cy="12" r="4.6"/><circle fill="none" cx="12" cy="3.6" r="1.4"/><circle fill="none" cx="12" cy="20.4" r="1.4"/><circle fill="none" cx="3.6" cy="12" r="1.4"/><circle fill="none" cx="20.4" cy="12" r="1.4"/></svg>`,
   /* Chat bubble with check (guest messaging) */

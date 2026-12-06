@@ -339,7 +339,7 @@ class VendorCatalogService
                 'event_types' => collect($v->tagValues('event_type'))->map(fn ($t) => ['key' => $t, 'name' => $typeNames[$t] ?? $t])->values()->all(),
                 'packages' => $v->packages->map(fn ($p) => VendorPresenter::package($p))->values()->all(),
                 'media' => $v->media->map(fn ($m) => ['path' => $m->path, 'caption' => $m->caption])->values()->all(),
-                'reviews' => $reviews,
+                'review_items' => $reviews,
             ]),
             'score' => $score,
             'availability' => [
