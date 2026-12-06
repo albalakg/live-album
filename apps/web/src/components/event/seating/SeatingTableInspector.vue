@@ -43,17 +43,28 @@
         </div>
 
         <div class="mini-table" :class="table.shape" :style="{ width: mini.w + 'px', height: mini.h + 'px' }">
-          <div
+          <svg class="mini-chairs-svg" :viewBox="'0 0 ' + mini.w + ' ' + mini.h" aria-hidden="true">
+            <path
+              v-for="c in miniChairs"
+              :key="'c' + c.i"
+              class="mini-chair"
+              :class="{ filled: !!c.cell, hi: board.selectedSeat === c.i }"
+              :data-table="table.key"
+              :data-seat="c.i"
+              :d="c.path"
+              :style="miniChairFill(c)"
+              @pointerdown="chairDown(c, $event)"
+            >
+              <title>{{ c.cell ? c.cell.guest.full_name : 'כסא ' + (c.i + 1) + ' פנוי' }}</title>
+            </path>
+          </svg>
+          <span
             v-for="c in miniChairs"
-            :key="c.i"
-            class="mini-chair"
-            :class="{ filled: !!c.cell, hi: board.selectedSeat === c.i }"
-            :data-table="table.key"
-            :data-seat="c.i"
-            :style="miniChairStyle(c)"
-            :title="c.cell ? c.cell.guest.full_name : 'כסא ' + (c.i + 1) + ' פנוי'"
-            @pointerdown="chairDown(c, $event)"
-          ><span class="mini-chair-mark">{{ c.cell && c.cell.offset === 0 ? initialsOf(c.cell.guest.full_name) : c.cell ? "+" : c.i + 1 }}</span></div>
+            :key="'m' + c.i"
+            class="mini-chair-mark"
+            :class="{ filled: !!(c.cell && c.cell.offset === 0), plus: !!(c.cell && c.cell.offset > 0) }"
+            :style="miniChairMarkStyle(c)"
+          >{{ c.cell && c.cell.offset === 0 ? initialsOf(c.cell.guest.full_name) : c.cell ? "+" : c.i + 1 }}</span>
           <div class="mini-surface">{{ table.label }}</div>
         </div>
 
@@ -209,17 +220,12 @@ export default defineComponent({
       this.table.side = (v || null) as Side | null;
       this.board.commit();
     },
-    miniChairStyle(c: ChairPos & { cell: SeatCell | null }): Record<string, string> {
-      const style: Record<string, string> = {
-        left: c.x + "px",
-        top: c.y + "px",
-        width: c.w + "px",
-        height: c.h + "px",
-        fontSize: Math.max(6, Math.round(c.h * 0.64)) + "px",
-        "--chair-rot": c.rot + "deg",
-      };
-      if (c.cell) style.background = this.colorFor(c.cell.guest);
-      return style;
+    miniChairFill(c: ChairPos & { cell: SeatCell | null }): Record<string, string> {
+      return c.cell ? { fill: this.colorFor(c.cell.guest) } : {};
+    },
+    miniChairMarkStyle(c: ChairPos): Record<string, string> {
+      const px = Math.max(6, Math.min(10, Math.round(Math.min(c.w * 0.38, c.h * 0.72))));
+      return { left: c.x + "px", top: c.y + "px", fontSize: px + "px" };
     },
     chairDown(c: { i: number; cell: SeatCell | null }, e: PointerEvent) {
       this.board.selectedSeat = c.i;
@@ -355,43 +361,46 @@ export default defineComponent({
 .mini-table.rect .mini-surface {
   border-radius: 16px;
 }
-.mini-chair {
+.mini-chairs-svg {
   position: absolute;
-  width: 20px;
-  height: 11px;
-  margin: 0;
-  border-radius: 999px;
-  background: #f4efe6;
-  border: 1px solid rgba(22, 19, 16, 0.2);
-  display: grid;
-  place-items: center;
-  font-size: 7px;
-  font-weight: 800;
-  color: #5e564e;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 2;
+}
+.mini-chair {
+  fill: #f4efe6;
+  stroke: rgba(22, 19, 16, 0.2);
+  stroke-width: 1;
+  stroke-linejoin: miter;
+  stroke-linecap: butt;
+  pointer-events: all;
   cursor: pointer;
   touch-action: none;
-  transform: translate(-50%, -50%) rotate(var(--chair-rot, 0deg));
-  transform-origin: center;
-  &.filled,
-  &.filled .mini-chair-mark {
-    border-color: transparent;
-    color: #fffcfa;
-  }
   &.filled {
+    stroke: transparent;
     cursor: grab;
   }
   &:hover,
   &.hi {
-    box-shadow: 0 0 0 2px #c9a36a;
+    stroke: #c9a36a;
+    stroke-width: 2;
   }
 }
 .mini-chair-mark {
-  display: block;
-  transform: rotate(calc(-1 * var(--chair-rot, 0deg)));
-  color: inherit;
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%, -50%);
   font-weight: 800;
   line-height: 1;
   pointer-events: none;
+  color: #5e564e;
+  &.filled,
+  &.plus {
+    color: #fffcfa;
+  }
 }
 .seat-list {
   display: flex;

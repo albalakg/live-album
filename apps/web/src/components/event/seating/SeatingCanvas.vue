@@ -35,18 +35,29 @@
         :data-key="t.key"
         :style="boxStyle(t)"
       >
-        <div
+        <svg class="chairs-svg" :viewBox="'0 0 ' + t.w + ' ' + t.h" aria-hidden="true">
+          <path
+            v-for="c in chairsFor(t)"
+            :key="'c' + c.i"
+            class="chair"
+            :class="[c.cell ? 'filled' : 'empty', { hi: single === t.key && board.selectedSeat === c.i, over: dropSeat === t.key + ':' + c.i, 'swap-over': swapSeat === t.key + ':' + c.i, 'swap-flash': flashSeat === t.key + ':' + c.i }]"
+            data-canvas-chair="1"
+            :data-table="t.key"
+            :data-seat="c.i"
+            :data-guest="c.cell ? c.cell.guest.id : null"
+            :d="c.path"
+            :style="chairFillStyle(c)"
+          >
+            <title>{{ c.cell ? chairTitle(c.cell) : 'כסא ' + (c.i + 1) + ' פנוי' }}</title>
+          </path>
+        </svg>
+        <span
           v-for="c in chairsFor(t)"
-          :key="c.i"
-          class="chair"
-          :class="[c.cell ? 'filled' : 'empty', { hi: single === t.key && board.selectedSeat === c.i, over: dropSeat === t.key + ':' + c.i, 'swap-over': swapSeat === t.key + ':' + c.i, 'swap-flash': flashSeat === t.key + ':' + c.i }]"
-          data-canvas-chair="1"
-          :data-table="t.key"
-          :data-seat="c.i"
-          :data-guest="c.cell ? c.cell.guest.id : null"
-          :style="chairStyle(c)"
-          :title="c.cell ? chairTitle(c.cell) : 'כסא ' + (c.i + 1) + ' פנוי'"
-        ><span class="chair-mark">{{ c.cell && c.cell.offset === 0 ? initialsOf(c.cell.guest.full_name) : c.cell ? "+" : "" }}</span></div>
+          :key="'m' + c.i"
+          class="chair-mark"
+          :class="{ filled: !!(c.cell && c.cell.offset === 0), plus: !!(c.cell && c.cell.offset > 0) }"
+          :style="chairMarkStyle(c)"
+        >{{ c.cell && c.cell.offset === 0 ? initialsOf(c.cell.guest.full_name) : c.cell ? "+" : "" }}</span>
         <div class="tbl-surface">
           <div class="t-name">{{ t.label }}</div>
           <div v-if="t.side" class="t-sub">{{ sideLabels[t.side] }}</div>
@@ -219,17 +230,16 @@ export default defineComponent({
       const cells = this.board.cells(t);
       return chairPositions(t, CHAIR).map((p) => ({ ...p, cell: cells[p.i] || null }));
     },
-    chairStyle(c: ChairPos & { cell: SeatCell | null }): Record<string, string> {
-      const style: Record<string, string> = {
+    chairFillStyle(c: ChairPos & { cell: SeatCell | null }): Record<string, string> {
+      return c.cell ? { fill: this.colorFor(c.cell.guest) } : {};
+    },
+    chairMarkStyle(c: ChairPos & { cell: SeatCell | null }): Record<string, string> {
+      const px = Math.max(6, Math.min(11, Math.round(Math.min(c.w * 0.38, c.h * 0.72))));
+      return {
         left: c.x + "px",
         top: c.y + "px",
-        width: c.w + "px",
-        height: c.h + "px",
-        fontSize: Math.max(6, Math.round(c.h * 0.64)) + "px",
-        "--chair-rot": c.rot + "deg",
+        fontSize: px + "px",
       };
-      if (c.cell) style.background = this.colorFor(c.cell.guest);
-      return style;
     },
     colorFor(g: CrmGuest): string {
       const group = g.group_id ? this.board.groupMap.get(g.group_id) : null;
@@ -806,6 +816,7 @@ export default defineComponent({
 }
 .tbl {
   position: absolute;
+  overflow: visible;
   direction: rtl;
   &.selected {
     z-index: 6;
@@ -875,80 +886,69 @@ export default defineComponent({
 .tbl.over .t-count {
   color: #8a1c28;
 }
-.chair {
+.chairs-svg {
   position: absolute;
-  width: 28px;
-  height: 13px;
-  margin: 0;
-  border-radius: 999px;
-  background: #f4efe6;
-  border: 1.5px solid rgba(22, 19, 16, 0.22);
-  display: grid;
-  place-items: center;
-  font-size: 8px;
-  font-weight: 800;
-  color: #161310;
-  box-shadow: 0 2px 4px rgba(18, 16, 14, 0.1);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
   z-index: 2;
+}
+.chair {
+  fill: #f4efe6;
+  stroke: rgba(22, 19, 16, 0.22);
+  stroke-width: 1.5;
+  stroke-linejoin: miter;
+  stroke-linecap: butt;
+  pointer-events: all;
   cursor: pointer;
-  transform: translate(-50%, -50%) rotate(var(--chair-rot, 0deg));
-  transform-origin: center;
-  &.filled,
-  &.filled .chair-mark {
-    border-color: transparent;
-    color: #fffcfa;
-  }
   &.filled {
+    stroke: transparent;
     cursor: grab;
   }
-  &.empty,
-  &.empty .chair-mark {
-    color: transparent;
-  }
-  /* invisible hit padding so chairs are easier to grab when zoomed out */
-  &::after {
-    content: "";
-    position: absolute;
-    inset: -8px;
-  }
   &.over {
-    box-shadow: 0 0 0 3px #c9a36a, 0 0 0 7px rgba(201, 163, 106, 0.45);
-    transform: translate(-50%, -50%) rotate(var(--chair-rot, 0deg)) scale(1.18);
-    z-index: 8;
+    stroke: #c9a36a;
+    stroke-width: 3;
+    filter: drop-shadow(0 0 3px rgba(201, 163, 106, 0.7));
   }
   &.swap-over {
-    box-shadow: 0 0 0 3px #6b4b1d, 0 0 0 7px rgba(201, 163, 106, 0.5);
-    transform: translate(-50%, -50%) rotate(var(--chair-rot, 0deg)) scale(1.18);
-    z-index: 8;
+    stroke: #6b4b1d;
+    stroke-width: 3;
+    filter: drop-shadow(0 0 3px rgba(201, 163, 106, 0.6));
   }
   &.swap-flash {
     animation: chair-swap 0.45s ease;
   }
   &:hover {
-    box-shadow: 0 0 0 2px #c9a36a, 0 2px 4px rgba(18, 16, 14, 0.1);
+    stroke: #c9a36a;
+    stroke-width: 2.25;
   }
   &.hi {
-    box-shadow: 0 0 0 2px #dc5b66;
+    stroke: #dc5b66;
+    stroke-width: 2.25;
   }
 }
 .chair-mark {
-  display: block;
-  transform: rotate(calc(-1 * var(--chair-rot, 0deg)));
-  color: inherit;
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%, -50%);
   font-weight: 800;
   line-height: 1;
   pointer-events: none;
+  color: transparent;
+  &.filled,
+  &.plus {
+    color: #fffcfa;
+  }
 }
 @keyframes chair-swap {
-  0% { transform: translate(-50%, -50%) rotate(calc(var(--chair-rot, 0deg) - 8deg)) scale(1.22); }
-  50% { transform: translate(-50%, -50%) rotate(calc(var(--chair-rot, 0deg) + 6deg)) scale(1.12); }
-  100% { transform: translate(-50%, -50%) rotate(var(--chair-rot, 0deg)) scale(1); }
+  0% { opacity: 0.65; }
+  50% { opacity: 1; }
+  100% { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .chair.swap-flash { animation: none; }
-  .chair.over, .chair.swap-over {
-    transform: translate(-50%, -50%) rotate(var(--chair-rot, 0deg));
-  }
 }
 .handle {
   position: absolute;

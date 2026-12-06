@@ -69,40 +69,26 @@ export function seatsFromSize(t: Pick<SeatTable, "shape" | "w" | "h">): number {
 
 export interface ChairPos {
   i: number;
+  /** Centroid of the segment, in table-local coordinates (for marks and hit tests). */
   x: number;
   y: number;
-  /** Degrees. 0 means the long side is horizontal (tangent at the top of a round table). */
+  /** Degrees, unused for drawing; kept so marks can stay upright if needed. */
   rot: number;
+  /** Along-edge length of the segment, for font sizing. */
   w: number;
+  /** Depth of the segment (radial or outward), for font sizing. */
   h: number;
+  /** SVG path in table-local coordinates: annular sector or sharp rectangle. */
+  path: string;
 }
 
-function chairMetrics(chair: number): { depth: number; gap: number; minW: number; maxW: number } {
+function chairMetrics(chair: number): { depth: number; gap: number; tableGap: number } {
   const k = chair / CHAIR;
   return {
-    depth: Math.max(8, Math.round(13 * k)),
+    depth: Math.max(7, Math.round(13 * k)),
     gap: Math.max(2, Math.round(3 * k)),
-    minW: Math.max(10, Math.round(12 * k)),
-    maxW: Math.max(16, Math.round(28 * k)),
+    tableGap: Math.max(1.5, 2 * k),
   };
-}
-
-function sizeChair(spacing: number, m: { depth: number; gap: number; minW: number; maxW: number }): { w: number; h: number } {
-  let gap = m.gap;
-  let w = Math.min(m.maxW, Math.max(m.minW, spacing - gap));
-  let h = m.depth;
-  if (spacing - gap < m.minW && spacing > 4) {
-    gap = Math.max(1.5, Math.min(gap, spacing * 0.18));
-    w = Math.max(7, spacing - gap);
-  }
-  if (w < h) h = Math.max(6, Math.round(w * 0.72));
-  return { w, h };
-}
-
-function widthForSide(count: number, len: number, depth: number, gap: number): number {
-  if (count <= 0) return 1e9;
-  if (count === 1) return Math.max(0, len - depth - 2 * gap);
-  return (len - depth - (count + 1) * gap) / count;
 }
 
 function splitSideSeats(n: number, rw: number, rh: number): [number, number, number, number] {
@@ -116,6 +102,32 @@ function splitSideSeats(n: number, rw: number, rh: number): [number, number, num
     .sort((a, b) => b.frac - a.frac || a.i - b.i);
   for (let k = 0; k < rem; k++) counts[order[k % order.length].i] += 1;
   return counts as [number, number, number, number];
+}
+
+const fmt = (v: number): string => (Math.round(v * 100) / 100).toString();
+
+function polar(cx: number, cy: number, r: number, a: number): [number, number] {
+  return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+}
+
+/** Annular sector with straight radial ends and sharp corners. Angles in radians, a0 → a1 clockwise in screen space. */
+export function annularSectorPath(cx: number, cy: number, rInner: number, rOuter: number, a0: number, a1: number): string {
+  const large = Math.abs(a1 - a0) > Math.PI ? 1 : 0;
+  const [ix0, iy0] = polar(cx, cy, rInner, a0);
+  const [ox0, oy0] = polar(cx, cy, rOuter, a0);
+  const [ox1, oy1] = polar(cx, cy, rOuter, a1);
+  const [ix1, iy1] = polar(cx, cy, rInner, a1);
+  return `M${fmt(ix0)} ${fmt(iy0)} L${fmt(ox0)} ${fmt(oy0)} A${fmt(rOuter)} ${fmt(rOuter)} 0 ${large} 1 ${fmt(ox1)} ${fmt(oy1)} L${fmt(ix1)} ${fmt(iy1)} A${fmt(rInner)} ${fmt(rInner)} 0 ${large} 0 ${fmt(ix0)} ${fmt(iy0)} Z`;
+}
+
+function rectPath(x: number, y: number, w: number, h: number): string {
+  return `M${fmt(x)} ${fmt(y)} H${fmt(x + w)} V${fmt(y + h)} H${fmt(x)} Z`;
+}
+
+function sideWidth(count: number, len: number, gap: number): number {
+  if (count <= 0) return 1e9;
+  if (count === 1) return Math.max(0, len);
+  return (len - (count - 1) * gap) / count;
 }
 
 /** Upright label box for a possibly rotated venue fixture (buffet, stage, etc.). */
@@ -164,42 +176,44 @@ export function chairPositions(
 
   if (t.shape === "round") {
     const half = Math.min(t.w, t.h) / 2;
-    const depth = m.depth;
-    const rFor = (d: number): number => {
-      const maxR = Math.max(d / 2 + 1, half - d / 2 - 1);
-      return clamp(d / 2 + 1, maxR, half - pad + 2 + d / 2);
-    };
-    let r = rFor(depth);
-    // Size from the chord, not the arc, so straight pills do not overlap.
-    const chord = (rr: number): number => (n <= 1 ? rr * 2 : 2 * rr * Math.sin(Math.PI / n));
-    const sized = sizeChair(chord(r), { ...m, depth });
-    if (sized.h !== depth) r = rFor(sized.h);
+    const rInner = clamp(4, half - 3, half - pad + m.tableGap);
+    const rOuter = Math.min(half - 0.75, rInner + m.depth);
+    const depth = Math.max(5, rOuter - rInner);
+    const rMid = rInner + depth / 2;
+    const slot = (Math.PI * 2) / n;
+    const gapA = Math.min(slot * 0.35, m.gap / Math.max(8, rMid));
+    const span = Math.max(0.06, slot - gapA);
     for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+      const mid = (i / n) * Math.PI * 2 - Math.PI / 2;
+      const a0 = mid - span / 2;
+      const a1 = mid + span / 2;
+      const [x, y] = polar(cx, cy, rMid, mid);
       pts.push({
         i,
-        x: cx + r * Math.cos(a),
-        y: cy + r * Math.sin(a),
-        rot: (i / n) * 360,
-        w: sized.w,
-        h: sized.h,
+        x,
+        y,
+        rot: (mid * 180) / Math.PI + 90,
+        w: rMid * span,
+        h: depth,
+        path: annularSectorPath(cx, cy, rInner, rInner + depth, a0, a1),
       });
     }
     return pts;
   }
 
-  const inset = clamp(m.depth / 2 + 1, Math.min(t.w, t.h) / 2 - 1, Math.max(m.depth / 2 + 1, pad - 2 - m.depth / 2));
-  const L = inset;
-  const R = t.w - inset;
-  const T = inset;
-  const B = t.h - inset;
-  const rw = Math.max(0, R - L);
-  const rh = Math.max(0, B - T);
+  const inner = clamp(m.depth + 2, Math.min(t.w, t.h) / 2 - 2, Math.max(m.depth + 2, pad - m.tableGap));
+  const depth = Math.min(m.depth, Math.max(5, inner - 1));
+  const x0 = inner + m.gap;
+  const x1 = t.w - inner - m.gap;
+  const y0 = inner + m.gap;
+  const y1 = t.h - inner - m.gap;
+  const rw = Math.max(0, x1 - x0);
+  const rh = Math.max(0, y1 - y0);
   const lens = [rw, rh, rw, rh];
   const counts = splitSideSeats(n, rw, rh);
   const minAccept = 8;
   for (let k = 0; k < n; k++) {
-    const widths = counts.map((c, i) => widthForSide(c, lens[i], m.depth, m.gap));
+    const widths = counts.map((c, i) => sideWidth(c, lens[i], m.gap));
     let tight = -1;
     let tightW = minAccept;
     widths.forEach((w, i) => {
@@ -213,7 +227,7 @@ export function chairPositions(
     let bestW = -1;
     counts.forEach((c, i) => {
       if (i === tight) return;
-      const w = widthForSide(c + 1, lens[i], m.depth, m.gap);
+      const w = sideWidth(c + 1, lens[i], m.gap);
       if (w >= minAccept && w > bestW) {
         best = i;
         bestW = w;
@@ -223,27 +237,40 @@ export function chairPositions(
     counts[tight] -= 1;
     counts[best] += 1;
   }
-  const rawW = Math.min(m.maxW, ...counts.map((c, i) => widthForSide(c, lens[i], m.depth, m.gap)));
-  const sized = sizeChair(Math.max(7, rawW) + m.gap, m);
 
-  const placeSide = (count: number, x1: number, y1: number, x2: number, y2: number, rot: number, start: number): number => {
-    if (count <= 0) return start;
-    const dx = x2 - x1;
-    const dy = y2 - y1;
-    const len = Math.hypot(dx, dy) || 1;
-    const end = Math.min(len / 2, sized.w / 2 + sized.h / 2 + Math.max(2, m.gap));
+  const place = (count: number, along: "h" | "v", innerEdge: number, outward: 1 | -1, from: number, stepDir: 1 | -1, idx: number): number => {
+    if (count <= 0) return idx;
+    const len = along === "h" ? rw : rh;
+    const seg = sideWidth(count, len, m.gap);
     for (let j = 0; j < count; j++) {
-      const u = count === 1 ? 0.5 : (end + ((len - 2 * end) * j) / (count - 1)) / len;
-      pts.push({ i: start + j, x: x1 + dx * u, y: y1 + dy * u, rot, w: sized.w, h: sized.h });
+      const s = from + stepDir * j * (seg + m.gap);
+      let x: number;
+      let y: number;
+      let path: string;
+      if (along === "h") {
+        const top = outward === -1 ? innerEdge - depth : innerEdge;
+        path = rectPath(s, top, seg, depth);
+        x = s + seg / 2;
+        y = top + depth / 2;
+      } else {
+        const left = outward === 1 ? innerEdge : innerEdge - depth;
+        path = rectPath(left, s, depth, seg);
+        x = left + depth / 2;
+        y = s + seg / 2;
+      }
+      pts.push({ i: idx + j, x, y, rot: along === "h" ? 0 : 90, w: seg, h: depth, path });
     }
-    return start + count;
+    return idx + count;
   };
 
   let idx = 0;
-  idx = placeSide(counts[0], L, T, R, T, 0, idx);
-  idx = placeSide(counts[1], R, T, R, B, 90, idx);
-  idx = placeSide(counts[2], R, B, L, B, 0, idx);
-  placeSide(counts[3], L, B, L, T, 90, idx);
+  // Clockwise: top L→R, right T→B, bottom R→L, left B→T. Sides stop short of corners.
+  idx = place(counts[0], "h", inner, -1, x0, 1, idx);
+  idx = place(counts[1], "v", t.w - inner, 1, y0, 1, idx);
+  const botW = counts[2] > 0 ? sideWidth(counts[2], rw, m.gap) : 0;
+  idx = place(counts[2], "h", t.h - inner, 1, x1 - botW, -1, idx);
+  const leftW = counts[3] > 0 ? sideWidth(counts[3], rh, m.gap) : 0;
+  place(counts[3], "v", inner, -1, y1 - leftW, -1, idx);
   return pts;
 }
 
