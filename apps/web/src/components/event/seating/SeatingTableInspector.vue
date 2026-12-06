@@ -64,7 +64,7 @@
             class="mini-chair-mark"
             :class="{ filled: !!(c.cell && c.cell.offset === 0), plus: !!(c.cell && c.cell.offset > 0) }"
             :style="miniChairMarkStyle(c)"
-          >{{ c.cell && c.cell.offset === 0 ? initialsOf(c.cell.guest.full_name) : c.cell ? "+" : c.i + 1 }}</span>
+          >{{ miniChairMarkText(c) }}</span>
           <div class="mini-surface">{{ table.label }}</div>
         </div>
 
@@ -123,7 +123,7 @@
 <script lang="ts">
 import { defineComponent, inject } from "vue";
 import { SeatingBoard } from "@/helpers/seating/board";
-import { ChairPos, chairPositions, MAX_SEATS, MIN_SEATS, SeatCell } from "@/helpers/seating/engine";
+import { ChairPos, chairMarkBox, chairMarkFontSize, chairPositions, MAX_SEATS, MIN_SEATS, SeatCell } from "@/helpers/seating/engine";
 import { initials, SIDE_COLORS, SIDE_LABELS } from "@/helpers/seating/labels";
 import { CrmGuest, Fixture, SeatTable, Side } from "@/helpers/seating/types";
 
@@ -223,9 +223,20 @@ export default defineComponent({
     miniChairFill(c: ChairPos & { cell: SeatCell | null }): Record<string, string> {
       return c.cell ? { fill: this.colorFor(c.cell.guest) } : {};
     },
-    miniChairMarkStyle(c: ChairPos): Record<string, string> {
-      const px = Math.max(6, Math.min(10, Math.round(Math.min(c.w * 0.38, c.h * 0.72))));
-      return { left: c.x + "px", top: c.y + "px", fontSize: px + "px" };
+    miniChairMarkText(c: ChairPos & { cell: SeatCell | null }): string {
+      if (!c.cell) return String(c.i + 1);
+      return c.cell.offset === 0 ? this.initialsOf(c.cell.guest.full_name) : "+";
+    },
+    miniChairMarkStyle(c: ChairPos & { cell: SeatCell | null }): Record<string, string> {
+      const text = this.miniChairMarkText(c);
+      const box = chairMarkBox(c);
+      return {
+        left: c.x + "px",
+        top: c.y + "px",
+        width: box.w + "px",
+        height: box.h + "px",
+        fontSize: chairMarkFontSize(c, text) + "px",
+      };
     },
     chairDown(c: { i: number; cell: SeatCell | null }, e: PointerEvent) {
       this.board.selectedSeat = c.i;
@@ -392,11 +403,17 @@ export default defineComponent({
 .mini-chair-mark {
   position: absolute;
   z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   transform: translate(-50%, -50%);
   font-weight: 800;
   line-height: 1;
   pointer-events: none;
   color: #5e564e;
+  text-align: center;
+  white-space: nowrap;
+  overflow: visible;
   &.filled,
   &.plus {
     color: #fffcfa;

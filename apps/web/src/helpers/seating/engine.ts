@@ -82,13 +82,45 @@ export interface ChairPos {
   path: string;
 }
 
+/** Font size for upright initials so they fit fully inside the segment (vertical sides use depth as width). */
+export function chairMarkFontSize(c: Pick<ChairPos, "w" | "h" | "rot">, text: string): number {
+  const side = (((Math.round(c.rot) % 180) + 180) % 180) === 90;
+  const boxW = Math.max(1, side ? c.h : c.w);
+  const boxH = Math.max(1, side ? c.w : c.h);
+  const letters = Math.max(1, Array.from(String(text || "ם")).length);
+  // Heebo 800 is a bit wider than 1em; leave slack so two letters fit in CHAIR_DEPTH.
+  const byW = (boxW - 1.5) / (letters * 1.08);
+  const byH = boxH - 1.5;
+  return Math.max(5, Math.min(11, Math.round(Math.min(byW, byH) * 10) / 10));
+}
+
+export function chairMarkBox(c: Pick<ChairPos, "w" | "h" | "rot">): { w: number; h: number } {
+  const side = (((Math.round(c.rot) % 180) + 180) % 180) === 90;
+  return side ? { w: c.h, h: c.w } : { w: c.w, h: c.h };
+}
+
+/** Radial / outward thickness of a chair at full canvas size. Shared by round rings and rect strips. */
+export const CHAIR_DEPTH = 13;
+
 function chairMetrics(chair: number): { depth: number; gap: number; tableGap: number } {
   const k = chair / CHAIR;
   return {
-    depth: Math.max(7, Math.round(13 * k)),
+    depth: Math.max(7, Math.round(CHAIR_DEPTH * k)),
     gap: Math.max(2, Math.round(3 * k)),
     tableGap: Math.max(1.5, 2 * k),
   };
+}
+
+/**
+ * Band the chairs occupy around a table: inner edge just outside the surface
+ * (`pad - tableGap`), thickness equal to the round ring's radial depth.
+ * The table box (PAD on each side) is the collision / footprint and must cover this band.
+ */
+export function chairBand(chair = CHAIR, pad = PAD): { depth: number; gap: number; tableGap: number; inner: number; outer: number } {
+  const m = chairMetrics(chair);
+  const inner = pad - m.tableGap;
+  const outer = Math.max(0.75, inner - m.depth);
+  return { ...m, inner, outer, depth: inner - outer };
 }
 
 function splitSideSeats(n: number, rw: number, rh: number): [number, number, number, number] {
@@ -201,8 +233,11 @@ export function chairPositions(
     return pts;
   }
 
-  const inner = clamp(m.depth + 2, Math.min(t.w, t.h) / 2 - 2, Math.max(m.depth + 2, pad - m.tableGap));
-  const depth = Math.min(m.depth, Math.max(5, inner - 1));
+  // Same band as the round ring: depth = CHAIR_DEPTH (scaled), inner = pad - tableGap.
+  const band = chairBand(chair, pad);
+  const halfMin = Math.min(t.w, t.h) / 2;
+  const inner = clamp(band.depth + 2, halfMin - 0.75, band.inner);
+  const depth = Math.min(band.depth, Math.max(5, inner - 0.75));
   const x0 = inner + m.gap;
   const x1 = t.w - inner - m.gap;
   const y0 = inner + m.gap;

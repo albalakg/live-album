@@ -57,7 +57,7 @@
           class="chair-mark"
           :class="{ filled: !!(c.cell && c.cell.offset === 0), plus: !!(c.cell && c.cell.offset > 0) }"
           :style="chairMarkStyle(c)"
-        >{{ c.cell && c.cell.offset === 0 ? initialsOf(c.cell.guest.full_name) : c.cell ? "+" : "" }}</span>
+        >{{ chairMarkText(c) }}</span>
         <div class="tbl-surface">
           <div class="t-name">{{ t.label }}</div>
           <div v-if="t.side" class="t-sub">{{ sideLabels[t.side] }}</div>
@@ -91,6 +91,8 @@ import { SeatingBoard } from "@/helpers/seating/board";
 import {
   CHAIR,
   ChairPos,
+  chairMarkBox,
+  chairMarkFontSize,
   chairPositions,
   clamp,
   computeGuides,
@@ -233,12 +235,19 @@ export default defineComponent({
     chairFillStyle(c: ChairPos & { cell: SeatCell | null }): Record<string, string> {
       return c.cell ? { fill: this.colorFor(c.cell.guest) } : {};
     },
+    chairMarkText(c: ChairPos & { cell: SeatCell | null }): string {
+      if (!c.cell) return "";
+      return c.cell.offset === 0 ? this.initialsOf(c.cell.guest.full_name) : "+";
+    },
     chairMarkStyle(c: ChairPos & { cell: SeatCell | null }): Record<string, string> {
-      const px = Math.max(6, Math.min(11, Math.round(Math.min(c.w * 0.38, c.h * 0.72))));
+      const text = this.chairMarkText(c);
+      const box = chairMarkBox(c);
       return {
         left: c.x + "px",
         top: c.y + "px",
-        fontSize: px + "px",
+        width: box.w + "px",
+        height: box.h + "px",
+        fontSize: chairMarkFontSize(c, text || "םם") + "px",
       };
     },
     colorFor(g: CrmGuest): string {
@@ -868,7 +877,7 @@ export default defineComponent({
   line-height: 1.2;
   max-width: 100%;
   white-space: nowrap;
-  overflow: hidden;
+  overflow: visible;
   text-overflow: ellipsis;
 }
 .tbl .t-sub {
@@ -932,11 +941,17 @@ export default defineComponent({
 .chair-mark {
   position: absolute;
   z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   transform: translate(-50%, -50%);
   font-weight: 800;
   line-height: 1;
   pointer-events: none;
   color: transparent;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
   &.filled,
   &.plus {
     color: #fffcfa;
