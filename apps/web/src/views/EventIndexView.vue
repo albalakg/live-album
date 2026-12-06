@@ -191,6 +191,7 @@ export default defineComponent({
         { text: "טריוויה", path: "/event/trivia", isActive: false },
         { text: "אורחים", path: "/event/guests", isActive: false },
         { text: "משימות", path: "/event/tasks", isActive: false },
+        { text: "תקציב", path: "/event/budget", isActive: false },
         ...(isSeatingEnabled()
           ? [{ text: "הושבה", path: "/event/seating", isActive: false }]
           : []),

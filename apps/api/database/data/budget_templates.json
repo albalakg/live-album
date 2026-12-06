@@ -1,0 +1,998 @@
+{
+  "sources": [
+    {
+      "id": "S1",
+      "label": "בדוק · כמה עולה חתונה ב-2026 (מחשבון)",
+      "url": "https://event.badooks.com/tips/wedding-cost-calculator"
+    },
+    {
+      "id": "S2",
+      "label": "WeddingDay · כמה עולה חתונה ב-2026, טבלת מחירים ו-3 תקציבים",
+      "url": "https://www.weddingday.co.il/%d7%9b%d7%9e%d7%94-%d7%a2%d7%95%d7%9c%d7%94-%d7%97%d7%aa%d7%95%d7%a0%d7%94/"
+    },
+    {
+      "id": "S3",
+      "label": "וואלה מזל טוב · כמה עולה חתונה ממוצעת בישראל 2026",
+      "url": "https://mazaltov.walla.co.il/article/wedding-sale/4186/"
+    },
+    {
+      "id": "S4",
+      "label": "VENUE · כמה עולה חתונה בישראל, פירוט הוצאות",
+      "url": "https://venue.co.il/articles/wedding-cost-israel"
+    },
+    {
+      "id": "S5",
+      "label": "Evanto · עלות בר מצווה, טבלת מחירים 2026",
+      "url": "https://evanto.co.il/guide/bar-mitzvah-cost-2026"
+    },
+    {
+      "id": "S6",
+      "label": "לונסול · כמה עולה בר מצווה, מדריך עלויות 2026",
+      "url": "https://lunsoul.com/vendor-articles/bar-mitzva-cost-israel"
+    },
+    {
+      "id": "S7",
+      "label": "בדוק · מחשבון תקציב בר/בת מצווה 2026",
+      "url": "https://event.badooks.com/tips/bar-mitzvah-budget-calculator"
+    },
+    {
+      "id": "S8",
+      "label": "EventClick · כמה עולה בר/בת מצווה, מחירון 2026",
+      "url": "https://eventclick100.com/articles/%D7%9B%D7%9E%D7%94-%D7%A2%D7%95%D7%9C%D7%94-%D7%91%D7%A8-%D7%9E%D7%A6%D7%95%D7%95%D7%94-%D7%91%D7%AA-%D7%9E%D7%A6%D7%95%D7%95%D7%94/"
+    },
+    {
+      "id": "S9",
+      "label": "איזי ברית · כמה עולה אולם לברית מילה ב-2026",
+      "url": "https://www.easybrit.co.il/mehir-brit-mila"
+    },
+    {
+      "id": "S10",
+      "label": "EventClick · כמה עולה ברית מילה, מחירון 2026",
+      "url": "https://eventclick100.com/articles/%D7%9B%D7%9E%D7%94-%D7%A2%D7%95%D7%9C%D7%94-%D7%91%D7%A8%D7%99%D7%AA-%D7%9E%D7%99%D7%9C%D7%94/"
+    },
+    {
+      "id": "S11",
+      "label": "מזל טוב · מחשבון עלויות ברית מילה",
+      "url": "https://mazal-tov.events/circumcision-cost-calculator/"
+    },
+    {
+      "id": "S12",
+      "label": "יס פליז · מחירון צילום אירועים 2026 (מחירי סגירה)",
+      "url": "https://www.yes-please.co.il/%D7%A6%D7%99%D7%9C%D7%95%D7%9D-%D7%90%D7%99%D7%A8%D7%95%D7%A2%D7%99%D7%9D/%D7%9E%D7%97%D7%99%D7%A8%D7%95%D7%9F-%D7%A6%D7%99%D7%9C%D7%95%D7%9D-%D7%90%D7%99%D7%A8%D7%95%D7%A2%D7%99%D7%9D.html"
+    },
+    {
+      "id": "S13",
+      "label": "סגורלי · הפקת יום הולדת, מדריך מלא",
+      "url": "https://sgorli.co.il/%D7%9E%D7%90%D7%9E%D7%A8%D7%99%D7%9D/%D7%94%D7%A4%D7%A7%D7%AA-%D7%99%D7%95%D7%9D-%D7%94%D7%95%D7%9C%D7%93%D7%AA-%D7%9E%D7%93%D7%A8%D7%99%D7%9A"
+    },
+    {
+      "id": "S14",
+      "label": "סדנה לי · כמה עולה הפעלה ליום הולדת (מידרג, דפי זהב)",
+      "url": "https://sadna-li.com/guides/birthday-activity-cost/"
+    },
+    {
+      "id": "S15",
+      "label": "בדוק · כמה עולה אירוע חברה, מחשבון 2026",
+      "url": "https://event.badooks.com/tips/corporate-event-budget-calculator"
+    },
+    {
+      "id": "S16",
+      "label": "ביזפורטל · כמה לשים בצ'ק לחתונה (מחשבון, 11.11.2026)",
+      "url": "https://www.bizportal.co.il/calculators/news/article/20047986"
+    },
+    {
+      "id": "S17",
+      "label": "Neta Gifts · כמה לתת לחתונה 2026",
+      "url": "https://www.neta-gifts.co.il/blog/%D7%9E%D7%AA%D7%A0%D7%95%D7%AA-%D7%9C%D7%97%D7%AA%D7%95%D7%A0%D7%94-2026-%D7%9B%D7%9E%D7%94-%D7%A0%D7%95%D7%AA%D7%A0%D7%99%D7%9D-%D7%95%D7%9E%D7%AA%D7%99-%D7%9E%D7%90%D7%A8%D7%96-%D7%A2%D7%93%D7%99%D7%A3-%D7%A2%D7%9C-%D7%9E%D7%A2%D7%98%D7%A4%D7%94"
+    },
+    {
+      "id": "S18",
+      "label": "באים · כמה לשים בצ'ק לחתונה (מחשבון 2026)",
+      "url": "https://baeem.co.il/tools/gift-calculator"
+    },
+    {
+      "id": "S19",
+      "label": "Wedlist · מקדמה וביטול מול ספקי חתונה",
+      "url": "https://wedlist.co.il/guides/mikdama-vebitul-sapakim"
+    },
+    {
+      "id": "S20",
+      "label": "PartyX · מחירון הפעלות 2026 (מקדמה מקובלת 30%-50%)",
+      "url": "https://partyx.co.il/guides/pricing-2026.html"
+    },
+    {
+      "id": "S21",
+      "label": "773 · כמה לשים בצ'ק (ברית ואירוסין, ארוחה קלה → סכום נמוך יותר)",
+      "url": "https://773.co.il/calculators/wedding-gift/"
+    }
+  ],
+  "region_factors": {
+    "center": {
+      "label": "מרכז והשרון",
+      "factor": 1
+    },
+    "jlm": {
+      "label": "ירושלים",
+      "factor": 0.95
+    },
+    "ns": {
+      "label": "צפון ודרום",
+      "factor": 0.85
+    }
+  },
+  "templates": [
+    {
+      "event_type": "wedding",
+      "mock_key": "wedding",
+      "version": 1,
+      "name": "חתונה",
+      "default_guests": 220,
+      "icon": "rings",
+      "guest_note": "מחירי המקורות מנוסחים לחתונה של כ-300 אורחים. בחתונה קטנה העלות לאורח גבוהה יותר, כי הספקים עולים כמעט אותו דבר [S1].",
+      "totals": [
+        [
+          "300 אורחים, כל הסעיפים",
+          "125,000–200,000 ₪ (רוב הזוגות ~150–160 אלף)",
+          [
+            "S2"
+          ]
+        ],
+        [
+          "300 אורחים",
+          "130,000–180,000 ₪",
+          [
+            "S1"
+          ]
+        ],
+        [
+          "300 אורחים",
+          "100,000–150,000 ₪",
+          [
+            "S3"
+          ]
+        ]
+      ],
+      "items": [
+        {
+          "key": "venue",
+          "title": "אולם / גן וקייטרינג (מחיר מנה)",
+          "basis": "head",
+          "low": 200,
+          "mid": 330,
+          "high": 550,
+          "sources": [
+            "S2",
+            "S1"
+          ],
+          "category": "אולם וקייטרינג",
+          "notes": "ללא שדרוגים. בחמישי תוספת של 40–70 ₪ למנה.",
+          "sort": 1
+        },
+        {
+          "key": "venue_x",
+          "title": "תוספות במקום: תאורה, הגברה, שדרוגים",
+          "basis": "fixed",
+          "low": 0,
+          "mid": 5000,
+          "high": 15000,
+          "sources": [
+            "S2"
+          ],
+          "category": "אולם וקייטרינג",
+          "notes": null,
+          "sort": 2
+        },
+        {
+          "key": "bar",
+          "title": "אלכוהול / שדרוג בר",
+          "basis": "fixed",
+          "low": 2000,
+          "mid": 5000,
+          "high": 9000,
+          "sources": [
+            "S2"
+          ],
+          "category": "אולם וקייטרינג",
+          "notes": null,
+          "sort": 3
+        },
+        {
+          "key": "photo",
+          "title": "צילום סטילס + וידאו",
+          "basis": "fixed",
+          "low": 6000,
+          "mid": 10000,
+          "high": 20000,
+          "sources": [
+            "S2",
+            "S1"
+          ],
+          "category": "צילום ווידאו",
+          "notes": "בדקו אם מגנטים ואלבום כלולים.",
+          "sort": 4
+        },
+        {
+          "key": "dj",
+          "title": "DJ / מוזיקה",
+          "basis": "fixed",
+          "low": 4500,
+          "mid": 7500,
+          "high": 12000,
+          "sources": [
+            "S2",
+            "S1"
+          ],
+          "category": "מוזיקה והפקה",
+          "notes": "להקה חיה: 15,000–35,000 ₪ [S2].",
+          "sort": 5
+        },
+        {
+          "key": "planner",
+          "title": "מנהל אירוע",
+          "basis": "fixed",
+          "low": 0,
+          "mid": 4000,
+          "high": 10000,
+          "sources": [
+            "S2"
+          ],
+          "category": "מוזיקה והפקה",
+          "notes": "המקור מציין 4,000–10,000 ₪ לחתונה של 500.",
+          "sort": 6
+        },
+        {
+          "key": "flowers",
+          "title": "עיצוב, פרחים וחופה",
+          "basis": "fixed",
+          "low": 3000,
+          "mid": 8000,
+          "high": 15000,
+          "sources": [
+            "S4",
+            "S1",
+            "S2"
+          ],
+          "category": "עיצוב ופרחים",
+          "notes": null,
+          "sort": 7
+        },
+        {
+          "key": "makeup",
+          "title": "איפור ושיער כלה (כולל ניסיון)",
+          "basis": "fixed",
+          "low": 2500,
+          "mid": 4500,
+          "high": 8000,
+          "sources": [
+            "S2",
+            "S1"
+          ],
+          "category": "לבוש ויופי",
+          "notes": null,
+          "sort": 8
+        },
+        {
+          "key": "attire",
+          "title": "שמלה וחליפה",
+          "basis": "fixed",
+          "low": 7000,
+          "mid": 10000,
+          "high": 20000,
+          "sources": [
+            "S1",
+            "S4"
+          ],
+          "category": "לבוש ויופי",
+          "notes": "השכרה או קנייה; שמלה שנייה בתוספת.",
+          "sort": 9
+        },
+        {
+          "key": "rings",
+          "title": "טבעות נישואין",
+          "basis": "fixed",
+          "low": 4000,
+          "mid": 6000,
+          "high": 8000,
+          "sources": [
+            "S1"
+          ],
+          "category": "טבעות, אטרקציות וקינוחים",
+          "notes": null,
+          "sort": 10
+        },
+        {
+          "key": "fun",
+          "title": "אטרקציות ומגנטים",
+          "basis": "fixed",
+          "low": 1500,
+          "mid": 3000,
+          "high": 7000,
+          "sources": [
+            "S4"
+          ],
+          "category": "טבעות, אטרקציות וקינוחים",
+          "notes": null,
+          "sort": 11
+        },
+        {
+          "key": "rabbi",
+          "title": "רבנות ורב עורך חופה",
+          "basis": "fixed",
+          "low": 850,
+          "mid": 1500,
+          "high": 3000,
+          "sources": [
+            "S2",
+            "S1"
+          ],
+          "category": "הזמנות ורבנות",
+          "notes": null,
+          "sort": 12
+        },
+        {
+          "key": "invites",
+          "title": "הזמנות ואישורי הגעה",
+          "basis": "fixed",
+          "low": 1500,
+          "mid": 2000,
+          "high": 3000,
+          "sources": [
+            "S1"
+          ],
+          "category": "הזמנות ורבנות",
+          "notes": null,
+          "sort": 13
+        },
+        {
+          "key": "transport",
+          "title": "הסעות לאורחים",
+          "basis": "fixed",
+          "low": 2000,
+          "mid": 3000,
+          "high": 4000,
+          "sources": [
+            "S1"
+          ],
+          "category": "הסעות ושונות",
+          "notes": null,
+          "sort": 14
+        },
+        {
+          "key": "reserve",
+          "title": "כרית ביטחון (אחוז מהסך)",
+          "basis": "pct",
+          "low": 5,
+          "mid": 5,
+          "high": 10,
+          "sources": [
+            "S1"
+          ],
+          "category": "כרית ביטחון",
+          "notes": null,
+          "sort": 15
+        }
+      ]
+    },
+    {
+      "event_type": "barmitzvah",
+      "mock_key": "bar",
+      "version": 1,
+      "name": "בר / בת מצווה",
+      "default_guests": 140,
+      "icon": "star",
+      "guest_note": "המקורות רחוקים זה מזה במחיר המנה (180–450 ₪). לכן הטווח כאן רחב, ושווה לבקש 2–3 הצעות.",
+      "totals": [
+        [
+          "100 אורחים באולם עם DJ וצלם",
+          "29,000–33,000 ₪ (לפי בדוק) · 45,000–65,000 ₪ (לפי לונסול)",
+          [
+            "S7",
+            "S6"
+          ]
+        ],
+        [
+          "150 אורחים, כולל עיצוב",
+          "70,000–110,000 ₪",
+          [
+            "S8"
+          ]
+        ],
+        [
+          "200 אורחים",
+          "55,000–90,000 ₪",
+          [
+            "S5"
+          ]
+        ]
+      ],
+      "items": [
+        {
+          "key": "venue",
+          "title": "אולם / גן וקייטרינג (מחיר מנה)",
+          "basis": "head",
+          "low": 180,
+          "mid": 280,
+          "high": 450,
+          "sources": [
+            "S7",
+            "S5",
+            "S6",
+            "S8"
+          ],
+          "category": "אולם וקייטרינג",
+          "notes": "אולם מרכז רגיל 200–300 ₪; בוטיק 300–450 ₪ [S5]. דמי שירות 12%–15% לפעמים בנוסף [S6].",
+          "sort": 1
+        },
+        {
+          "key": "kiddush",
+          "title": "קידוש בבית הכנסת (ל-100 אורחים)",
+          "basis": "fixed",
+          "low": 10000,
+          "mid": 11000,
+          "high": 12000,
+          "sources": [
+            "S7"
+          ],
+          "category": "אולם וקייטרינג",
+          "notes": "אם עושים קידוש ומסיבה נפרדת.",
+          "sort": 2
+        },
+        {
+          "key": "dj",
+          "title": "DJ (5–6 שעות)",
+          "basis": "fixed",
+          "low": 3500,
+          "mid": 5500,
+          "high": 9000,
+          "sources": [
+            "S5",
+            "S6",
+            "S8"
+          ],
+          "category": "מוזיקה והפקה",
+          "notes": null,
+          "sort": 3
+        },
+        {
+          "key": "photo",
+          "title": "צילום סטילס + וידאו",
+          "basis": "fixed",
+          "low": 5000,
+          "mid": 8000,
+          "high": 14000,
+          "sources": [
+            "S5",
+            "S6",
+            "S8"
+          ],
+          "category": "צילום ווידאו",
+          "notes": null,
+          "sort": 4
+        },
+        {
+          "key": "magnets",
+          "title": "צלם מגנטים",
+          "basis": "fixed",
+          "low": 2000,
+          "mid": 3000,
+          "high": 4500,
+          "sources": [
+            "S5",
+            "S7"
+          ],
+          "category": "צילום ווידאו",
+          "notes": null,
+          "sort": 5
+        },
+        {
+          "key": "design",
+          "title": "עיצוב ובלונים",
+          "basis": "fixed",
+          "low": 2000,
+          "mid": 4000,
+          "high": 8000,
+          "sources": [
+            "S6",
+            "S7"
+          ],
+          "category": "עיצוב ופרחים",
+          "notes": null,
+          "sort": 6
+        },
+        {
+          "key": "fun",
+          "title": "אטרקציות והפעלות",
+          "basis": "fixed",
+          "low": 1500,
+          "mid": 3500,
+          "high": 10000,
+          "sources": [
+            "S6"
+          ],
+          "category": "טבעות, אטרקציות וקינוחים",
+          "notes": null,
+          "sort": 7
+        },
+        {
+          "key": "attire",
+          "title": "ביגוד (חתן המצווה והמשפחה)",
+          "basis": "fixed",
+          "low": 1500,
+          "mid": 3000,
+          "high": 7000,
+          "sources": [
+            "S6"
+          ],
+          "category": "לבוש ויופי",
+          "notes": null,
+          "sort": 8
+        },
+        {
+          "key": "tefillin",
+          "title": "תפילין וטלית (בר מצווה)",
+          "basis": "fixed",
+          "low": 2500,
+          "mid": 3500,
+          "high": 5000,
+          "sources": [
+            "S7"
+          ],
+          "category": "לבוש ויופי",
+          "notes": null,
+          "sort": 9
+        },
+        {
+          "key": "invites",
+          "title": "הזמנות, אישורי הגעה והושבה",
+          "basis": "fixed",
+          "low": 500,
+          "mid": 1200,
+          "high": 2500,
+          "sources": [
+            "S6"
+          ],
+          "category": "הזמנות ורבנות",
+          "notes": null,
+          "sort": 10
+        },
+        {
+          "key": "reserve",
+          "title": "כרית ביטחון (אחוז מהסך)",
+          "basis": "pct",
+          "low": 5,
+          "mid": 5,
+          "high": 10,
+          "sources": [
+            "E"
+          ],
+          "category": "כרית ביטחון",
+          "notes": null,
+          "sort": 11
+        }
+      ]
+    },
+    {
+      "event_type": "brit",
+      "mock_key": "brit",
+      "version": 1,
+      "name": "ברית מילה",
+      "default_guests": 80,
+      "icon": "leaf",
+      "guest_note": "בברית יש שבוע אחד בלבד מהלידה, ולכן הרבה סעיפים נסגרים בטלפון. אפשר להחיל תבנית מוכנה ולערוך אחר כך.",
+      "totals": [
+        [
+          "80 אורחים באולם בצהריים",
+          "17,000–22,000 ₪",
+          [
+            "S10"
+          ]
+        ],
+        [
+          "ברית בבית, 30–40 אורחים",
+          "5,000–10,000 ₪",
+          [
+            "S10"
+          ]
+        ],
+        [
+          "ברית בוקר באולם",
+          "5,000–15,000 ₪ (80–150 ₪ לאורח)",
+          [
+            "S9"
+          ]
+        ]
+      ],
+      "items": [
+        {
+          "key": "venue",
+          "title": "אולם / מסעדה וקייטרינג (לאורח)",
+          "basis": "head",
+          "low": 80,
+          "mid": 150,
+          "high": 250,
+          "sources": [
+            "S9",
+            "S10"
+          ],
+          "category": "אולם וקייטרינג",
+          "notes": "קידוש חלבי קל 55–75 ₪, ארוחה בשרית 150–250 ₪ [S10].",
+          "sort": 1
+        },
+        {
+          "key": "mohel",
+          "title": "מוהל",
+          "basis": "fixed",
+          "low": 1000,
+          "mid": 1500,
+          "high": 3500,
+          "sources": [
+            "S10",
+            "S11"
+          ],
+          "category": "טקס",
+          "notes": "מוהל-רופא או בכיר יקר יותר [S11].",
+          "sort": 2
+        },
+        {
+          "key": "photo",
+          "title": "צילום סטילס",
+          "basis": "fixed",
+          "low": 1000,
+          "mid": 1500,
+          "high": 2500,
+          "sources": [
+            "S12",
+            "S10",
+            "S11"
+          ],
+          "category": "צילום ווידאו",
+          "notes": null,
+          "sort": 3
+        },
+        {
+          "key": "extras",
+          "title": "בגדים, עיצוב ומוזיקה",
+          "basis": "fixed",
+          "low": 500,
+          "mid": 2000,
+          "high": 5000,
+          "sources": [
+            "S11"
+          ],
+          "category": "הפקה ושונות",
+          "notes": "ברירת המחדל של המחשבון [S11] היא 2,000 ₪; קצוות הטווח הם הערכה.",
+          "sort": 4
+        },
+        {
+          "key": "reserve",
+          "title": "כרית ביטחון (אחוז מהסך)",
+          "basis": "pct",
+          "low": 5,
+          "mid": 5,
+          "high": 10,
+          "sources": [
+            "E"
+          ],
+          "category": "כרית ביטחון",
+          "notes": null,
+          "sort": 5
+        }
+      ]
+    },
+    {
+      "event_type": "birthday",
+      "mock_key": "birthday",
+      "version": 1,
+      "name": "יום הולדת",
+      "default_guests": 45,
+      "icon": "cake",
+      "guest_note": "המקורות מכסים בעיקר ימי הולדת עגולים למבוגרים והפעלות לילדים. שורות בלי מקור מסומנות כהערכה.",
+      "totals": [
+        [
+          "יום הולדת עגול למבוגרים, 40–50 אורחים",
+          "8,000–30,000 ₪ (מקום, קייטרינג, מוזיקה ועיצוב)",
+          [
+            "S13"
+          ]
+        ],
+        [
+          "הפעלה לילדים, ממוצע עסקאות",
+          "1,100–2,255 ₪ (ממוצע 1,793 ₪)",
+          [
+            "S14"
+          ]
+        ]
+      ],
+      "items": [
+        {
+          "key": "food",
+          "title": "קייטרינג (למנה)",
+          "basis": "head",
+          "low": 60,
+          "mid": 120,
+          "high": 180,
+          "sources": [
+            "S13"
+          ],
+          "category": "אוכל ומקום",
+          "notes": "מכיבוד קל עד ארוחה מלאה עם מלצרים.",
+          "sort": 1
+        },
+        {
+          "key": "venue",
+          "title": "מקום: דמי שכירות (0 = בבית)",
+          "basis": "fixed",
+          "low": 0,
+          "mid": 2000,
+          "high": 6000,
+          "sources": [
+            "E"
+          ],
+          "category": "אוכל ומקום",
+          "notes": "אולם או גן גובים דמי שכירות ומינימום הזמנה [S13]; הסכומים הערכה.",
+          "sort": 2
+        },
+        {
+          "key": "activity",
+          "title": "הפעלה / אמן",
+          "basis": "fixed",
+          "low": 600,
+          "mid": 1500,
+          "high": 2500,
+          "sources": [
+            "S13",
+            "S14"
+          ],
+          "category": "בידור",
+          "notes": null,
+          "sort": 3
+        },
+        {
+          "key": "music",
+          "title": "DJ / מוזיקה",
+          "basis": "fixed",
+          "low": 1500,
+          "mid": 3000,
+          "high": 6000,
+          "sources": [
+            "E"
+          ],
+          "category": "בידור",
+          "notes": null,
+          "sort": 4
+        },
+        {
+          "key": "design",
+          "title": "עיצוב ובלונים",
+          "basis": "fixed",
+          "low": 400,
+          "mid": 1200,
+          "high": 3000,
+          "sources": [
+            "S13"
+          ],
+          "category": "עיצוב",
+          "notes": null,
+          "sort": 5
+        },
+        {
+          "key": "photo",
+          "title": "צילום סטילס",
+          "basis": "fixed",
+          "low": 1000,
+          "mid": 1200,
+          "high": 1500,
+          "sources": [
+            "S12"
+          ],
+          "category": "צילום",
+          "notes": null,
+          "sort": 6
+        },
+        {
+          "key": "cake",
+          "title": "עוגה וקינוחים",
+          "basis": "fixed",
+          "low": 300,
+          "mid": 600,
+          "high": 1500,
+          "sources": [
+            "E"
+          ],
+          "category": "אוכל ומקום",
+          "notes": null,
+          "sort": 7
+        },
+        {
+          "key": "reserve",
+          "title": "כרית ביטחון (אחוז מהסך)",
+          "basis": "pct",
+          "low": 5,
+          "mid": 5,
+          "high": 10,
+          "sources": [
+            "E"
+          ],
+          "category": "כרית ביטחון",
+          "notes": null,
+          "sort": 8
+        }
+      ]
+    },
+    {
+      "event_type": "corporate",
+      "mock_key": "corp",
+      "version": 1,
+      "name": "אירוע חברה",
+      "default_guests": 110,
+      "icon": "building",
+      "guest_note": "בדרך כלל מגיעים 70%–85% מהמוזמנים. ההצעות לחברות מגיעות לפני מע״מ (18%) [S15].",
+      "totals": [
+        [
+          "מסיבת סוף שנה באולם (120 עובדים)",
+          "290–360 ₪ לעובד",
+          [
+            "S15"
+          ]
+        ],
+        [
+          "ערב חברה מלא עם מופע",
+          "500–620 ₪ לעובד",
+          [
+            "S15"
+          ]
+        ],
+        [
+          "יום כיף עם הסעות",
+          "470–580 ₪ לעובד",
+          [
+            "S15"
+          ]
+        ]
+      ],
+      "items": [
+        {
+          "key": "food",
+          "title": "אוכל: כיבוד קל / מזנון / ארוחת שף (לעובד)",
+          "basis": "head",
+          "low": 70,
+          "mid": 165,
+          "high": 285,
+          "sources": [
+            "S15"
+          ],
+          "category": "אוכל ושתייה",
+          "notes": "כיבוד קל 60–80, מזנון 150–180, ארוחת שף 250–320 ₪.",
+          "sort": 1
+        },
+        {
+          "key": "bar",
+          "title": "שתייה ובר (לעובד)",
+          "basis": "head",
+          "low": 20,
+          "mid": 50,
+          "high": 100,
+          "sources": [
+            "E"
+          ],
+          "category": "אוכל ושתייה",
+          "notes": "הערכה: תלוי במספר השעות.",
+          "sort": 2
+        },
+        {
+          "key": "venue",
+          "title": "מקום: דמי סגירה",
+          "basis": "fixed",
+          "low": 5000,
+          "mid": 7500,
+          "high": 10000,
+          "sources": [
+            "S15"
+          ],
+          "category": "מקום",
+          "notes": "הקצה העליון והלאה ללופט או אולם יוקרתי.",
+          "sort": 3
+        },
+        {
+          "key": "dj",
+          "title": "DJ",
+          "basis": "fixed",
+          "low": 3500,
+          "mid": 4750,
+          "high": 6000,
+          "sources": [
+            "S15"
+          ],
+          "category": "תוכן",
+          "notes": null,
+          "sort": 4
+        },
+        {
+          "key": "show",
+          "title": "סטנדאפ / מופע",
+          "basis": "fixed",
+          "low": 0,
+          "mid": 10000,
+          "high": 25000,
+          "sources": [
+            "S15"
+          ],
+          "category": "תוכן",
+          "notes": null,
+          "sort": 5
+        },
+        {
+          "key": "activity",
+          "title": "סדנה / פעילות גיבוש (למשתתף)",
+          "basis": "head",
+          "low": 0,
+          "mid": 90,
+          "high": 150,
+          "sources": [
+            "S15"
+          ],
+          "category": "תוכן",
+          "notes": null,
+          "sort": 6
+        },
+        {
+          "key": "bus",
+          "title": "הסעות (אוטובוס 50 מקומות)",
+          "basis": "fixed",
+          "low": 2000,
+          "mid": 2250,
+          "high": 2500,
+          "sources": [
+            "S15"
+          ],
+          "category": "לוגיסטיקה",
+          "notes": "מחיר לאוטובוס ליום.",
+          "sort": 7
+        },
+        {
+          "key": "photo",
+          "title": "צלם",
+          "basis": "fixed",
+          "low": 1200,
+          "mid": 2500,
+          "high": 3000,
+          "sources": [
+            "S12",
+            "S15"
+          ],
+          "category": "לוגיסטיקה",
+          "notes": null,
+          "sort": 8
+        },
+        {
+          "key": "brand",
+          "title": "מיתוג: באנרים, מסכים, שילוט",
+          "basis": "fixed",
+          "low": 0,
+          "mid": 3500,
+          "high": 8000,
+          "sources": [
+            "S15"
+          ],
+          "category": "לוגיסטיקה",
+          "notes": "המקור: 3,500 ₪ ומעלה; הקצוות הערכה.",
+          "sort": 9
+        },
+        {
+          "key": "reserve",
+          "title": "רזרבה לשינויי הרגע האחרון (אחוז מהסך)",
+          "basis": "pct",
+          "low": 10,
+          "mid": 10,
+          "high": 10,
+          "sources": [
+            "S15"
+          ],
+          "category": "כרית ביטחון",
+          "notes": null,
+          "sort": 10
+        }
+      ]
+    }
+  ]
+}
