@@ -1,0 +1,36 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { appPath } from "../lib/appUrl";
+
+const title = "הצטרפות כספקים | SnapShare";
+const description =
+  "ספקים לאירועים יכולים לשלוח בקשה להצטרף לקטלוג של SnapShare. הצוות בודק כל בקשה, ורק אחרי אישור הפרופיל מופיע למארגני אירועים.";
+---
+<BaseLayout title={title} description={description} path="/for-vendors">
+  <section>
+    <div class="wrap">
+      <p class="sec-kicker">לספקים</p>
+      <h1 class="sec-title">הצטרפו לקטלוג הספקים של SnapShare.</h1>
+      <p class="sec-sub">
+        מארגני אירועים מחפשים אולמות, צלמים, די ג׳ייים וספקים נוספים מתוך האירוע שלהם.
+        שלחו בקשה, הצוות שלנו בודק אותה, ורק אחרי אישור הפרופיל יופיע בקטלוג.
+        בשלב הזה ההצטרפות בלי תשלום.
+      </p>
+      <p>
+        <a class="btn btn-primary" href={appPath("/vendors/apply")}>להגשת בקשה</a>
+      </p>
+      <ul class="points">
+        <li>צריך חשבון SnapShare (אותו חשבון של מארגנים). אם אין, נרשמים ואז חוזרים לטופס.</li>
+        <li>הבקשה מגיעה לתור האישור, ולא מתפרסמת אוטומטית.</li>
+        <li>אחרי האישור המארגנים יכולים לשמור אתכם לאירוע ולפנות אליכם.</li>
+      </ul>
+    </div>
+  </section>
+</BaseLayout>
+<style>
+  section > .wrap { width: min(720px, calc(100% - 40px)); padding: 48px 0 80px; }
+  .points { margin: 28px 0 0; padding: 0; list-style: none; }
+  .points li { margin: 10px 0; padding-inline-start: 1.2em; position: relative; line-height: 1.6; }
+  .points li::before { content: "•"; position: absolute; inset-inline-start: 0; color: var(--coral, #dc5b66); font-weight: 800; }
+  .btn { display: inline-flex; margin-top: 8px; }
+</style>

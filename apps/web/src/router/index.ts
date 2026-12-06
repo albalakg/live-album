@@ -57,6 +57,15 @@ const routes: Array<RouteRecordRaw> = [
     component: () => import("@/views/ContactView.vue"),
   },
   {
+    path: "/vendors/apply",
+    name: "vendorApply",
+    component: () => import("@/views/VendorApplyView.vue"),
+  },
+  {
+    path: "/profile/vendor-apply",
+    redirect: { name: "vendorApply" },
+  },
+  {
     path: "/qr-cards",
     name: "qrGallery",
     component: () => import("@/views/QrGalleryView.vue"),

@@ -23,6 +23,7 @@ In development, `pnpm dev` serves marketing at http://localhost:4321 and the Vue
 | `/corporate-event-photo-sharing` | SEO landing |
 | `/how-it-works` | SEO landing |
 | `/henna-engagement-birthday-album` | SEO landing |
+| `/for-vendors` | Vendor self-signup intro (links to the Vue apply form) |
 
 Canonical URLs have no trailing slash, except the homepage which is `https://snapshare-live.com/`. Astro still emits `pricing/index.html` so S3 can serve it after a rewrite.
 
@@ -53,6 +54,7 @@ These paths come from `apps/web/src/router/index.ts` plus the Phase 1 routes add
 | `/admin/discount-codes` | Admin |
 | `/design` | Design experiment route already in the SPA |
 | `/qr-cards` | Public QR card gallery (Vue) |
+| `/vendors/apply` | Vendor self-signup form (requests land as pending). Alias: `/profile/vendor-apply` |
 | `/preview/host-screen` `/preview/moderation` | Sample screens for the new album UI. `open-album/preview` and `open-gallery/preview` are under `/event`. |
 
 `/contact-us` and `/terms-and-conditions` are public but still rendered by the SPA, so they are not in the marketing sitemap. They are allowed by `robots.txt` (not disallowed). Login, signup, order, event, profile, admin, and the QR gallery are disallowed and omitted from the sitemap.

@@ -276,6 +276,20 @@ class VendorMarketplaceTest extends TestCase
         $this->actingAs($this->other, 'api')->patchJson("/api/vendors/applications/{$id}", ['name' => 'שם חדש'])->assertStatus(404);
     }
 
+    public function test_signup_is_enabled_by_default_and_can_be_turned_off(): void
+    {
+        $this->assertTrue(config('vendors.signup_enabled'));
+        $dash = $this->actingAs($this->other, 'api')->getJson('/api/vendors/applications')->assertOk();
+        $this->assertTrue($dash->json('data.signup_enabled'));
+        $this->assertNotEmpty($dash->json('data.categories'));
+
+        config(['vendors.signup_enabled' => false]);
+        $this->actingAs($this->other, 'api')->postJson('/api/vendors/applications', [
+            'name' => 'סטודיו סגור', 'category' => 'photo', 'city' => 'רמת גן',
+        ])->assertStatus(403);
+        $this->assertFalse($this->actingAs($this->other, 'api')->getJson('/api/vendors/applications')->json('data.signup_enabled'));
+    }
+
     public function test_admin_crud(): void
     {
         $c = $this->actingAs($this->admin, 'api')->postJson('/api/admin/vendors', [

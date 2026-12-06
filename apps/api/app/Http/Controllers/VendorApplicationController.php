@@ -16,7 +16,7 @@ class VendorApplicationController extends Controller
 
     public function index(Request $request)
     {
-        return $this->respond('My vendor requests', fn () => (new VendorSignupService())->mine($request->user()));
+        return $this->respond('My vendor requests', fn () => (new VendorSignupService())->dashboard($request->user()));
     }
 
     public function store(SaveVendorProfileRequest $request)

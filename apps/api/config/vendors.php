@@ -4,8 +4,9 @@
 | Vendor marketplace (ספקים). Reference data and the match-score settings. Everything here is easy to change
 | without a migration: weights, the budget split per event type, regions and cities.
 |
-| Phase 1 product decisions (Dec 2026, chosen by the engineer, waiting for Gal's confirmation; each is one switch here):
-|  - closed catalog: vendors are created or approved by an admin ('signup_enabled' only lets a signed-in user send a request)
+| Phase 1 product decisions (Dec 2026). Gal approved vendor self-signup on (6 Dec 2026, t243u).
+|  - closed catalog: a signed-in user can send a request; an admin approves before the vendor appears in the catalog
+|    ('signup_enabled' defaults to true, overridable by VENDORS_SIGNUP_ENABLED)
 |  - free: no payments; vendor_promotions exists but nothing reads it yet
 |  - inside the signed-in event only (no public SEO pages)
 |  - photographers are a normal category
@@ -15,7 +16,7 @@
 
 return [
 
-    'signup_enabled' => filter_var(env('VENDORS_SIGNUP_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+    'signup_enabled' => filter_var(env('VENDORS_SIGNUP_ENABLED', 'true'), FILTER_VALIDATE_BOOLEAN),
 
     // Score weights (sum 100). See App\Services\Vendors\VendorMatchService.
     'weights' => [

@@ -80,6 +80,7 @@ function isAppPath(uri) {
     "/admin",
     "/design",
     "/qr-cards",
+    "/vendors",
     "/preview",
   ];
   for (var i = 0; i < prefixes.length; i++) {

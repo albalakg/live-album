@@ -58,6 +58,7 @@
             <li v-if="hasActiveEvent">
               <router-link to="/event">האירוע</router-link>
             </li>
+            <li><router-link to="/vendors/apply">הצטרפות כספקים</router-link></li>
             <li><router-link to="/contact-us">צור קשר</router-link></li>
             <li>
               <router-link to="/terms-and-conditions">תנאי האתר</router-link>

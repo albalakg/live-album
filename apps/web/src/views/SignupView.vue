@@ -196,7 +196,11 @@ export default defineComponent({
         return;
       }
 
-      this.$router.push("/login");
+      this.$router.push(
+        this.googleRedirect
+          ? { path: "/login", query: { redirect: this.googleRedirect } }
+          : "/login"
+      );
     },
 
     validateForm() {

@@ -20,6 +20,7 @@ const APP_PREFIXES = [
   "/contact-us",
   "/terms-and-conditions",
   "/qr-cards",
+  "/vendors",
   "/event",
   "/profile",
   "/auth",

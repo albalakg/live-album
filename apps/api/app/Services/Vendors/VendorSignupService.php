@@ -5,6 +5,7 @@ namespace App\Services\Vendors;
 use App\Exceptions\SeatingHttpException;
 use App\Models\User;
 use App\Models\Vendor;
+use App\Models\VendorCategory;
 
 /**
  * Closed catalog: a signed-in user can ask to join. The request lands as a pending vendor that only an admin
@@ -17,6 +18,20 @@ class VendorSignupService
     public function __construct(private ?VendorWriter $writer = null)
     {
         $this->writer ??= new VendorWriter();
+    }
+
+    /** Categories, regions and the signup flag for the public apply form. */
+    public function dashboard(User $user): array
+    {
+        return [
+            'signup_enabled' => (bool) config('vendors.signup_enabled'),
+            'items' => $this->mine($user),
+            'categories' => VendorCategory::query()->where('is_active', true)->orderBy('sort')
+                ->get()->map(fn ($c) => $c->toCatalogArray())->values()->all(),
+            'regions' => collect(VendorReference::regions())->map(fn ($r, $k) => ['key' => $k, 'name' => $r['name'], 'cities' => $r['cities'] ?? []])->values()->all(),
+            'styles' => collect(VendorReference::styles())->map(fn ($n, $k) => ['key' => $k, 'name' => $n])->values()->all(),
+            'event_types' => collect(VendorReference::eventTypes())->map(fn ($n, $k) => ['key' => $k, 'name' => $n])->values()->all(),
+        ];
     }
 
     public function mine(User $user): array
