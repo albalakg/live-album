@@ -87,10 +87,10 @@
             </div>
           </div>
           <div class="ch-split">
-            <span><MessagesIcon name="wa" /> {{ funnel.sent - funnel.sms }} בוואטסאפ</span>
-            <span v-if="funnel.sms"><MessagesIcon name="sms" /> {{ funnel.sms }} מסרונים</span>
+            <span><MessagesIcon name="wa" /> {{ smsEnabled ? funnel.sent - funnel.sms : funnel.sent }} בוואטסאפ</span>
+            <span v-if="smsEnabled && funnel.sms"><MessagesIcon name="sms" /> {{ funnel.sms }} מסרונים</span>
           </div>
-          <div v-if="funnel.sms" class="note" style="margin-top: 8px">אישור קריאה רק בוואטסאפ. {{ funnel.sms }} הודעות מסרון נמסרו, בלי אישור קריאה.</div>
+          <div v-if="smsEnabled && funnel.sms" class="note" style="margin-top: 8px">אישור קריאה רק בוואטסאפ. {{ funnel.sms }} הודעות מסרון נמסרו, בלי אישור קריאה.</div>
           <div v-if="funnel.failed" class="row" style="margin-top: 12px; gap: 8px">
             <span class="chip c-bad"><MessagesIcon name="alert" /> {{ funnel.failed }} מספרים לא קיבלו</span>
             <button class="btn btn-sm btn-ghost" type="button" @click="$emit('go', 'pending', 'failed')">לתיקון</button>
@@ -136,6 +136,7 @@ import MessagesAutoRow from "./MessagesAutoRow.vue";
 import MessagesPendingRows from "./MessagesPendingRows.vue";
 import MessagesPendingFilters from "./MessagesPendingFilters.vue";
 import { gm, guestChannel, journeyItems, pendingGuests, PendingFilter, pendingSorted, perGuestLimit, quotaItems, quotaMissing, saveSettings } from "@/helpers/messaging/store";
+import { smsChannelEnabled } from "@/helpers/messaging/channels";
 import { calParts, daysUntil, ddmm, hhmm, JourneyItem, matchGuests, missingTitleFor, weekday } from "@/helpers/messaging/journey";
 import { messagingApi } from "@/helpers/messaging/api";
 import { msgError } from "@/helpers/messaging/labels";
@@ -215,8 +216,10 @@ export default defineComponent({
       if (!n || !n.at) return "";
       const parts = [`${weekday(n.at).replace("יום ", "")} ${ddmm(n.at)} ב-${hhmm(n.at)}.`];
       if (n.def.hint) parts.push(n.def.hint + ".");
-      const sms = this.nextReach.filter((g) => guestChannel(g) === "sms").length;
-      if (sms && (gm.overview?.settings.default_channel || "whatsapp") !== "sms") parts.push(sms === 1 ? "אורח אחד יקבל במסרון." : `${sms} אורחים יקבלו במסרון.`);
+      if (smsChannelEnabled()) {
+        const sms = this.nextReach.filter((g) => guestChannel(g) === "sms").length;
+        if (sms && (gm.overview?.settings.default_channel || "whatsapp") !== "sms") parts.push(sms === 1 ? "אורח אחד יקבל במסרון." : `${sms} אורחים יקבלו במסרון.`);
+      }
       return parts.join(" ");
     },
     attention(): AttentionItem[] {
@@ -237,6 +240,9 @@ export default defineComponent({
     },
     rows(): AudienceGuest[] {
       return pendingSorted(this.filter);
+    },
+    smsEnabled(): boolean {
+      return smsChannelEnabled();
     },
     funnel(): { sent: number; delivered: number; read: number; replied: number; failed: number; sms: number } {
       const c = this.invite?.send?.counts;
@@ -259,7 +265,7 @@ export default defineComponent({
       const parts: string[] = [];
       if (a.whatsapp) parts.push(`${a.whatsapp} ענו בוואטסאפ`);
       if (a.web) parts.push(`${a.web} בקישור`);
-      if (a.sms) parts.push(`${a.sms} במסרון`);
+      if (smsChannelEnabled() && a.sms) parts.push(`${a.sms} במסרון`);
       return parts.join(" · ");
     },
     mealMax(): number {

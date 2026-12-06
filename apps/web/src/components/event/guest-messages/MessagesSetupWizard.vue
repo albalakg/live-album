@@ -83,7 +83,7 @@
             <button v-else class="btn btn-ghost btn-block" type="button" @click="testOpen = true"><MessagesIcon name="send" /> שליחת בדיקה לטלפון שלי</button>
           </div>
           <div>
-            <div class="seg" style="justify-content: center; margin-bottom: 10px">
+            <div v-if="smsEnabled" class="seg" style="justify-content: center; margin-bottom: 10px">
               <button type="button" :class="{ on: preview === 'wa' }" @click="preview = 'wa'">{{ waName }} · וואטסאפ</button>
               <button type="button" :class="{ on: preview === 'sms' }" @click="preview = 'sms'">{{ smsName }} · SMS</button>
             </div>
@@ -93,7 +93,7 @@
               :footer="inviteTpl ? inviteTpl.footer : ''"
               :buttons="inviteTpl ? inviteTpl.buttons.map((b) => b.text) : []"
               :vars="previewVars"
-              :channel="preview === 'sms' ? 'sms' : 'whatsapp'"
+              :channel="smsEnabled && preview === 'sms' ? 'sms' : 'whatsapp'"
               :sender="sender"
               :bot="true"
               sms-link="snapshare-live.com/r/…"
@@ -131,6 +131,7 @@ import MessagesToggleSwitch from "./MessagesToggleSwitch.vue";
 import MessagesChannelCard from "./MessagesChannelCard.vue";
 import MessagesPhonePreview from "./MessagesPhonePreview.vue";
 import { eventIso, gm, guestChannel, guests, journeyItems, perGuestLimit, refresh, sampleVars, saveSettings } from "@/helpers/messaging/store";
+import { smsChannelEnabled } from "@/helpers/messaging/channels";
 import {
   AUDIENCE_LABEL,
   ddmm,
@@ -256,6 +257,9 @@ export default defineComponent({
     },
     smsName(): string {
       return (this.smsGuest?.full_name || "דוד").split(" ")[0];
+    },
+    smsEnabled(): boolean {
+      return smsChannelEnabled();
     },
     previewVars(): Record<string, string> {
       return sampleVars(this.preview === "sms" ? this.smsName : this.waName);

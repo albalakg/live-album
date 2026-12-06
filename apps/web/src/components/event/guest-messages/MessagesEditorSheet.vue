@@ -62,7 +62,7 @@
             <div v-if="aud === 'picked'" class="note"><MessagesIcon name="users" /> {{ reachOf("picked") }} אורחים שבחרתם מהחיפוש</div>
             <div v-if="aud === 'pending'" class="note"><MessagesIcon name="spark" /> הרשימה מתעדכנת עד רגע השליחה. מי שיענה עד אז ייצא ממנה לבד.</div>
             <MessagesExceptionChips style="margin-top: 10px" @open="$emit('exceptions')" />
-            <div v-if="smsNames" class="note" style="margin-top: 8px"><MessagesIcon name="sms" /> {{ smsNames }} יקבלו את ההודעה במסרון, לפי החריג.</div>
+            <div v-if="smsEnabled && smsNames" class="note" style="margin-top: 8px"><MessagesIcon name="sms" /> {{ smsNames }} יקבלו את ההודעה במסרון, לפי החריג.</div>
           </div>
         </template>
 
@@ -96,7 +96,7 @@
 
       <div class="preview-col">
         <div class="flabel" style="text-align: center; margin-bottom: 8px">תצוגה לפי אורח</div>
-        <div class="seg" style="justify-content: center; margin-bottom: 10px">
+        <div v-if="smsEnabled" class="seg" style="justify-content: center; margin-bottom: 10px">
           <button type="button" :class="{ on: preview === 'wa' }" @click="preview = 'wa'">{{ waName }} · וואטסאפ</button>
           <button type="button" :class="{ on: preview === 'sms' }" @click="preview = 'sms'">{{ smsName }} · SMS</button>
         </div>
@@ -106,7 +106,7 @@
           :footer="footer"
           :buttons="buttonTexts"
           :vars="previewVars"
-          :channel="preview === 'sms' ? 'sms' : 'whatsapp'"
+          :channel="smsEnabled && preview === 'sms' ? 'sms' : 'whatsapp'"
           :sender="sender"
           :bot="!!(item && item.def.rsvp)"
           sms-link="snapshare-live.com/r/…"
@@ -143,6 +143,7 @@ import MessagesToggleSwitch from "./MessagesToggleSwitch.vue";
 import MessagesPhonePreview from "./MessagesPhonePreview.vue";
 import MessagesExceptionChips from "./MessagesExceptionChips.vue";
 import { eventIso, gm, guestChannel, guests, journeyItems, refresh, sampleVars, saveSettings } from "@/helpers/messaging/store";
+import { smsChannelEnabled } from "@/helpers/messaging/channels";
 import {
   AUDIENCE_LABEL,
   AUDIENCE_SEGMENTS,
@@ -285,6 +286,9 @@ export default defineComponent({
     },
     smsName(): string {
       return (this.smsGuest?.full_name || "דוד").split(" ")[0];
+    },
+    smsEnabled(): boolean {
+      return smsChannelEnabled();
     },
     previewVars(): Record<string, string> {
       return sampleVars(this.preview === "sms" ? this.smsName : this.waName);

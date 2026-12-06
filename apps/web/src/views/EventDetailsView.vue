@@ -44,6 +44,14 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
+.event-details {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 72px - 24px);
+}
+.page-head {
+  margin-bottom: 18px;
+}
 .page-head h1 {
   margin: 0;
   font-size: clamp(1.9rem, 3vw, 2.55rem);
@@ -55,5 +63,28 @@ export default defineComponent({
   color: #5e564e;
   font-size: 1.05rem;
   max-width: 42em;
+}
+@media (max-width: 900px) {
+  .event-details {
+    min-height: calc(100vh - 72px - 128px);
+  }
+}
+</style>
+
+<style lang="scss">
+/* Extra inset when the rail is collapsed (the 148px gutter is on .event-main). */
+.event-main.is-sidebar-collapsed .details-save-bar {
+  inset-inline-start: calc(var(--host-sidebar, 72px) + 148px);
+}
+/* Keep the floating help button clear of the sticky save bar. */
+body:has(.event-details .details-save-bar) .assist,
+body:has(.event-details .details-save-bar) .assist-fab--wa {
+  bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+}
+@media (max-width: 900px) {
+  body:has(.event-details .details-save-bar) .assist,
+  body:has(.event-details .details-save-bar) .assist-fab--wa {
+    bottom: calc(176px + env(safe-area-inset-bottom, 0px));
+  }
 }
 </style>

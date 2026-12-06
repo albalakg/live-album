@@ -1,6 +1,6 @@
 <template>
   <MessagesSheetFrame title="חריגים לאורחים" size="medium" @close="$emit('close')">
-    <p class="sub" style="margin-bottom: 14px">ברירת המחדל חלה על כולם. כאן משנים ערוץ או כללי שליחה לאורחים ספציפיים.</p>
+    <p class="sub" style="margin-bottom: 14px">{{ smsEnabled ? "ברירת המחדל חלה על כולם. כאן משנים ערוץ או כללי שליחה לאורחים ספציפיים." : "ברירת המחדל חלה על כולם. כאן משנים כללי שליחה לאורחים ספציפיים." }}</p>
     <div class="h2" style="margin-bottom: 8px">החריגים שלכם</div>
     <p v-if="!existing.length" class="sub">עוד אין חריגים.</p>
     <div v-for="e in existing" :key="e.id" class="alog">
@@ -20,7 +20,7 @@
       </div>
       <div v-if="picked.length" class="sub">נבחרו: {{ pickedNames }}</div>
     </div>
-    <div class="field">
+    <div v-if="smsEnabled" class="field">
       <span class="flabel" style="display: block; margin-top: 4px">ערוץ</span>
       <div class="pick">
         <button type="button" :class="{ on: channel === '' }" @click="channel = ''">לפי ברירת המחדל ({{ defaultLabel }})</button>
@@ -52,6 +52,7 @@ import { channelLabel, overrideLabel } from "@/helpers/messaging/journey";
 import { msgError } from "@/helpers/messaging/labels";
 import { notify } from "@/helpers/notify";
 import { AudienceGuest, Channel, GuestOverride, GuestRule } from "@/helpers/messaging/types";
+import { smsChannelEnabled } from "@/helpers/messaging/channels";
 
 export default defineComponent({
   name: "MessagesExceptionsSheet",
@@ -83,6 +84,9 @@ export default defineComponent({
     },
     defaultLabel(): string {
       return channelLabel(gm.overview?.settings.default_channel);
+    },
+    smsEnabled(): boolean {
+      return smsChannelEnabled();
     },
   },
   methods: {

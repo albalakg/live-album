@@ -3,6 +3,7 @@
  * Human wording only (no Meta vocabulary); all numbers come from the API.
  */
 import { AudienceGuest, Automation, Channel, GuestOverride, MessagingSend, Segment } from "./types";
+import { SMS_CHANNEL_ENABLED } from "./channels";
 
 export const TZ = "Asia/Jerusalem";
 
@@ -277,12 +278,13 @@ export function fillSegments(text: string, vars: Record<string, string>): { t: s
 // ───────────── channel + overrides ─────────────
 
 export function channelLabel(c: Channel | null | undefined): string {
+  if (!SMS_CHANNEL_ENABLED) return "וואטסאפ";
   return c === "sms" ? "SMS" : "וואטסאפ";
 }
 
 export function overrideLabel(o: GuestOverride): string {
   const parts: string[] = [];
-  if (o.channel) parts.push(o.channel === "sms" ? "SMS" : "וואטסאפ");
+  if (o.channel && SMS_CHANNEL_ENABLED) parts.push(o.channel === "sms" ? "SMS" : "וואטסאפ");
   if (o.rules === "always") parts.push("בלי שמירת שבת");
   if (o.rules === "strict") parts.push("לא בשבת ובלילה");
   return parts.join(" · ");

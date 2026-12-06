@@ -6,7 +6,7 @@
     </div>
     <div class="ch-split" style="margin-top: 10px">
       <span><MessagesIcon name="wa" /> {{ split.wa }} בוואטסאפ</span>
-      <span v-if="split.sms"><MessagesIcon name="sms" /> {{ split.sms }} מסרונים</span>
+      <span v-if="smsEnabled && split.sms"><MessagesIcon name="sms" /> {{ split.sms }} מסרונים</span>
     </div>
     <div v-if="nudgeDate" class="card" style="margin-top: 12px; box-shadow: none">
       <div class="row">
@@ -40,6 +40,7 @@ import { messagingApi } from "@/helpers/messaging/api";
 import { CONFLICT_LABEL, errData, msgError } from "@/helpers/messaging/labels";
 import { notify } from "@/helpers/notify";
 import { AudienceGuest } from "@/helpers/messaging/types";
+import { smsChannelEnabled } from "@/helpers/messaging/channels";
 
 export default defineComponent({
   name: "MessagesResendSheet",
@@ -56,6 +57,9 @@ export default defineComponent({
     targets(): AudienceGuest[] {
       const all = pendingGuests();
       return this.guestIds.length ? all.filter((g) => this.guestIds.includes(g.id)) : all;
+    },
+    smsEnabled(): boolean {
+      return smsChannelEnabled();
     },
     split(): { wa: number; sms: number } {
       const sms = this.targets.filter((g) => guestChannel(g) === "sms").length;

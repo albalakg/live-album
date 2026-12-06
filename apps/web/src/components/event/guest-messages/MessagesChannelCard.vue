@@ -1,13 +1,15 @@
 <template>
   <section class="card">
     <div class="h2">איך שולחים</div>
-    <p class="sub" style="margin-bottom: 10px">ברירת מחדל לכולם, וחריגים לאורחים ספציפיים.</p>
-    <span class="flabel">ערוץ ברירת מחדל</span>
-    <div class="pick" style="margin: 8px 0 14px">
-      <button type="button" :class="{ on: channel === 'whatsapp' }" :aria-pressed="channel === 'whatsapp'" @click="setChannel('whatsapp')"><MessagesIcon name="wa" /> וואטסאפ<small>ברירת מחדל לכולם</small></button>
-      <button type="button" :class="{ on: channel === 'sms' }" :aria-pressed="channel === 'sms'" @click="setChannel('sms')"><MessagesIcon name="sms" /> SMS<small>ברירת מחדל לכולם</small></button>
-    </div>
-    <div v-if="channel === 'sms' && !smsAvailable" class="note" style="margin: -6px 0 12px"><MessagesIcon name="alert" /> שליחת SMS עוד לא פעילה בחשבון הזה, אז ההודעות ייצאו בינתיים בוואטסאפ.</div>
+    <p class="sub" style="margin-bottom: 10px">{{ smsEnabled ? "ברירת מחדל לכולם, וחריגים לאורחים ספציפיים." : "שולחים בוואטסאפ. אפשר לקבוע כללי שליחה וחריגים לאורחים ספציפיים." }}</p>
+    <template v-if="smsEnabled">
+      <span class="flabel">ערוץ ברירת מחדל</span>
+      <div class="pick" style="margin: 8px 0 14px">
+        <button type="button" :class="{ on: channel === 'whatsapp' }" :aria-pressed="channel === 'whatsapp'" @click="setChannel('whatsapp')"><MessagesIcon name="wa" /> וואטסאפ<small>ברירת מחדל לכולם</small></button>
+        <button type="button" :class="{ on: channel === 'sms' }" :aria-pressed="channel === 'sms'" @click="setChannel('sms')"><MessagesIcon name="sms" /> SMS<small>ברירת מחדל לכולם</small></button>
+      </div>
+      <div v-if="channel === 'sms' && !smsAvailable" class="note" style="margin: -6px 0 12px"><MessagesIcon name="alert" /> שליחת SMS עוד לא פעילה בחשבון הזה, אז ההודעות ייצאו בינתיים בוואטסאפ.</div>
+    </template>
     <span class="flabel">כללים לכולם</span>
     <div class="q-list" style="margin: 8px 0 14px">
       <div class="q">
@@ -25,7 +27,7 @@
     </div>
     <span class="flabel">חריגים</span>
     <MessagesExceptionChips style="margin-top: 8px" @open="$emit('exceptions')" />
-    <div class="note" style="margin-top: 12px"><MessagesIcon name="phone" /> אם וואטסאפ לא נמסר, נשלח אוטומטית SMS קצר עם קישור. זה גיבוי, מעבר לבחירת הערוץ.</div>
+    <div v-if="smsEnabled" class="note" style="margin-top: 12px"><MessagesIcon name="phone" /> אם וואטסאפ לא נמסר, נשלח אוטומטית SMS קצר עם קישור. זה גיבוי, מעבר לבחירת הערוץ.</div>
   </section>
 </template>
 
@@ -36,6 +38,7 @@ import MessagesToggleSwitch from "./MessagesToggleSwitch.vue";
 import MessagesExceptionChips from "./MessagesExceptionChips.vue";
 import { gm, saveSettings } from "@/helpers/messaging/store";
 import { Channel, MessagingSettings } from "@/helpers/messaging/types";
+import { smsChannelEnabled } from "@/helpers/messaging/channels";
 import { msgError } from "@/helpers/messaging/labels";
 import { notify } from "@/helpers/notify";
 
@@ -52,6 +55,9 @@ export default defineComponent({
     },
     smsAvailable(): boolean {
       return this.s.sms_available !== false;
+    },
+    smsEnabled(): boolean {
+      return smsChannelEnabled();
     },
   },
   methods: {

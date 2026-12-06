@@ -26,6 +26,7 @@ import { messagingApi } from "@/helpers/messaging/api";
 import { msgError } from "@/helpers/messaging/labels";
 import { notify } from "@/helpers/notify";
 import { AudienceGuest, Channel } from "@/helpers/messaging/types";
+import { visibleChannel } from "@/helpers/messaging/channels";
 
 export default defineComponent({
   name: "MessagesPendingRows",
@@ -45,7 +46,7 @@ export default defineComponent({
       return avatarColor(id);
     },
     chan(g: AudienceGuest): Channel {
-      return guestChannel(g);
+      return visibleChannel(guestChannel(g));
     },
     desc(g: AudienceGuest): string {
       return [SIDE_LABEL[g.side || "none"], groupName(g.group_id)].filter(Boolean).join(" · ");

@@ -145,15 +145,15 @@
       </div>
     </div>
 
-    <div class="form-actions">
-      <button type="submit" class="btn btn-primary" :disabled="loading">
-        {{ loading ? "שומר..." : "שמירה" }}
-      </button>
+    <div class="details-save-dock">
+      <div class="details-save-spacer" aria-hidden="true"></div>
+      <EventDetailsSaveBar :dirty="isDirty" :saving="loading" :saved="saved" />
     </div>
   </form>
 </template>
 
 <script lang="ts">
+import EventDetailsSaveBar from "@/components/event/EventDetailsSaveBar.vue";
 import { defineComponent } from "vue";
 import { IEvent } from "@/helpers/interfaces";
 import Time from "@/helpers/time";
@@ -162,6 +162,10 @@ import { QR_EVENT_TYPES } from "@/helpers/qrCardCatalog";
 
 export default defineComponent({
   name: "EventDetailsForm",
+
+  components: {
+    EventDetailsSaveBar,
+  },
 
   data() {
     return {
@@ -191,12 +195,17 @@ export default defineComponent({
       loading: false as boolean,
       eventTypes: QR_EVENT_TYPES,
       savedSnapshot: "" as string,
+      saved: false as boolean,
+      savedTimer: 0 as number,
     };
   },
 
   watch: {
     event() {
       this.setEvent();
+    },
+    isDirty(val: boolean) {
+      if (val) this.saved = false;
     },
   },
 
@@ -206,6 +215,7 @@ export default defineComponent({
 
   beforeUnmount() {
     this.revokeLocalPreview();
+    if (this.savedTimer) window.clearTimeout(this.savedTimer);
   },
 
   computed: {
@@ -337,6 +347,11 @@ export default defineComponent({
         this.form.image = null;
         this.revokeLocalPreview();
         this.setEvent();
+        this.saved = true;
+        if (this.savedTimer) window.clearTimeout(this.savedTimer);
+        this.savedTimer = window.setTimeout(() => {
+          this.saved = false;
+        }, 2500);
       }
     },
   },
@@ -348,6 +363,20 @@ export default defineComponent({
   display: flex;
   flex-direction: column;
   gap: 18px;
+  flex: 1;
+  min-height: 0;
+}
+.details-save-dock {
+  margin-top: auto;
+}
+.details-save-spacer {
+  height: 72px;
+  flex-shrink: 0;
+}
+@media (max-width: 900px) {
+  .details-save-spacer {
+    height: 80px;
+  }
 }
 .card {
   background: #fff;
@@ -491,25 +520,6 @@ export default defineComponent({
   font-weight: 800;
   cursor: pointer;
   font-family: inherit;
-}
-.form-actions {
-  display: flex;
-  justify-content: flex-start;
-}
-.btn {
-  border: 0;
-  border-radius: 999px;
-  padding: 12px 22px;
-  font-weight: 800;
-  cursor: pointer;
-  font-family: inherit;
-}
-.btn-primary {
-  background: linear-gradient(135deg, #dc5b66, #c9a36a);
-  color: #fff;
-}
-.btn[disabled] {
-  opacity: 0.5;
 }
 @media (max-width: 900px) {
   .details-grid,
