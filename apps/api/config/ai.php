@@ -123,8 +123,14 @@ return [
         'task_recommendations' => $feature('task_recommendations', [
             'tier' => 'fast', 'max_output_tokens' => 2500, 'max_calls_per_month' => 60,
         ]),
+        // Vendors (App\Services\Vendors\VendorAiService): "why this vendor fits", 2-3 sentences from code-computed facts.
+        // Cached a day per event+vendor+facts, so a host reopening a vendor page does not call again.
         'vendor_recommendations' => $feature('vendor_recommendations', [
-            'tier' => 'fast', 'max_output_tokens' => 2500, 'max_calls_per_month' => 120,
+            'tier' => 'fast', 'max_output_tokens' => 400, 'max_calls_per_month' => 300, 'timeout' => 20, 'retries' => 1,
+        ]),
+        // Vendors: free-text search -> filters JSON (code runs the query). Falls back to a Hebrew keyword parser.
+        'vendor_search' => $feature('vendor_search', [
+            'tier' => 'fast', 'max_output_tokens' => 300, 'max_calls_per_month' => 300, 'timeout' => 15, 'retries' => 1,
         ]),
     ],
 

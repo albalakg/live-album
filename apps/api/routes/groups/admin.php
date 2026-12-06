@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminEventController;
 use App\Http\Controllers\Admin\AdminSessionController;
 use App\Http\Controllers\Admin\AdminUserController;
+use App\Http\Controllers\Admin\AdminVendorController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -27,6 +28,14 @@ Route::middleware(['auth:api', 'admin', 'throttle:admin'])->group(function () {
     Route::patch('events/{id}/features', [AdminEventController::class, 'features'])->whereNumber('id');
     Route::post('events/{id}/archive', [AdminEventController::class, 'archive'])->whereNumber('id');
     Route::post('events/{id}/unarchive', [AdminEventController::class, 'unarchive'])->whereNumber('id');
+
+    Route::get('vendors/meta', [AdminVendorController::class, 'meta']);
+    Route::get('vendors', [AdminVendorController::class, 'index']);
+    Route::post('vendors', [AdminVendorController::class, 'store']);
+    Route::get('vendors/{id}', [AdminVendorController::class, 'show'])->whereNumber('id');
+    Route::patch('vendors/{id}', [AdminVendorController::class, 'update'])->whereNumber('id');
+    Route::post('vendors/{id}/status', [AdminVendorController::class, 'status'])->whereNumber('id');
+    Route::delete('vendors/{id}', [AdminVendorController::class, 'destroy'])->whereNumber('id');
 
     Route::get('audit-logs', [AdminAuditLogController::class, 'index']);
 });

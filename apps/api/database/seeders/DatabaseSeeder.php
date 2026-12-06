@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
         $this->call(RoleSeeder::class);
         $this->call(TaskTemplateSeeder::class);
         $this->call(BudgetTemplateSeeder::class);
+        $this->call(VendorCategorySeeder::class);
         Model::reguard();
     }
 }
