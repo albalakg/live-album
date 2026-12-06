@@ -16,7 +16,7 @@
         <div class="head-actions">
           <button type="button" class="btn btn-ghost" @click="onExport">ייצוא לאקסל</button>
           <button
-            v-show="showAddExpense"
+            v-show="showAddExpense && !showStart"
             type="button"
             class="btn btn-dark"
             @click="openExpense(null)"
@@ -52,8 +52,18 @@
 
     <div v-if="loading" class="loading">טוען תקציב…</div>
     <template v-else-if="state">
+      <BudgetStartScreen
+        v-if="showStart"
+        :state="state"
+        :my-templates="myTemplates"
+        :busy="tplBusy"
+        @apply-template="requestApply({ kind: 'system', payload: $event })"
+        @apply-mine="requestApply({ kind: 'mine', id: $event })"
+        @remove-mine="removeMyTemplate"
+        @blank="startBlank"
+      />
       <BudgetOverview
-        v-if="tab === 'overview'"
+        v-else-if="tab === 'overview'"
         :state="state"
         :gift-total="incomeSummary.total"
         :gift-received="incomeSummary.received"
@@ -71,6 +81,7 @@
         @edit="openExpense"
         @goto-templates="setTab('templates')"
         @add-category="openCategory"
+        @save-mine="openSaveTemplate"
       />
       <BudgetPayments
         v-else-if="tab === 'vendors'"
@@ -106,7 +117,11 @@
         v-else
         :state="state"
         :busy="tplBusy"
-        @apply="confirmApplyTemplate"
+        :my-templates="myTemplates"
+        @apply="(payload) => requestApply({ kind: 'system', payload })"
+        @apply-mine="(id) => requestApply({ kind: 'mine', id })"
+        @remove-mine="removeMyTemplate"
+        @save-mine="openSaveTemplate"
         @toast="(msg) => notify({ type: 'info', text: msg })"
       />
     </template>
@@ -116,7 +131,7 @@
       :open="modal === 'expense'"
       :title="expenseForm.id ? 'עריכת הוצאה' : 'הוספת הוצאה'"
       :submit-label="expenseForm.id ? 'שמירה' : 'הוספה'"
-      :on-delete="!!expenseForm.id"
+      :deletable="!!expenseForm.id"
       :error="modalError"
       @close="closeModal"
       @submit="saveExpense"
@@ -216,7 +231,7 @@
       :title="(paymentForm.id ? 'עריכת תשלום' : 'תשלום חדש') + (paymentExpense ? ' · ' + (paymentExpense.vendor_name || paymentExpense.title) : '')"
       :lede="paymentLede"
       :submit-label="paymentForm.id ? 'שמירה' : 'הוספה'"
-      :on-delete="!!paymentForm.id"
+      :deletable="!!paymentForm.id"
       :error="modalError"
       @close="closeModal"
       @submit="savePayment"
@@ -253,7 +268,7 @@
       :open="modal === 'gift'"
       :title="giftForm.id ? 'עריכת מתנה' : 'רישום מתנה'"
       :error="modalError"
-      :on-delete="!!giftForm.id"
+      :deletable="!!giftForm.id"
       @close="closeModal"
       @submit="saveGift"
       @delete="deleteGift"
@@ -326,6 +341,43 @@
       </div>
     </BudgetModal>
 
+    <!-- Save the current budget as "my template" -->
+    <BudgetModal
+      :open="modal === 'save-template'"
+      title="שמירת התקציב כתבנית שלי"
+      lede="השמירה מעתיקה את הקטגוריות, הסכומים ומספר האורחים של האירוע הזה, כדי להתחיל איתם באירוע הבא. היא לא משנה את התקציב הנוכחי."
+      submit-label="שמירת התבנית"
+      :error="modalError"
+      @close="closeModal"
+      @submit="saveMyTemplate"
+    >
+      <div class="fgrid">
+        <div class="fld">
+          <label for="mt-name">שם התבנית</label>
+          <input
+            id="mt-name"
+            v-model="myTemplateName"
+            maxlength="80"
+            placeholder="למשל: חתונה חסכונית 180 אורחים"
+            @keydown.enter.prevent="saveMyTemplate"
+          />
+        </div>
+      </div>
+    </BudgetModal>
+
+    <!-- Replace or merge when the budget already has items -->
+    <BudgetModal
+      :open="modal === 'apply-mode'"
+      :title="'להחיל את ״' + pendingName + '״ על האירוע?'"
+      lede="בתקציב כבר יש סעיפים. אפשר למזג: סעיפים חדשים יתווספו כרעיונות, וסעיפים קיימים באותו שם לא יימחקו ולא ישתנו. או להחליף: כל ההוצאות הקיימות (כולל הצעות ולוחות תשלומים) יימחקו והתקציב יתמלא מהתבנית."
+      submit-label="מיזוג, בלי למחוק"
+      secondary-label="החלפה של הקיים"
+      :busy="tplBusy"
+      @close="closeModal"
+      @submit="runPending('merge')"
+      @secondary="runPending('replace')"
+    />
+
     <!-- Confirm -->
     <BudgetModal
       :open="modal === 'confirm'"
@@ -348,8 +400,17 @@ import BudgetPayments from "@/components/event/budget/BudgetPayments.vue";
 import BudgetIncome from "@/components/event/budget/BudgetIncome.vue";
 import BudgetForecast from "@/components/event/budget/BudgetForecast.vue";
 import BudgetTemplates from "@/components/event/budget/BudgetTemplates.vue";
+import BudgetStartScreen from "@/components/event/budget/BudgetStartScreen.vue";
 import BudgetModal from "@/components/event/budget/BudgetModal.vue";
 import { budgetApi } from "@/helpers/budget/api";
+import {
+  loadMyTemplates,
+  markStarted,
+  snapshotBudget,
+  storeMyTemplates,
+  wasStarted,
+} from "@/helpers/budget/myTemplates";
+import type { MyTemplate } from "@/helpers/budget/myTemplates";
 import { ALL_TABS, ICONS, TAB_LEDE } from "@/helpers/budget/constants";
 import {
   allPayments,
@@ -379,7 +440,20 @@ import { guestsApi } from "@/helpers/seating/api";
 import type { CrmGuest, GuestGroup } from "@/helpers/seating/types";
 import { notify } from "@/helpers/notify";
 
-type ModalKind = "" | "expense" | "payment" | "gift" | "total" | "category" | "confirm";
+type ModalKind =
+  | ""
+  | "expense"
+  | "payment"
+  | "gift"
+  | "total"
+  | "category"
+  | "confirm"
+  | "save-template"
+  | "apply-mode";
+
+type PendingApply =
+  | { kind: "system"; payload: Record<string, unknown> }
+  | { kind: "mine"; id: string };
 
 export default defineComponent({
   name: "EventBudgetView",
@@ -390,6 +464,7 @@ export default defineComponent({
     BudgetIncome,
     BudgetForecast,
     BudgetTemplates,
+    BudgetStartScreen,
     BudgetModal,
   },
   setup() {
@@ -399,6 +474,10 @@ export default defineComponent({
     const tab = ref<BudgetTab>("overview");
     const vendorFilter = ref("all");
     const tplBusy = ref(false);
+    const myTemplates = ref<MyTemplate[]>(loadMyTemplates());
+    const myTemplateName = ref("");
+    const pending = ref<PendingApply | null>(null);
+    const startedFlag = ref(false);
     const guests = ref<CrmGuest[]>([]);
     const guestGroups = ref<GuestGroup[]>([]);
     const modal = ref<ModalKind>("");
@@ -453,9 +532,20 @@ export default defineComponent({
     const visibleTabs = computed(() =>
       ALL_TABS.filter((t) => t.id !== "income" || state.value?.show_income !== false)
     );
-    const tabLede = computed(() => TAB_LEDE[tab.value]);
+    const tabLede = computed(() =>
+      showStart.value
+        ? "התקציב עדיין ריק. בחרו איך להתחיל: תבנית מוכנה או מאפס."
+        : TAB_LEDE[tab.value]
+    );
     const showAddExpense = computed(
       () => tab.value !== "income" && tab.value !== "forecast" && tab.value !== "templates"
+    );
+    const showStart = computed(
+      () =>
+        !!state.value &&
+        !state.value.expenses.length &&
+        !startedFlag.value &&
+        ["overview", "expenses", "vendors", "forecast"].includes(tab.value)
     );
     const eventDateLabel = computed(() => {
       const d = (state.value?.event?.starts_at || "").slice(0, 10);
@@ -521,6 +611,12 @@ export default defineComponent({
     const reload = async () => {
       if (!eventId.value) return;
       state.value = await budgetApi.state(eventId.value);
+      if (state.value.expenses.length) {
+        markStarted(eventId.value);
+        startedFlag.value = true;
+      } else {
+        startedFlag.value = wasStarted(eventId.value);
+      }
       if (tab.value === "income" && state.value.show_income === false) {
         tab.value = "overview";
       }
@@ -825,33 +921,164 @@ export default defineComponent({
       notify({ type: "success", text: "העדפות תחזית נשמרו" });
     };
 
-    const confirmApplyTemplate = (payload: Record<string, unknown>) => {
-      confirmTitle.value = "להחיל את התבנית על האירוע?";
-      confirmBody.value =
-        "יתווספו סעיפים כרעיונות עם הסכומים שבתבנית. סעיפים שכבר קיימים בשם זהה לא ייגעו.";
-      confirmLabel.value = "החלה";
-      confirmDanger.value = false;
-      confirmFn = () => applyTemplate(payload);
-      modal.value = "confirm";
+    const emptyBudget = () => !state.value?.expenses.length;
+
+    /** Wipes the budget through the normal delete endpoints, so payment tasks are cleaned up too. */
+    const clearBudget = async (id: number) => {
+      const current = state.value;
+      if (!current) return;
+      for (const e of current.expenses) await budgetApi.destroyExpense(id, e.id);
+      for (const c of current.categories) await budgetApi.destroyCategory(id, c.id);
     };
 
-    const applyTemplate = async (payload: Record<string, unknown>) => {
-      if (!eventId.value) return;
+    const pendingName = computed(() => {
+      const p = pending.value;
+      if (!p) return "";
+      if (p.kind === "mine") return myTemplates.value.find((t) => t.id === p.id)?.name || "התבנית";
+      const type = String(p.payload.type || "");
+      return state.value?.templates.templates.find((t) => t.event_type === type)?.name || "התבנית";
+    });
+
+    /** Empty budget: apply straight away. Budget with items: ask replace vs merge first. */
+    const requestApply = (p: PendingApply) => {
+      pending.value = p;
+      if (emptyBudget()) {
+        runPending("merge");
+        return;
+      }
+      modal.value = "apply-mode";
+    };
+
+    const applyMine = async (id: number, tpl: MyTemplate) => {
+      const cats = new Map<string, number>();
+      for (const c of state.value?.categories || []) cats.set(c.name, c.id);
+      const titles = new Set((state.value?.expenses || []).map((e) => e.title.toLowerCase()));
+      let added = 0;
+      let skipped = 0;
+      let sort = (state.value?.expenses || []).reduce((m, e) => Math.max(m, e.sort || 0), 0) + 1;
+      for (const c of tpl.categories) {
+        if (cats.has(c.name)) continue;
+        const created: any = await budgetApi.createCategory(id, { name: c.name, color: c.color });
+        cats.set(c.name, created.id);
+      }
+      for (const e of tpl.expenses) {
+        if (titles.has(e.title.toLowerCase())) {
+          skipped++;
+          continue;
+        }
+        let categoryId = e.category ? cats.get(e.category) : undefined;
+        if (e.category && categoryId == null) {
+          const created: any = await budgetApi.createCategory(id, { name: e.category });
+          categoryId = created.id;
+          cats.set(e.category, created.id);
+        }
+        await budgetApi.createExpense(id, {
+          title: e.title,
+          category_id: categoryId ?? null,
+          mode: e.mode,
+          unit_price: e.unit_price,
+          qty: e.qty,
+          planned: e.planned,
+          status: "idea",
+          note: e.note || `מתבנית ״${tpl.name}״`,
+          reserve: e.reserve,
+          scale: e.scale,
+          sort: sort++,
+        });
+        titles.add(e.title.toLowerCase());
+        added++;
+      }
+      return { added, skipped };
+    };
+
+    const runPending = async (mode: "merge" | "replace") => {
+      const p = pending.value;
+      const id = eventId.value;
+      if (!p || !id) return;
       tplBusy.value = true;
       try {
-        const res: any = await budgetApi.applyTemplate(eventId.value, payload);
-        state.value = res.state || (await budgetApi.state(eventId.value));
+        if (mode === "replace") {
+          await clearBudget(id);
+          await reload();
+        }
+        let result: { added: number; skipped: number };
+        if (p.kind === "system") {
+          const res: any = await budgetApi.applyTemplate(id, p.payload);
+          result = { added: res.added ?? 0, skipped: res.skipped ?? 0 };
+        } else {
+          const tpl = myTemplates.value.find((t) => t.id === p.id);
+          if (!tpl) throw new Error("התבנית לא נמצאה");
+          result = await applyMine(id, tpl);
+        }
+        markStarted(id);
+        startedFlag.value = true;
+        pending.value = null;
         closeModal();
+        await reload();
         setTab("expenses");
         notify({
           type: "success",
-          text: `נוספו ${res.added ?? 0} סעיפים` + (res.skipped ? ` (דולגו ${res.skipped})` : ""),
+          text:
+            `נוספו ${result.added} סעיפים` + (result.skipped ? ` (דולגו ${result.skipped})` : ""),
         });
       } catch (e: any) {
+        await reload().catch(() => undefined);
         notify({ type: "error", text: e?.message || "החלת תבנית נכשלה" });
       } finally {
         tplBusy.value = false;
       }
+    };
+
+    const startBlank = () => {
+      if (!eventId.value) return;
+      markStarted(eventId.value);
+      startedFlag.value = true;
+      setTab("expenses");
+      notify({ type: "success", text: "התקציב ריק ומוכן להוצאות שלכם" });
+    };
+
+    const openSaveTemplate = () => {
+      if (!state.value?.expenses.length) {
+        notify({ type: "info", text: "אין עדיין סעיפים לשמור. הוסיפו הוצאות או החילו תבנית קודם." });
+        return;
+      }
+      myTemplateName.value = "התקציב של " + (state.value.event.name || "האירוע");
+      modalError.value = "";
+      modal.value = "save-template";
+    };
+
+    const saveMyTemplate = () => {
+      if (!state.value) return;
+      const name = myTemplateName.value.trim();
+      if (!name) {
+        modalError.value = "צריך שם לתבנית.";
+        return;
+      }
+      const next = [snapshotBudget(state.value, name), ...myTemplates.value];
+      if (!storeMyTemplates(next)) {
+        modalError.value = "לא הצלחנו לשמור בדפדפן הזה. בדקו שהאחסון בדפדפן לא חסום.";
+        return;
+      }
+      myTemplates.value = next;
+      closeModal();
+      notify({ type: "success", text: `נשמרה התבנית ״${name}״. תמצאו אותה ב״התבניות שלי״.` });
+    };
+
+    const removeMyTemplate = (id: string) => {
+      const tpl = myTemplates.value.find((t) => t.id === id);
+      if (!tpl) return;
+      confirmTitle.value = `למחוק את התבנית ״${tpl.name}״?`;
+      confirmBody.value = "התבנית נמחקת מהדפדפן הזה. התקציבים של האירועים לא ישתנו.";
+      confirmLabel.value = "מחיקה";
+      confirmDanger.value = true;
+      confirmFn = () => {
+        const next = myTemplates.value.filter((t) => t.id !== id);
+        storeMyTemplates(next);
+        myTemplates.value = next;
+        closeModal();
+        notify({ type: "success", text: "התבנית נמחקה" });
+      };
+      modal.value = "confirm";
     };
 
     const openGift = (row: IncomeRow | null) => {
@@ -1000,7 +1227,16 @@ export default defineComponent({
       openCategory,
       saveCategory,
       saveForecast,
-      confirmApplyTemplate,
+      myTemplates,
+      myTemplateName,
+      pendingName,
+      showStart,
+      requestApply,
+      runPending,
+      startBlank,
+      openSaveTemplate,
+      saveMyTemplate,
+      removeMyTemplate,
       openGift,
       saveGift,
       deleteGift,

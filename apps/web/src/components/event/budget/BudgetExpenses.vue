@@ -139,7 +139,28 @@
         </div>
       </template>
     </section>
-    <p v-if="!groups.length" class="empty card">לא נמצאו הוצאות. נסו לנקות את הסינון.</p>
+    <div v-if="!groups.length && !state.expenses.length" class="empty card">
+      <p>אין עדיין הוצאות בתקציב.</p>
+      <div class="empty-cta">
+        <button type="button" class="btn btn-dark btn-sm" @click="$emit('add')">
+          <span v-html="ICONS.plus" />הוספת הוצאה
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm" @click="$emit('goto-templates')">
+          החלת תבנית
+        </button>
+      </div>
+    </div>
+    <p v-else-if="!groups.length" class="empty card">לא נמצאו הוצאות. נסו לנקות את הסינון.</p>
+
+    <div v-if="state.expenses.length" class="save-as-tpl">
+      <button type="button" class="btn btn-ghost" @click="$emit('save-mine')">
+        שמירת התקציב הזה כתבנית לאירועים הבאים
+      </button>
+      <p class="hint">
+        השמירה מעתיקה את התקציב הנוכחי (קטגוריות, סכומים, אורחים) לשימוש באירוע אחר, ולא משנה אותו.
+        ״החלת תבנית״ עושה את ההפך: ממלאת את האירוע הזה מתבנית.
+      </p>
+    </div>
   </div>
 </template>
 
@@ -157,7 +178,7 @@ export default defineComponent({
   props: {
     state: { type: Object as PropType<BudgetStateResponse>, required: true },
   },
-  emits: ["add", "edit", "goto-templates", "add-category"],
+  emits: ["add", "edit", "goto-templates", "add-category", "save-mine"],
   setup(props) {
     const query = ref("");
     const status = ref("");

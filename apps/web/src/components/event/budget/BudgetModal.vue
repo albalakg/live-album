@@ -7,7 +7,7 @@
       <p v-if="error" class="form-err" role="alert">{{ error }}</p>
       <div class="modal-actions">
         <button
-          v-if="onDelete"
+          v-if="deletable"
           type="button"
           class="btn btn-danger"
           @click="$emit('delete')"
@@ -17,6 +17,15 @@
         </button>
         <span class="grow" />
         <button type="button" class="btn btn-ghost" @click="$emit('close')">ביטול</button>
+        <button
+          v-if="secondaryLabel"
+          type="button"
+          class="btn btn-danger"
+          :disabled="busy"
+          @click="$emit('secondary')"
+        >
+          {{ secondaryLabel }}
+        </button>
         <button
           type="button"
           :class="['btn', dangerConfirm ? 'btn-danger-solid' : 'btn-dark']"
@@ -41,13 +50,14 @@ export default defineComponent({
     title: { type: String, required: true },
     lede: { type: String, default: "" },
     submitLabel: { type: String, default: "שמירה" },
+    secondaryLabel: { type: String, default: "" },
     error: { type: String, default: "" },
-    onDelete: { type: Boolean, default: false },
+    deletable: { type: Boolean, default: false },
     dangerConfirm: { type: Boolean, default: false },
     busy: { type: Boolean, default: false },
     titleId: { type: String, default: "budget-modal-title" },
   },
-  emits: ["close", "submit", "delete"],
+  emits: ["close", "submit", "delete", "secondary"],
   setup(props, { emit }) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && props.open) emit("close");

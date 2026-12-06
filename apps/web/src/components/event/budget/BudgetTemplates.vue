@@ -1,5 +1,12 @@
 <template>
   <div class="tpl">
+    <BudgetMyTemplates
+      :items="myTemplates"
+      :busy="busy"
+      @apply="$emit('apply-mine', $event)"
+      @remove="$emit('remove-mine', $event)"
+    />
+
     <div class="tcards" role="group" aria-label="סוג אירוע">
       <button
         v-for="t in templates"
@@ -41,6 +48,13 @@
       </label>
     </div>
 
+    <p class="hint apply-note">
+      {{ budgetEmpty
+        ? "לחיצה על ״החלת התבנית על האירוע״ תמלא את התקציב בסעיפים האלה כרעיונות, והכול יישאר ניתן לעריכה."
+        : "בתקציב כבר יש סעיפים. אחרי הלחיצה תבחרו אם להחליף את הקיים או למזג (להוסיף בלי למחוק)." }}
+      ״שמירה כתבנית שלי״ שומרת את התקציב הנוכחי של האירוע לשימוש באירוע הבא ולא משנה אותו.
+    </p>
+
     <section class="card tsum">
       <div>
         <p class="k-l">סך התבנית</p>
@@ -53,7 +67,7 @@
         <button type="button" class="btn btn-dark" :disabled="busy" @click="apply">
           החלת התבנית על האירוע
         </button>
-        <button type="button" class="btn btn-ghost" @click="$emit('toast', 'שמירה כתבנית שלי עדיין לא זמינה')">
+        <button type="button" class="btn btn-ghost" @click="$emit('save-mine')">
           שמירה כתבנית שלי
         </button>
         <button type="button" class="btn btn-ghost" @click="reset">איפוס ערכים</button>
@@ -148,18 +162,22 @@ import { computed, defineComponent, PropType, reactive, ref, watch } from "vue";
 import type { BudgetStateResponse } from "@/helpers/budget/types";
 import { EVENT_TYPE_ICON, ICONS, TPL_ICONS } from "@/helpers/budget/constants";
 import IlsText from "@/helpers/budget/IlsText.vue";
+import BudgetMyTemplates from "@/components/event/budget/BudgetMyTemplates.vue";
+import type { MyTemplate } from "@/helpers/budget/myTemplates";
 
 export default defineComponent({
   name: "BudgetTemplates",
-  components: { IlsText },
+  components: { IlsText, BudgetMyTemplates },
   props: {
     state: { type: Object as PropType<BudgetStateResponse>, required: true },
     busy: { type: Boolean, default: false },
+    myTemplates: { type: Array as PropType<MyTemplate[]>, default: () => [] },
   },
-  emits: ["apply", "toast"],
+  emits: ["apply", "toast", "save-mine", "apply-mine", "remove-mine"],
   setup(props, { emit }) {
     const catalog = computed(() => props.state.templates);
     const templates = computed(() => catalog.value.templates || []);
+    const budgetEmpty = computed(() => !props.state.expenses.length);
     const regions = computed(() => catalog.value.region_factors || {});
     const sources = computed(() => catalog.value.sources || []);
     const type = ref(
@@ -262,6 +280,7 @@ export default defineComponent({
 
     return {
       templates,
+      budgetEmpty,
       regions,
       sources,
       type,
