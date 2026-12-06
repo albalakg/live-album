@@ -50,10 +50,10 @@
             :class="{ filled: !!c.cell, hi: board.selectedSeat === c.i }"
             :data-table="table.key"
             :data-seat="c.i"
-            :style="{ left: c.x + 'px', top: c.y + 'px', background: c.cell ? colorFor(c.cell.guest) : null }"
+            :style="miniChairStyle(c)"
             :title="c.cell ? c.cell.guest.full_name : 'כסא ' + (c.i + 1) + ' פנוי'"
             @pointerdown="chairDown(c, $event)"
-          >{{ c.cell && c.cell.offset === 0 ? initialsOf(c.cell.guest.full_name) : c.cell ? "+" : c.i + 1 }}</div>
+          ><span class="mini-chair-mark">{{ c.cell && c.cell.offset === 0 ? initialsOf(c.cell.guest.full_name) : c.cell ? "+" : c.i + 1 }}</span></div>
           <div class="mini-surface">{{ table.label }}</div>
         </div>
 
@@ -112,7 +112,7 @@
 <script lang="ts">
 import { defineComponent, inject } from "vue";
 import { SeatingBoard } from "@/helpers/seating/board";
-import { chairPositions, MAX_SEATS, MIN_SEATS, SeatCell } from "@/helpers/seating/engine";
+import { ChairPos, chairPositions, MAX_SEATS, MIN_SEATS, SeatCell } from "@/helpers/seating/engine";
 import { initials, SIDE_COLORS, SIDE_LABELS } from "@/helpers/seating/labels";
 import { CrmGuest, Fixture, SeatTable, Side } from "@/helpers/seating/types";
 
@@ -160,10 +160,10 @@ export default defineComponent({
       if (t.shape === "rect") return narrow ? { w: 170, h: 116 } : { w: 210, h: 140 };
       return narrow ? { w: 140, h: 140 } : { w: 176, h: 176 };
     },
-    miniChairs(): { i: number; x: number; y: number; cell: SeatCell | null }[] {
+    miniChairs(): (ChairPos & { cell: SeatCell | null })[] {
       const t = this.table;
       if (!t) return [];
-      return chairPositions({ shape: t.shape, seats: t.seats, w: this.mini.w, h: this.mini.h }, 20).map((p) => ({ ...p, cell: this.cells[p.i] || null }));
+      return chairPositions({ shape: t.shape, seats: t.seats, w: this.mini.w, h: this.mini.h }, 20, 24).map((p) => ({ ...p, cell: this.cells[p.i] || null }));
     },
   },
 
@@ -208,6 +208,18 @@ export default defineComponent({
       this.board.pushHist();
       this.table.side = (v || null) as Side | null;
       this.board.commit();
+    },
+    miniChairStyle(c: ChairPos & { cell: SeatCell | null }): Record<string, string> {
+      const style: Record<string, string> = {
+        left: c.x + "px",
+        top: c.y + "px",
+        width: c.w + "px",
+        height: c.h + "px",
+        fontSize: Math.max(6, Math.round(c.h * 0.64)) + "px",
+        "--chair-rot": c.rot + "deg",
+      };
+      if (c.cell) style.background = this.colorFor(c.cell.guest);
+      return style;
     },
     chairDown(c: { i: number; cell: SeatCell | null }, e: PointerEvent) {
       this.board.selectedSeat = c.i;
@@ -346,9 +358,9 @@ export default defineComponent({
 .mini-chair {
   position: absolute;
   width: 20px;
-  height: 20px;
-  margin: -10px 0 0 -10px;
-  border-radius: 7px;
+  height: 11px;
+  margin: 0;
+  border-radius: 999px;
   background: #f4efe6;
   border: 1px solid rgba(22, 19, 16, 0.2);
   display: grid;
@@ -358,15 +370,28 @@ export default defineComponent({
   color: #5e564e;
   cursor: pointer;
   touch-action: none;
-  &.filled {
+  transform: translate(-50%, -50%) rotate(var(--chair-rot, 0deg));
+  transform-origin: center;
+  &.filled,
+  &.filled .mini-chair-mark {
     border-color: transparent;
     color: #fffcfa;
+  }
+  &.filled {
     cursor: grab;
   }
   &:hover,
   &.hi {
     box-shadow: 0 0 0 2px #c9a36a;
   }
+}
+.mini-chair-mark {
+  display: block;
+  transform: rotate(calc(-1 * var(--chair-rot, 0deg)));
+  color: inherit;
+  font-weight: 800;
+  line-height: 1;
+  pointer-events: none;
 }
 .seat-list {
   display: flex;

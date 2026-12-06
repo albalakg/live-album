@@ -18,7 +18,7 @@
         :data-fx="f.id"
         :style="boxStyle(f)"
       >
-        <div class="fx-inner" :style="fxInnerStyle(f)">
+        <div class="fx-inner" :class="{ 'hide-icon': fxHideIcon(f) }" :style="fxInnerStyle(f)">
           <i class="fx-ico" aria-hidden="true"></i>
           <span class="fx-label">{{ f.label }}</span>
         </div>
@@ -44,9 +44,9 @@
           :data-table="t.key"
           :data-seat="c.i"
           :data-guest="c.cell ? c.cell.guest.id : null"
-          :style="{ left: c.x + 'px', top: c.y + 'px', background: c.cell ? colorFor(c.cell.guest) : null }"
+          :style="chairStyle(c)"
           :title="c.cell ? chairTitle(c.cell) : 'כסא ' + (c.i + 1) + ' פנוי'"
-        >{{ c.cell && c.cell.offset === 0 ? initialsOf(c.cell.guest.full_name) : c.cell ? "+" : "" }}</div>
+        ><span class="chair-mark">{{ c.cell && c.cell.offset === 0 ? initialsOf(c.cell.guest.full_name) : c.cell ? "+" : "" }}</span></div>
         <div class="tbl-surface">
           <div class="t-name">{{ t.label }}</div>
           <div v-if="t.side" class="t-sub">{{ sideLabels[t.side] }}</div>
@@ -79,10 +79,12 @@ import { defineComponent, inject } from "vue";
 import { SeatingBoard } from "@/helpers/seating/board";
 import {
   CHAIR,
+  ChairPos,
   chairPositions,
   clamp,
   computeGuides,
   contentBounds,
+  fixtureLabelLayout,
   Guide,
   MAX_SCALE,
   MIN_SCALE,
@@ -195,21 +197,39 @@ export default defineComponent({
         transform: `rotate(${t.rot || 0}deg)`,
       };
     },
+    fxLayout(f: Fixture) {
+      return fixtureLabelLayout(f, this.board.cam.scale || 1);
+    },
+    fxHideIcon(f: Fixture): boolean {
+      return this.fxLayout(f).hideIcon;
+    },
     fxInnerStyle(f: Fixture): Record<string, string> {
-      const s = this.board.cam.scale || 1;
-      const cap = Math.max(8, Math.min(f.w, f.h) * 0.42);
-      const px = Math.min(18 / s, cap);
+      const layout = this.fxLayout(f);
       return {
-        fontSize: px + "px",
-        transform: `rotate(${-(f.rot || 0)}deg)`,
+        width: layout.width + "px",
+        height: layout.height + "px",
+        fontSize: layout.fontSize + "px",
+        transform: `translate(-50%, -50%) rotate(${-layout.rot}deg)`,
       };
     },
     handlesFor(t: SeatTable): string[] {
       return t.shape === "round" ? ["nw", "ne", "sw", "se"] : ["nw", "n", "ne", "w", "e", "sw", "s", "se"];
     },
-    chairsFor(t: SeatTable): { i: number; x: number; y: number; cell: SeatCell | null }[] {
+    chairsFor(t: SeatTable): (ChairPos & { cell: SeatCell | null })[] {
       const cells = this.board.cells(t);
       return chairPositions(t, CHAIR).map((p) => ({ ...p, cell: cells[p.i] || null }));
+    },
+    chairStyle(c: ChairPos & { cell: SeatCell | null }): Record<string, string> {
+      const style: Record<string, string> = {
+        left: c.x + "px",
+        top: c.y + "px",
+        width: c.w + "px",
+        height: c.h + "px",
+        fontSize: Math.max(6, Math.round(c.h * 0.64)) + "px",
+        "--chair-rot": c.rot + "deg",
+      };
+      if (c.cell) style.background = this.colorFor(c.cell.guest);
+      return style;
     },
     colorFor(g: CrmGuest): string {
       const group = g.group_id ? this.board.groupMap.get(g.group_id) : null;
@@ -647,7 +667,7 @@ export default defineComponent({
   justify-content: center;
   text-align: center;
   font-weight: 800;
-  padding: 8px;
+  padding: 0;
   box-sizing: border-box;
   direction: rtl;
   cursor: move;
@@ -658,29 +678,37 @@ export default defineComponent({
   }
 }
 .fx-inner {
+  position: absolute;
+  left: 50%;
+  top: 50%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.2em;
-  width: 100%;
-  height: 100%;
+  gap: 0.28em;
+  overflow: visible;
   pointer-events: none;
-  line-height: 1.15;
+  line-height: 1.35;
+  box-sizing: border-box;
+  color: inherit;
+  &.hide-icon .fx-ico {
+    display: none;
+  }
 }
 .fx-label {
   font-weight: 800;
   max-width: 100%;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  word-break: break-word;
+  overflow: visible;
+  line-height: 1.35;
+  text-align: center;
+  overflow-wrap: break-word;
+  color: inherit;
 }
 .fx-ico {
   width: 1.35em;
   height: 1.35em;
   flex: none;
+  color: inherit;
   background: currentColor;
   -webkit-mask: var(--fx-ico) center / contain no-repeat;
   mask: var(--fx-ico) center / contain no-repeat;
@@ -738,6 +766,43 @@ export default defineComponent({
   border: 2px solid #c9a36a;
   border-radius: 50%;
   --fx-ico: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'><path d='M3 10l9-7 9 7v2H3v-2zm3 3h2v8H6zm10 0h2v8h-2zM11 13h2v8h-2z'/></svg>");
+}
+/* Beat the global `* { color: #161310 }` reset on labels and masked icons. */
+.fx.stage,
+.fx.stage .fx-inner,
+.fx.stage .fx-label,
+.fx.stage .fx-ico {
+  color: #f3eee6;
+}
+.fx.dance,
+.fx.dance .fx-inner,
+.fx.dance .fx-label,
+.fx.dance .fx-ico,
+.fx.bar,
+.fx.bar .fx-inner,
+.fx.bar .fx-label,
+.fx.bar .fx-ico,
+.fx.buffet,
+.fx.buffet .fx-inner,
+.fx.buffet .fx-label,
+.fx.buffet .fx-ico,
+.fx.dj,
+.fx.dj .fx-inner,
+.fx.dj .fx-label,
+.fx.dj .fx-ico,
+.fx.door,
+.fx.door .fx-inner,
+.fx.door .fx-label,
+.fx.door .fx-ico,
+.fx.label,
+.fx.label .fx-inner,
+.fx.label .fx-label,
+.fx.label .fx-ico,
+.fx.chuppah,
+.fx.chuppah .fx-inner,
+.fx.chuppah .fx-label,
+.fx.chuppah .fx-ico {
+  color: #161310;
 }
 .tbl {
   position: absolute;
@@ -812,10 +877,10 @@ export default defineComponent({
 }
 .chair {
   position: absolute;
-  width: 24px;
-  height: 24px;
-  margin: -12px 0 0 -12px;
-  border-radius: 8px 8px 7px 7px;
+  width: 28px;
+  height: 13px;
+  margin: 0;
+  border-radius: 999px;
   background: #f4efe6;
   border: 1.5px solid rgba(22, 19, 16, 0.22);
   display: grid;
@@ -826,12 +891,18 @@ export default defineComponent({
   box-shadow: 0 2px 4px rgba(18, 16, 14, 0.1);
   z-index: 2;
   cursor: pointer;
-  &.filled {
+  transform: translate(-50%, -50%) rotate(var(--chair-rot, 0deg));
+  transform-origin: center;
+  &.filled,
+  &.filled .chair-mark {
     border-color: transparent;
     color: #fffcfa;
+  }
+  &.filled {
     cursor: grab;
   }
-  &.empty {
+  &.empty,
+  &.empty .chair-mark {
     color: transparent;
   }
   /* invisible hit padding so chairs are easier to grab when zoomed out */
@@ -842,12 +913,12 @@ export default defineComponent({
   }
   &.over {
     box-shadow: 0 0 0 3px #c9a36a, 0 0 0 7px rgba(201, 163, 106, 0.45);
-    transform: scale(1.28);
+    transform: translate(-50%, -50%) rotate(var(--chair-rot, 0deg)) scale(1.18);
     z-index: 8;
   }
   &.swap-over {
     box-shadow: 0 0 0 3px #6b4b1d, 0 0 0 7px rgba(201, 163, 106, 0.5);
-    transform: scale(1.28);
+    transform: translate(-50%, -50%) rotate(var(--chair-rot, 0deg)) scale(1.18);
     z-index: 8;
   }
   &.swap-flash {
@@ -860,14 +931,24 @@ export default defineComponent({
     box-shadow: 0 0 0 2px #dc5b66;
   }
 }
+.chair-mark {
+  display: block;
+  transform: rotate(calc(-1 * var(--chair-rot, 0deg)));
+  color: inherit;
+  font-weight: 800;
+  line-height: 1;
+  pointer-events: none;
+}
 @keyframes chair-swap {
-  0% { transform: scale(1.3) rotate(-8deg); }
-  50% { transform: scale(1.15) rotate(6deg); }
-  100% { transform: scale(1); }
+  0% { transform: translate(-50%, -50%) rotate(calc(var(--chair-rot, 0deg) - 8deg)) scale(1.22); }
+  50% { transform: translate(-50%, -50%) rotate(calc(var(--chair-rot, 0deg) + 6deg)) scale(1.12); }
+  100% { transform: translate(-50%, -50%) rotate(var(--chair-rot, 0deg)) scale(1); }
 }
 @media (prefers-reduced-motion: reduce) {
   .chair.swap-flash { animation: none; }
-  .chair.over, .chair.swap-over { transform: none; }
+  .chair.over, .chair.swap-over {
+    transform: translate(-50%, -50%) rotate(var(--chair-rot, 0deg));
+  }
 }
 .handle {
   position: absolute;

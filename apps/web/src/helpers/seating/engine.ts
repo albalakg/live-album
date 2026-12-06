@@ -67,45 +67,183 @@ export function seatsFromSize(t: Pick<SeatTable, "shape" | "w" | "h">): number {
   return clamp(4, 24, Math.round((2 * (sw + sh)) / PITCH));
 }
 
-export function chairPositions(t: { shape: TableShape; seats: number; w: number; h: number }, chair = CHAIR): { i: number; x: number; y: number }[] {
-  const pts: { i: number; x: number; y: number }[] = [];
+export interface ChairPos {
+  i: number;
+  x: number;
+  y: number;
+  /** Degrees. 0 means the long side is horizontal (tangent at the top of a round table). */
+  rot: number;
+  w: number;
+  h: number;
+}
+
+function chairMetrics(chair: number): { depth: number; gap: number; minW: number; maxW: number } {
+  const k = chair / CHAIR;
+  return {
+    depth: Math.max(8, Math.round(13 * k)),
+    gap: Math.max(2, Math.round(3 * k)),
+    minW: Math.max(10, Math.round(12 * k)),
+    maxW: Math.max(16, Math.round(28 * k)),
+  };
+}
+
+function sizeChair(spacing: number, m: { depth: number; gap: number; minW: number; maxW: number }): { w: number; h: number } {
+  let gap = m.gap;
+  let w = Math.min(m.maxW, Math.max(m.minW, spacing - gap));
+  let h = m.depth;
+  if (spacing - gap < m.minW && spacing > 4) {
+    gap = Math.max(1.5, Math.min(gap, spacing * 0.18));
+    w = Math.max(7, spacing - gap);
+  }
+  if (w < h) h = Math.max(6, Math.round(w * 0.72));
+  return { w, h };
+}
+
+function widthForSide(count: number, len: number, depth: number, gap: number): number {
+  if (count <= 0) return 1e9;
+  if (count === 1) return Math.max(0, len - depth - 2 * gap);
+  return (len - depth - (count + 1) * gap) / count;
+}
+
+function splitSideSeats(n: number, rw: number, rh: number): [number, number, number, number] {
+  const per = 2 * (rw + rh);
+  if (n <= 0 || per <= 0) return [n, 0, 0, 0];
+  const raw = [rw, rh, rw, rh].map((len) => (len / per) * n);
+  const counts = raw.map((v) => Math.floor(v));
+  const rem = n - counts.reduce((s, v) => s + v, 0);
+  const order = raw
+    .map((v, i) => ({ i, frac: v - Math.floor(v) }))
+    .sort((a, b) => b.frac - a.frac || a.i - b.i);
+  for (let k = 0; k < rem; k++) counts[order[k % order.length].i] += 1;
+  return counts as [number, number, number, number];
+}
+
+/** Upright label box for a possibly rotated venue fixture (buffet, stage, etc.). */
+export function fixtureLabelLayout(
+  f: { w: number; h: number; rot?: number; label?: string },
+  scale = 1,
+): { width: number; height: number; fontSize: number; hideIcon: boolean; rot: number } {
+  const rot = f.rot || 0;
+  const rad = (rot * Math.PI) / 180;
+  const c = Math.abs(Math.cos(rad));
+  const s = Math.abs(Math.sin(rad));
+  const visW = f.w * c + f.h * s;
+  const visH = f.w * s + f.h * c;
+  const pad = Math.min(8, Math.max(2, Math.min(visW, visH) * 0.1));
+  const width = Math.max(8, visW - pad * 2);
+  const height = Math.max(8, visH - pad * 2);
+  const letters = Math.max(1, String(f.label || "").replace(/\s+/g, "").length);
+  const sScale = scale || 1;
+  const fit = (hide: boolean): number => {
+    const iconEms = hide ? 0 : 1.35;
+    const gapEms = hide ? 0 : 0.28;
+    const maxByHeight = height / Math.max(1.2, iconEms + gapEms + 1.4);
+    const maxByWidth = width / (letters * 0.85);
+    return Math.max(8, Math.min(18 / sScale, maxByHeight, Math.max(8, maxByWidth), 22));
+  };
+  let hideIcon = height < 36 || (height < 52 && width < 70) || width < 28;
+  let fontSize = fit(hideIcon);
+  if (!hideIcon && (1.35 + 0.28 + 1.4) * fontSize > height - 1) {
+    hideIcon = true;
+    fontSize = fit(true);
+  }
+  return { width, height, fontSize, hideIcon, rot };
+}
+
+export function chairPositions(
+  t: { shape: TableShape; seats: number; w: number; h: number },
+  chair = CHAIR,
+  pad = PAD,
+): ChairPos[] {
+  const n = Math.max(0, t.seats | 0);
+  const pts: ChairPos[] = [];
+  if (!n) return pts;
+  const m = chairMetrics(chair);
   const cx = t.w / 2;
   const cy = t.h / 2;
+
   if (t.shape === "round") {
-    const r = Math.min(t.w, t.h) / 2 - chair / 2 - 1;
-    for (let i = 0; i < t.seats; i++) {
-      const a = (i / t.seats) * Math.PI * 2 - Math.PI / 2;
-      pts.push({ i, x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) });
+    const half = Math.min(t.w, t.h) / 2;
+    const depth = m.depth;
+    const rFor = (d: number): number => {
+      const maxR = Math.max(d / 2 + 1, half - d / 2 - 1);
+      return clamp(d / 2 + 1, maxR, half - pad + 2 + d / 2);
+    };
+    let r = rFor(depth);
+    // Size from the chord, not the arc, so straight pills do not overlap.
+    const chord = (rr: number): number => (n <= 1 ? rr * 2 : 2 * rr * Math.sin(Math.PI / n));
+    const sized = sizeChair(chord(r), { ...m, depth });
+    if (sized.h !== depth) r = rFor(sized.h);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+      pts.push({
+        i,
+        x: cx + r * Math.cos(a),
+        y: cy + r * Math.sin(a),
+        rot: (i / n) * 360,
+        w: sized.w,
+        h: sized.h,
+      });
     }
     return pts;
   }
-  const inset = chair / 2 + 2;
+
+  const inset = clamp(m.depth / 2 + 1, Math.min(t.w, t.h) / 2 - 1, Math.max(m.depth / 2 + 1, pad - 2 - m.depth / 2));
   const L = inset;
   const R = t.w - inset;
   const T = inset;
   const B = t.h - inset;
-  const rw = R - L;
-  const rh = B - T;
-  const per = 2 * (rw + rh);
-  for (let i = 0; i < t.seats; i++) {
-    const d = ((i + 0.5) / t.seats) * per;
-    let x: number;
-    let y: number;
-    if (d <= rw) {
-      x = L + d;
-      y = T;
-    } else if (d <= rw + rh) {
-      x = R;
-      y = T + (d - rw);
-    } else if (d <= rw + rh + rw) {
-      x = R - (d - rw - rh);
-      y = B;
-    } else {
-      x = L;
-      y = B - (d - rw - rh - rw);
-    }
-    pts.push({ i, x, y });
+  const rw = Math.max(0, R - L);
+  const rh = Math.max(0, B - T);
+  const lens = [rw, rh, rw, rh];
+  const counts = splitSideSeats(n, rw, rh);
+  const minAccept = 8;
+  for (let k = 0; k < n; k++) {
+    const widths = counts.map((c, i) => widthForSide(c, lens[i], m.depth, m.gap));
+    let tight = -1;
+    let tightW = minAccept;
+    widths.forEach((w, i) => {
+      if (counts[i] > 0 && w < tightW) {
+        tightW = w;
+        tight = i;
+      }
+    });
+    if (tight < 0) break;
+    let best = -1;
+    let bestW = -1;
+    counts.forEach((c, i) => {
+      if (i === tight) return;
+      const w = widthForSide(c + 1, lens[i], m.depth, m.gap);
+      if (w >= minAccept && w > bestW) {
+        best = i;
+        bestW = w;
+      }
+    });
+    if (best < 0) break;
+    counts[tight] -= 1;
+    counts[best] += 1;
   }
+  const rawW = Math.min(m.maxW, ...counts.map((c, i) => widthForSide(c, lens[i], m.depth, m.gap)));
+  const sized = sizeChair(Math.max(7, rawW) + m.gap, m);
+
+  const placeSide = (count: number, x1: number, y1: number, x2: number, y2: number, rot: number, start: number): number => {
+    if (count <= 0) return start;
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const len = Math.hypot(dx, dy) || 1;
+    const end = Math.min(len / 2, sized.w / 2 + sized.h / 2 + Math.max(2, m.gap));
+    for (let j = 0; j < count; j++) {
+      const u = count === 1 ? 0.5 : (end + ((len - 2 * end) * j) / (count - 1)) / len;
+      pts.push({ i: start + j, x: x1 + dx * u, y: y1 + dy * u, rot, w: sized.w, h: sized.h });
+    }
+    return start + count;
+  };
+
+  let idx = 0;
+  idx = placeSide(counts[0], L, T, R, T, 0, idx);
+  idx = placeSide(counts[1], R, T, R, B, 90, idx);
+  idx = placeSide(counts[2], R, B, L, B, 0, idx);
+  placeSide(counts[3], L, B, L, T, 90, idx);
   return pts;
 }
 
