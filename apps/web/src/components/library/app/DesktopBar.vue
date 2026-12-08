@@ -17,16 +17,20 @@
                 <a :href="marketing('/pricing')">מחירים</a>
                 <a :href="marketing('/faq')">שאלות</a>
             </nav>
-            <div class="snap-cta">
-                <template v-if="user">
-                    <span class="snap-hello">שלום<template v-if="firstName">, {{ firstName }}</template></span>
-                    <router-link class="snap-btn ghost" to="/logout">התנתק</router-link>
-                    <router-link class="snap-btn primary" to="/event">לאירוע</router-link>
-                </template>
-                <template v-else>
-                    <router-link class="snap-btn ghost" to="/login">התחברות</router-link>
-                    <router-link class="snap-btn primary" to="/order">נסו בחינם</router-link>
-                </template>
+            <div class="snap-nav-end">
+                <div class="snap-cta">
+                    <template v-if="user">
+                        <span class="snap-hello">שלום<template v-if="firstName">, {{ firstName }}</template></span>
+                        <router-link class="snap-btn ghost" to="/logout">התנתק</router-link>
+                        <router-link class="snap-btn primary" to="/event">לאירוע</router-link>
+                    </template>
+                    <template v-else>
+                        <router-link class="snap-btn ghost" to="/login">התחברות</router-link>
+                        <router-link class="snap-btn primary" to="/order">נסו בחינם</router-link>
+                    </template>
+                </div>
+                <!-- Event smart-search trigger is teleported here on desktop (EventIndexView). -->
+                <div id="event-topbar-search" class="snap-event-search-slot"></div>
             </div>
         </div>
     </header>
@@ -192,5 +196,35 @@ export default defineComponent({
 }
 .snap-btn.primary:hover {
     transform: translateY(-2px);
+}
+/* The end group is invisible to layout unless the event search sits in the top bar. */
+.snap-nav-end { display: contents; }
+.snap-event-search-slot { display: none; }
+
+/* Event pages, desktop (≥ 901px, the event shell's desktop breakpoint): the smart-search trigger
+   lives in the top bar's left (inline-end) corner, anchored to the bar's edge. The logo and the
+   marketing links keep their usual (centred 1160px) positions; only the account buttons step
+   inwards when the search would otherwise overlap them (narrow desktops / laptops). */
+@media (min-width: 901px) {
+    .snap-event-search-slot:not(:empty) {
+        display: flex;
+        align-items: center;
+        position: absolute;
+        inset-inline-end: 28px;
+        top: 50%;
+        transform: translateY(-50%);
+    }
+    /* The search needs 380px from the bar's left edge (28px inset + up to 340px trigger + 12px gap).
+       The account buttons sit at the left edge of the centred 1160px row, i.e.
+       (100vw - min(1160px, 100vw - 40px)) / 2 from the edge. Push them inwards by the shortfall. */
+    .snap-nav:has(.snap-event-search-slot:not(:empty)) .snap-cta {
+        margin-inline-end: max(0px, calc(380px - (100vw - min(1160px, 100vw - 40px)) / 2));
+    }
+}
+
+/* Laptops (901–1599px): once the account buttons step inwards there is no room left for the
+   marketing links, so they are hidden on event pages only (the side menu is the event navigation). */
+@media (min-width: 901px) and (max-width: 1599px) {
+    .snap-nav:has(.snap-event-search-slot:not(:empty)) .snap-links { display: none; }
 }
 </style>

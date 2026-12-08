@@ -32,7 +32,16 @@
         <MobileScrollBar :items="items" />
       </nav>
       <div class="event-content">
-        <SearchTriggerButton v-if="searchOn && !isSeatingPage" @open="openSearch" />
+        <!-- Desktop (≥ 901px): the trigger is teleported into the top bar's left corner
+             (DesktopBar #event-topbar-search) so it no longer takes a row above the content.
+             Below 901px it stays here, above the page content, as before. -->
+        <Teleport defer to="#event-topbar-search" :disabled="!searchInTopbar">
+          <SearchTriggerButton
+            v-if="searchOn && !isSeatingPage"
+            :topbar="searchInTopbar"
+            @open="openSearch"
+          />
+        </Teleport>
         <transition name="fade" mode="out-in">
           <router-view></router-view>
         </transition>
@@ -59,6 +68,7 @@ import SearchTriggerButton from "@/components/search/SearchTriggerButton.vue";
 import { IMobileScrollBarItem } from "@/helpers/interfaces";
 import { ALBUM_TABS, isAlbumPath } from "@/helpers/eventAlbum";
 
+const DESKTOP_MEDIA = "(min-width: 901px)";
 const SIDEBAR_STORAGE_KEY = "snapshare.sidebarCollapsed";
 const SIDEBAR_EXPANDED_PX = 236;
 const SIDEBAR_COLLAPSED_PX = 72;
@@ -96,6 +106,10 @@ export default defineComponent({
   data() {
     return {
       sidebarCollapsed: false as boolean,
+      /* Viewport ≥ 901px (matches .event-sidebar / event shell desktop breakpoint). */
+      desktopViewport: false as boolean,
+      topbarSearchTarget: null as HTMLElement | null,
+      desktopMedia: null as MediaQueryList | null,
     };
   },
 
@@ -109,15 +123,33 @@ export default defineComponent({
     }
   },
 
+  beforeMount() {
+    if (typeof window === "undefined") return;
+    // Runs after the parent App has put the desktop bar (and its slot) in the DOM, so the
+    // first paint already has the trigger in the top bar (no jump from the content row).
+    this.desktopMedia = window.matchMedia(DESKTOP_MEDIA);
+    this.desktopViewport = this.desktopMedia.matches;
+    this.desktopMedia.addEventListener("change", this.onDesktopMediaChange);
+    this.topbarSearchTarget = document.getElementById("event-topbar-search");
+  },
+
   beforeUnmount() {
     if (typeof document !== "undefined") {
       document.documentElement.style.removeProperty("--host-sidebar");
+    }
+    if (this.desktopMedia) {
+      this.desktopMedia.removeEventListener("change", this.onDesktopMediaChange);
+      this.desktopMedia = null;
     }
   },
 
   computed: {
     eventId(): number {
       return Number(this.$store.getters["event/getEvent"]?.id || 0);
+    },
+    /** Desktop + the top-bar slot exists (App hides the desktop bar in full-screen modes). */
+    searchInTopbar(): boolean {
+      return this.desktopViewport && Boolean(this.topbarSearchTarget);
     },
     searchOn(): boolean {
       return isSearchEnabled() && this.eventId > 0 && !this.$store.getters["event/isPreview"];
@@ -229,6 +261,12 @@ export default defineComponent({
   },
 
   methods: {
+    onDesktopMediaChange(e: MediaQueryListEvent) {
+      this.desktopViewport = e.matches;
+      // The desktop bar is v-if'd by App on $bp.isMobile (< 600px); re-check the slot.
+      this.topbarSearchTarget =
+        typeof document !== "undefined" ? document.getElementById("event-topbar-search") : null;
+    },
     syncHostSidebarCssVar() {
       if (typeof document === "undefined") return;
       const mobile =
