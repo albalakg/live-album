@@ -436,8 +436,7 @@ import type {
   GiftStatus,
 } from "@/helpers/budget/types";
 import { GIFT_STATUS_LABELS, KIND_LABELS, STATUS_LABELS } from "@/helpers/budget/types";
-import { guestsApi } from "@/helpers/seating/api";
-import type { CrmGuest, GuestGroup } from "@/helpers/seating/types";
+import { useGuestsResource } from "@/helpers/cache/guests";
 import { notify } from "@/helpers/notify";
 
 type ModalKind =
@@ -478,8 +477,6 @@ export default defineComponent({
     const myTemplateName = ref("");
     const pending = ref<PendingApply | null>(null);
     const startedFlag = ref(false);
-    const guests = ref<CrmGuest[]>([]);
-    const guestGroups = ref<GuestGroup[]>([]);
     const modal = ref<ModalKind>("");
     const modalError = ref("");
     const editingExpense = ref<BudgetExpense | null>(null);
@@ -529,6 +526,10 @@ export default defineComponent({
     let confirmFn: (() => void) | null = null;
 
     const eventId = computed(() => store.getters["event/getEvent"]?.id as number | undefined);
+    // Shared with the Guests page and search (in-memory cache): no own fetch, never blocks the budget spinner.
+    const guestsRes = useGuestsResource(() => eventId.value || 0);
+    const guests = guestsRes.guests;
+    const guestGroups = guestsRes.groups;
     const visibleTabs = computed(() =>
       ALL_TABS.filter((t) => t.id !== "income" || state.value?.show_income !== false)
     );
@@ -622,18 +623,6 @@ export default defineComponent({
       }
     };
 
-    const loadGuests = async () => {
-      if (!eventId.value) return;
-      try {
-        const list = await guestsApi.list(eventId.value);
-        guests.value = list.guests || [];
-        guestGroups.value = list.groups || [];
-      } catch {
-        guests.value = [];
-        guestGroups.value = [];
-      }
-    };
-
     const load = async () => {
       if (!eventId.value) {
         loading.value = false;
@@ -641,7 +630,7 @@ export default defineComponent({
       }
       loading.value = true;
       try {
-        await Promise.all([reload(), loadGuests()]);
+        await reload();
       } catch (e: any) {
         notify({ type: "error", text: e?.message || "שגיאה בטעינת תקציב" });
       } finally {
@@ -1167,7 +1156,7 @@ export default defineComponent({
     onUnmounted(() => window.removeEventListener("hashchange", onHash));
 
     watch(tab, () => {
-      if (tab.value === "income" && !guests.value.length) loadGuests();
+      if (tab.value === "income" && !guestsRes.loaded.value) guestsRes.revalidate();
     });
 
     return {

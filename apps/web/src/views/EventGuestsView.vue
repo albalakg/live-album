@@ -179,37 +179,35 @@
       @deleted="onDeleted"
     />
     <GuestImportWizard v-if="showImport" :event-id="eventId" @close="showImport = false" @imported="load" />
-    <GuestGroupsDialog v-if="showGroups" :event-id="eventId" :groups="groups" @close="showGroups = false" @changed="load" />
+    <GuestGroupsDialog v-if="showGroups" :event-id="eventId" :groups="groups" @close="showGroups = false" @group-saved="onGroupSaved" @group-removed="onGroupRemoved" />
   </div>
 </template>
 
 <script lang="ts">
-import { defineComponent } from "vue";
+import { computed, defineComponent } from "vue";
+import { useStore } from "vuex";
 import GuestEditorDrawer from "@/components/event/guests/GuestEditorDrawer.vue";
 import GuestImportWizard from "@/components/event/guests/GuestImportWizard.vue";
 import GuestGroupsDialog from "@/components/event/guests/GuestGroupsDialog.vue";
 import GuestCateringBar from "@/components/event/guests/GuestCateringBar.vue";
 import GuestMenuChips from "@/components/event/guests/GuestMenuChips.vue";
 import { CateringScope, MENU_FILTER_LABELS, MenuFilter, cateringTableRows, CATERING_WIDTHS, guestMatchesMenu } from "@/helpers/seating/catering";
+import {
+  bulkChangeGuests,
+  changeGuestStatus,
+  deleteGuestsBulk,
+  onGroupRemoved as cacheGroupRemoved,
+  onGroupSaved as cacheGroupSaved,
+  onGuestSaved,
+  onGuestsDeleted,
+  useGuestsResource,
+} from "@/helpers/cache/guests";
 import { guestsApi } from "@/helpers/seating/api";
 import { apiError, initials, SIDE_COLORS, SIDE_LABELS, STATUS_LABELS, STATUS_ORDER } from "@/helpers/seating/labels";
 import { buildXlsx, downloadBlob } from "@/helpers/seating/spreadsheet";
-import { CrmGuest, GuestGroup, GuestStats, GuestStatus } from "@/helpers/seating/types";
+import { CrmGuest, GuestGroup, GuestStatus } from "@/helpers/seating/types";
 import { isSeatingEnabled } from "@/helpers/features";
 import { notify } from "@/helpers/notify";
-
-const EMPTY_STATS: GuestStats = {
-  invitations: 0,
-  people_invited: 0,
-  confirmed: 0,
-  declined: 0,
-  maybe: 0,
-  pending: 0,
-  cancelled: 0,
-  seated: 0,
-  unseated: 0,
-  without_phone: 0,
-};
 
 type SortKey = "name" | "party" | "kids" | "status" | "table" | "id";
 
@@ -218,13 +216,25 @@ export default defineComponent({
 
   components: { GuestEditorDrawer, GuestImportWizard, GuestGroupsDialog, GuestCateringBar, GuestMenuChips },
 
+  // The guest list lives in the shared in-memory cache: it opens instantly on a revisit and refreshes quietly.
+  setup() {
+    const store = useStore();
+    const res = useGuestsResource(() => Number(store.getters["event/getEvent"]?.id || 0));
+    return {
+      guests: res.guests,
+      groups: res.groups,
+      stats: res.stats,
+      loaded: res.loaded,
+      loading: res.isLoading,
+      loadError: computed(() => res.error.value || ""),
+      refreshing: res.isRefreshing,
+      refreshList: res.refresh,
+    };
+  },
+
   data() {
     return {
-      loading: true,
-      loadError: "",
-      guests: [] as CrmGuest[],
-      groups: [] as GuestGroup[],
-      stats: { ...EMPTY_STATS } as GuestStats,
+      routeIntentApplied: false,
       query: "",
       statusFilter: "all",
       sideFilter: "all",
@@ -301,10 +311,21 @@ export default defineComponent({
     query() {
       this.limit = 200;
     },
+    loaded: {
+      immediate: true,
+      handler(ready: boolean) {
+        if (!ready || this.routeIntentApplied) return;
+        this.routeIntentApplied = true;
+        this.applyRouteIntent();
+      },
+    },
+    guests(list: CrmGuest[]) {
+      const ids = new Set(list.map((g) => g.id));
+      if (this.selected.some((id) => !ids.has(id))) this.selected = this.selected.filter((id) => ids.has(id));
+    },
   },
 
   mounted() {
-    this.load();
     document.addEventListener("click", this.closeMenus);
   },
 
@@ -316,22 +337,9 @@ export default defineComponent({
     closeMenus(e: MouseEvent) {
       if (!(e.target as HTMLElement)?.closest?.(".menu-wrap")) this.exportOpen = false;
     },
-    async load() {
-      if (!this.eventId) return;
-      this.loadError = "";
-      try {
-        const data = await guestsApi.list(this.eventId);
-        this.guests = data.guests;
-        this.groups = data.groups;
-        this.stats = data.stats;
-        const ids = new Set(this.guests.map((g) => g.id));
-        this.selected = this.selected.filter((id) => ids.has(id));
-        this.applyRouteIntent();
-      } catch (err) {
-        this.loadError = apiError(err, "לא הצלחנו לטעון את רשימת האורחים");
-      } finally {
-        this.loading = false;
-      }
+    /** Forced quiet refetch: the retry button and "after an import". Cached rows stay on screen meanwhile. */
+    load() {
+      return this.refreshList();
     },
     initialsOf(name: string): string {
       return initials(name);
@@ -379,24 +387,31 @@ export default defineComponent({
     },
     onSaved(payload: { guest: CrmGuest; keepOpen: boolean }) {
       if (!payload.keepOpen) this.editorOpen = false;
-      this.load();
+      onGuestSaved(this.eventId, payload.guest);
     },
-    onDeleted() {
+    onDeleted(id: number) {
       this.editorOpen = false;
-      this.load();
+      onGuestsDeleted(this.eventId, [id]);
+      this.selected = this.selected.filter((x) => x !== id);
+    },
+    onGroupSaved(group: GuestGroup) {
+      cacheGroupSaved(this.eventId, group);
+    },
+    onGroupRemoved(groupId: number) {
+      cacheGroupRemoved(this.eventId, groupId);
     },
     async setStatus(g: CrmGuest, e: Event) {
-      const status = Number((e.target as HTMLSelectElement).value) as GuestStatus;
-      const prev = g.status;
-      g.status = status;
+      const select = e.target as HTMLSelectElement;
+      const status = Number(select.value) as GuestStatus;
+      const { id, full_name: name, table_label: table } = g;
       try {
-        await guestsApi.update(this.eventId, g.id, { status });
-        if ((status === 2 || status === 4) && g.table_label) {
-          notify({ text: `${g.full_name} הוסר/ה מ${g.table_label}`, type: "success", duration: 3500 });
+        // Optimistic: the row changes at once; the server's row replaces it, a failure rolls it back.
+        await changeGuestStatus(this.eventId, id, status);
+        if ((status === 2 || status === 4) && table) {
+          notify({ text: `${name} הוסר/ה מ${table}`, type: "success", duration: 3500 });
         }
-        this.load();
       } catch (err) {
-        g.status = prev;
+        select.value = String(this.guests.find((x) => x.id === id)?.status ?? "");
         notify({ text: apiError(err, "העדכון נכשל"), type: "error", duration: 4000 });
       }
     },
@@ -422,9 +437,8 @@ export default defineComponent({
           ? { menu: raw as "regular" | "vegetarian" | "vegan" | "no_kids" }
           : { side: raw === "none" ? null : (raw as "bride" | "groom" | "shared") };
       try {
-        const res = await guestsApi.bulkUpdate(this.eventId, this.selected, changes);
+        const res = await bulkChangeGuests(this.eventId, this.selected, changes);
         notify({ text: `עודכנו ${res.updated} אורחים`, type: "success", duration: 3000 });
-        this.load();
       } catch (err) {
         notify({ text: apiError(err, "העדכון נכשל"), type: "error", duration: 4000 });
       }
@@ -432,10 +446,9 @@ export default defineComponent({
     async bulkDelete() {
       if (!window.confirm(`למחוק ${this.selected.length} אורחים מהרשימה? הם יוסרו גם מההושבה.`)) return;
       try {
-        const res = await guestsApi.remove(this.eventId, this.selected);
+        const res = await deleteGuestsBulk(this.eventId, this.selected);
         notify({ text: `נמחקו ${res.deleted} אורחים`, type: "success", duration: 3000 });
         this.selected = [];
-        this.load();
       } catch (err) {
         notify({ text: apiError(err, "המחיקה נכשלה"), type: "error", duration: 4000 });
       }

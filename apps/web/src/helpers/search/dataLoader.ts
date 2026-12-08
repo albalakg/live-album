@@ -144,6 +144,10 @@ export function mapReplies(threads: InboxThread[]): SearchReply[] {
 
 export interface LoadOptions {
   eventId: number;
+  /** Guest list source (the palette passes the shared in-memory cache). Defaults to a direct API call. */
+  loadGuests?: (eventId: number) => Promise<{ guests: CrmGuest[]; groups: GuestGroup[] }>;
+  /** Called with the seating state when it was fetched, so other pages can reuse its guest list. */
+  onSeatingState?: (eventId: number, state: SeatingStateResponse) => void;
   /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
   assets: any[];
   nav: { text: string; path: string }[];
@@ -165,6 +169,7 @@ export async function loadSearchData(opts: LoadOptions): Promise<LoadedSearchDat
   if (opts.seating) {
     try {
       seatingState = await seatingApi.state(opts.eventId);
+      opts.onSeatingState?.(opts.eventId, seatingState);
       guests = seatingState.guests;
       groups = seatingState.groups;
     } catch {
@@ -172,7 +177,7 @@ export async function loadSearchData(opts: LoadOptions): Promise<LoadedSearchDat
     }
   }
   const [list, audience, queue, inbox] = await Promise.all([
-    seatingState ? Promise.resolve(null) : guestsApi.list(opts.eventId).catch(() => null),
+    seatingState ? Promise.resolve(null) : (opts.loadGuests || guestsApi.list)(opts.eventId).catch(() => null),
     opts.messaging ? messagingApi.audience(opts.eventId).catch(() => null) : Promise.resolve(null),
     opts.messaging ? messagingApi.queue(opts.eventId).catch(() => null) : Promise.resolve(null),
     opts.messaging ? messagingApi.inbox(opts.eventId).catch(() => null) : Promise.resolve(null),

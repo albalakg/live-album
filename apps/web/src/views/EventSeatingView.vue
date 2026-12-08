@@ -174,6 +174,7 @@ import SeatingSmartDialog from "@/components/event/seating/SeatingSmartDialog.vu
 import SeatingConstraintsDialog from "@/components/event/seating/SeatingConstraintsDialog.vue";
 import SeatingLayoutImportDialog from "@/components/event/seating/SeatingLayoutImportDialog.vue";
 import { seatingApi } from "@/helpers/seating/api";
+import { invalidateGuests, seedGuestsFromSeating } from "@/helpers/cache/guests";
 import { AddonProductKey, startAddonCheckout } from "@/helpers/addons/api";
 import { SeatingBoard } from "@/helpers/seating/board";
 import { FIXTURE_DEFAULTS, GRID, isSeatable, party } from "@/helpers/seating/engine";
@@ -391,6 +392,7 @@ export default defineComponent({
         const s = await seatingApi.state(this.eventId);
         this.entitlement = s.entitlement;
         this.quota = s.ai;
+        seedGuestsFromSeating(this.eventId, s); // Guests / Budget / search reuse this list instead of fetching it again
         this.board.load(s, s.guests, s.groups);
         this.selectFromRoute(s);
         this.savedVersion = this.board.version;
@@ -442,6 +444,7 @@ export default defineComponent({
         }
         this.savedVersion = version;
         this.saveState = this.board.version === version ? "saved" : "dirty";
+        invalidateGuests(this.eventId); // seats / table labels of guests changed
       } catch (err) {
         const status = apiStatus(err);
         if (status === 409) {

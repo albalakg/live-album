@@ -24,6 +24,15 @@ import { useBreakpoints } from './composables/useBreakpoints';
 
 axios.defaults.baseURL = process.env.VUE_APP_SERVER_BASE_URL + "/api/";
 
+// An expired / revoked session (401) must not leave the previous user's cached data in memory.
+axios.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error?.response?.status === 401) store.dispatch("cache/clear");
+    return Promise.reject(error);
+  }
+);
+
 const session = Auth.get();
 if (session?.token) {
     axios.defaults.headers.common["Authorization"] = `Bearer ${session.token}`;

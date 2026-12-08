@@ -20,9 +20,12 @@ import { effectiveSubscriptionStorageHours } from "@/helpers/subscriptionPricing
 function completeLogin(
   context: {
     commit: (arg0: string, arg1: IUserInfo | boolean) => void;
+    dispatch: (type: string, payload: unknown, options: { root: boolean }) => unknown;
   },
   user: IUserInfo & { token?: string; expired_at?: string }
 ) {
+  // A (possibly different) user is signing in: nothing cached for the previous session may survive.
+  context.dispatch("cache/clear", null, { root: true });
   Auth.login(user);
   delete user.token;
   delete user.expired_at;
@@ -156,6 +159,7 @@ const UserModule = {
     login(
       context: {
         commit: (arg0: string, arg1: IUserInfo | boolean) => void;
+        dispatch: (type: string, payload: unknown, options: { root: boolean }) => unknown;
       },
       payload: ILoginRequest
     ) {
@@ -182,6 +186,7 @@ const UserModule = {
     exchangeOAuthCode(
       context: {
         commit: (arg0: string, arg1: IUserInfo | boolean) => void;
+        dispatch: (type: string, payload: unknown, options: { root: boolean }) => unknown;
       },
       payload: IGoogleOAuthExchangeRequest
     ) {
@@ -256,6 +261,7 @@ const UserModule = {
       context.commit("SET_USER", null);
       context.commit("SET_LOGGED_IN", false);
       context.dispatch("event/setEvent", null, { root: true });
+      context.dispatch("cache/clear", null, { root: true });
     },
 
     forgotPassword(
@@ -356,6 +362,7 @@ const UserModule = {
               context.commit("SET_USER", null);
               context.commit("SET_LOGGED_IN", false);
               context.dispatch("event/setEvent", null, { root: true });
+              context.dispatch("cache/clear", null, { root: true });
               router.push("/");
             }
             reject(err);

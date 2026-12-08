@@ -309,6 +309,7 @@ import { formatPhone, initialsOf, norm, phoneDigits } from "@/helpers/search/tex
 import { GROUP_BY, MESSAGE_STATUS, PHOTO_STATUS, SIDE_LABEL, STATUS_LABEL } from "@/helpers/search/labels";
 import { addRecent, countNoResult, defaultPins, loadPins, loadRecents, savePins, saveRecents, SearchPin } from "@/helpers/search/storage";
 import { loadSearchData } from "@/helpers/search/dataLoader";
+import { bulkChangeGuests, changeGuestStatus, invalidateGuests, loadGuestsShared, seedGuestsFromSeating } from "@/helpers/cache/guests";
 import { COMMAND_TARGETS } from "@/helpers/search/registry";
 import { setComposeHandoff } from "@/helpers/search/handoff";
 import { guestsApi, seatingApi } from "@/helpers/seating/api";
@@ -531,6 +532,8 @@ export default defineComponent({
         if (!have.length) await this.$store.dispatch("event/getEventAssets").catch(() => null);
         const res = await loadSearchData({
           eventId: this.eventId,
+          loadGuests: loadGuestsShared,
+          onSeatingState: seedGuestsFromSeating,
           assets: this.$store.getters["event/getAssets"] || [],
           nav: this.nav,
           seating: this.seating,
@@ -887,8 +890,9 @@ export default defineComponent({
       if (!gs.length) return;
       this.busy = true;
       try {
-        if (gs.length === 1) await guestsApi.update(this.eventId, gs[0].id, { status: 1 });
-        else await guestsApi.bulkUpdate(this.eventId, gs.map((g) => g.id), { status: 1 });
+        // Goes through the shared cache so the Guests / Budget pages see the change without a refetch.
+        if (gs.length === 1) await changeGuestStatus(this.eventId, gs[0].id, 1);
+        else await bulkChangeGuests(this.eventId, gs.map((g) => g.id), { status: 1 });
         gs.forEach((g) => (g.status = "confirmed"));
         this.bump();
         notify({ type: "success", text: gs.length === 1 ? `✓ ${gs[0].name} סומן/ה כמאשר/ת הגעה` : `${gs.length} אורחים סומנו כמאשרי הגעה` });
@@ -924,6 +928,7 @@ export default defineComponent({
         });
         this.menu = null;
         this.bulkMenu = false;
+        invalidateGuests(this.eventId); // table labels changed
         this.bump();
         const n = gs.length;
         const who = n === 1 ? `${gs[0].name} שובץ/ה` : `${n} אורחים שובצו`;

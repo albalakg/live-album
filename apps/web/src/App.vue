@@ -48,6 +48,7 @@ import LoadingPage from "@/components/library/app/LoadingPage.vue";
 import HostAssist from "@/components/library/app/HostAssist.vue";
 import { defineComponent } from "vue";
 import Auth from "@/helpers/Auth";
+import { perfMark, perfMeasure } from "@/helpers/cache/perf";
 
 export default defineComponent({
   name: "App",
@@ -128,6 +129,8 @@ export default defineComponent({
     },
 
     async setInitialSettings() {
+      // Only the very first load of the tab waits for the profile; route changes never come back here.
+      perfMark("app:profile:start");
       try {
         if (this.$route.name !== "googleAuthCallback" && Auth.isLogged()) {
           await Promise.all([
@@ -137,6 +140,8 @@ export default defineComponent({
         }
       } finally {
         this.loading = false;
+        perfMark("app:profile:ready");
+        perfMeasure("app:time-to-profile", "app:profile:start", "app:profile:ready");
       }
     },
   },

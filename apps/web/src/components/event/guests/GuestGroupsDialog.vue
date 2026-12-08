@@ -70,7 +70,7 @@ export default defineComponent({
     groups: { type: Array as PropType<GuestGroup[]>, default: () => [] },
   },
 
-  emits: ["close", "changed"],
+  emits: ["close", "group-saved", "group-removed"],
 
   data() {
     return {
@@ -109,9 +109,9 @@ export default defineComponent({
       if (!this.newName.trim()) return;
       this.busy = true;
       try {
-        await guestsApi.createGroup(this.eventId, { name: this.newName.trim(), side: this.newSide });
+        const created = await guestsApi.createGroup(this.eventId, { name: this.newName.trim(), side: this.newSide });
         this.newName = "";
-        this.$emit("changed");
+        this.$emit("group-saved", created);
       } catch (err) {
         notify({ text: apiError(err, "לא הצלחנו להוסיף קבוצה"), type: "error", duration: 4000 });
       } finally {
@@ -121,9 +121,8 @@ export default defineComponent({
     async update(g: GuestGroup, patch: { name?: string; side?: Side | null; color?: string }) {
       if (patch.name !== undefined && !patch.name.trim()) return;
       try {
-        await guestsApi.updateGroup(this.eventId, g.id, patch);
-        Object.assign(g, patch);
-        this.$emit("changed");
+        const saved = await guestsApi.updateGroup(this.eventId, g.id, patch);
+        this.$emit("group-saved", saved);
       } catch (err) {
         notify({ text: apiError(err, "העדכון נכשל"), type: "error", duration: 4000 });
       }
@@ -132,7 +131,7 @@ export default defineComponent({
       if (!window.confirm(`למחוק את הקבוצה "${g.name}"? האורחים יישארו ברשימה בלי קבוצה.`)) return;
       try {
         await guestsApi.removeGroup(this.eventId, g.id);
-        this.$emit("changed");
+        this.$emit("group-removed", g.id);
       } catch (err) {
         notify({ text: apiError(err, "המחיקה נכשלה"), type: "error", duration: 4000 });
       }
