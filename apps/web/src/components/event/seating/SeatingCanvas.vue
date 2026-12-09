@@ -31,7 +31,7 @@
         v-for="t in board.tables"
         :key="t.key"
         class="tbl"
-        :class="[t.shape, t.side ? 'side-' + t.side : '', { selected: isSel(t.key), full: board.used(t.key) >= t.seats, over: board.used(t.key) > t.seats, 'drop-over': dropKey === t.key }]"
+        :class="[t.shape, t.side ? 'side-' + t.side : '', { selected: isSel(t.key), full: board.used(t.key) >= t.seats, over: board.used(t.key) > t.seats, 'drop-over': dropKey === t.key, 'is-new': isNew(t.key) }]"
         :data-key="t.key"
         :style="boxStyle(t)"
       >
@@ -58,6 +58,7 @@
           :class="{ filled: !!(c.cell && c.cell.offset === 0), plus: !!(c.cell && c.cell.offset > 0) }"
           :style="chairMarkStyle(c)"
         >{{ chairMarkText(c) }}</span>
+        <span v-if="isNew(t.key)" class="new-tag">חדש</span>
         <div class="tbl-surface">
           <div class="t-name">{{ t.label }}</div>
           <div v-if="t.side" class="t-sub">{{ sideLabels[t.side] }}</div>
@@ -200,6 +201,9 @@ export default defineComponent({
   methods: {
     isSel(id: string): boolean {
       return this.board.selected.indexOf(id) >= 0;
+    },
+    isNew(key: string): boolean {
+      return this.board.newKeys.indexOf(key) >= 0;
     },
     boxStyle(t: Item): Record<string, string> {
       return {
@@ -867,6 +871,34 @@ export default defineComponent({
 }
 .tbl.selected .tbl-surface {
   box-shadow: inset 0 0 0 3px #c9a36a, 0 0 0 3px rgba(201, 163, 106, 0.55), 0 12px 28px rgba(18, 16, 14, 0.16);
+}
+.tbl.is-new::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 4px dashed #8a6a38;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 1;
+}
+.tbl.is-new.rect::before {
+  border-radius: 30px;
+}
+.new-tag {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 8;
+  background: #12100e;
+  color: #f3eee6;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.4;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 2px solid #c9a36a;
+  pointer-events: none;
 }
 .tbl.drop-over .tbl-surface {
   box-shadow: inset 0 0 0 3px #c9a36a, 0 0 0 5px rgba(201, 163, 106, 0.7);

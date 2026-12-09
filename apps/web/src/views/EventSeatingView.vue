@@ -39,6 +39,11 @@
             </div>
           </div>
           <span class="sep" aria-hidden="true"></span>
+          <button class="gs-btn gs-btn-sm btn-auto" type="button" @click="showAutoTables = true">
+            <svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2" /><rect x="3" y="14" width="8" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="2" /><path d="M17 8v8M13 12h8" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+            הוספת שולחנות לפי מספר האורחים
+          </button>
+          <span class="sep" aria-hidden="true"></span>
           <button class="gs-btn gs-btn-sm gs-btn-ghost" type="button" :disabled="!board.hist.length" title="Ctrl+Z" @click="board.undo()">ביטול</button>
           <button class="gs-btn gs-btn-sm gs-btn-ghost" type="button" :disabled="!board.future.length" title="Ctrl+Shift+Z" @click="board.redo()">ביצוע שוב</button>
           <button class="gs-btn gs-btn-sm gs-btn-ghost hide-sm" type="button" :disabled="!board.selected.length" title="Ctrl+D" @click="board.duplicateSelected()">שכפול</button>
@@ -62,6 +67,7 @@
       <nav class="mobile-bar" aria-label="פעולות מהירות">
         <button class="gs-btn gs-btn-sm gs-btn-deep" type="button" @click="railOpen = !railOpen">אורחים ({{ board.unseated.length }})</button>
         <button class="gs-btn gs-btn-sm" type="button" @click="addTable('round')">+ שולחן</button>
+        <button class="gs-btn gs-btn-sm btn-auto" type="button" @click="showAutoTables = true">שולחנות לפי האורחים</button>
         <button class="gs-btn gs-btn-sm gs-btn-gold" type="button" :disabled="!board.tables.length" @click="showSmart = true">שיבוץ חכם</button>
         <button class="gs-btn gs-btn-sm" type="button" @click="showLayoutImport = true">מתמונה</button>
       </nav>
@@ -100,7 +106,8 @@
                 יש {{ seatablePeople }} מקומות לשבץ. אפשר להתחיל מתבנית מוכנה ולשנות אותה, או להוסיף שולחנות אחד אחד.
               </p>
               <div class="row">
-                <button class="gs-btn gs-btn-deep" type="button" @click="starter">תבנית לפי מספר האורחים</button>
+                <button class="gs-btn gs-btn-deep" type="button" @click="showAutoTables = true">הוספת שולחנות לפי מספר האורחים</button>
+                <button class="gs-btn" type="button" @click="starter">תבנית לפי מספר האורחים</button>
                 <button class="gs-btn gs-btn-gold" type="button" @click="showLayoutImport = true">מתמונה של האולם (AI)</button>
                 <button class="gs-btn" type="button" @click="addTable('round')">+ שולחן ראשון</button>
               </div>
@@ -118,6 +125,10 @@
           <div class="sum-row"><span>מקומות</span><b>{{ board.totalSeats }}</b></div>
           <div class="sum-row"><span>הושבו</span><b>{{ board.seatedPeople }} / {{ seatablePeople }}</b></div>
           <div class="occ-bar"><i :style="{ width: seatedPct + '%' }"></i></div>
+          <div class="sum-missing" :class="missingSeats ? 'miss' : 'ok'">
+            {{ missingSeats ? `חסרים ${missingSeats} מקומות לאורחים` : "יש מקום לכולם ✓" }}
+          </div>
+          <button class="gs-btn gs-btn-sm sum-auto" type="button" @click="showAutoTables = true">הוספת שולחנות לפי מספר האורחים</button>
           <p v-if="board.selected.length > 1" class="hint">נבחרו {{ board.selected.length }} פריטים. גררו להזזה יחד, או מחקו/שכפלו מהסרגל.</p>
           <ul v-else class="tips">
             <li>לוחצים על שולחן כדי לראות את הכסאות ומי יושב בהם</li>
@@ -154,6 +165,7 @@
       @applied="onApplied"
       @buy-topup="buy('seating_ai_topup')"
     />
+    <SeatingAutoTablesDialog v-if="showAutoTables" @close="showAutoTables = false" @apply="onAutoTables" />
     <SeatingLayoutImportDialog
       v-if="showLayoutImport"
       :event-id="eventId"
@@ -170,6 +182,7 @@ import { defineComponent, provide, reactive } from "vue";
 import SeatingCanvas from "@/components/event/seating/SeatingCanvas.vue";
 import SeatingGuestRail from "@/components/event/seating/SeatingGuestRail.vue";
 import SeatingTableInspector from "@/components/event/seating/SeatingTableInspector.vue";
+import SeatingAutoTablesDialog from "@/components/event/seating/SeatingAutoTablesDialog.vue";
 import SeatingSmartDialog from "@/components/event/seating/SeatingSmartDialog.vue";
 import SeatingConstraintsDialog from "@/components/event/seating/SeatingConstraintsDialog.vue";
 import SeatingLayoutImportDialog from "@/components/event/seating/SeatingLayoutImportDialog.vue";
@@ -177,6 +190,7 @@ import { seatingApi } from "@/helpers/seating/api";
 import { invalidateGuests, seedGuestsFromSeating } from "@/helpers/cache/guests";
 import { AddonProductKey, startAddonCheckout } from "@/helpers/addons/api";
 import { SeatingBoard } from "@/helpers/seating/board";
+import { TableSpec } from "@/helpers/seating/autoTables";
 import { FIXTURE_DEFAULTS, GRID, isSeatable, party } from "@/helpers/seating/engine";
 import { apiData, apiError, apiStatus } from "@/helpers/seating/labels";
 import { buildXlsx, downloadBlob } from "@/helpers/seating/spreadsheet";
@@ -212,7 +226,7 @@ const SAVE_DEBOUNCE = 800;
 export default defineComponent({
   name: "EventSeatingView",
 
-  components: { SeatingCanvas, SeatingGuestRail, SeatingTableInspector, SeatingSmartDialog, SeatingConstraintsDialog, SeatingLayoutImportDialog },
+  components: { SeatingCanvas, SeatingGuestRail, SeatingTableInspector, SeatingSmartDialog, SeatingAutoTablesDialog, SeatingConstraintsDialog, SeatingLayoutImportDialog },
 
   setup() {
     const board = reactive(new SeatingBoard()) as SeatingBoard;
@@ -236,6 +250,7 @@ export default defineComponent({
       fxMenu: false,
       warnMenu: false,
       showSmart: false,
+      showAutoTables: false,
       showConstraints: false,
       showLayoutImport: false,
       undoBanner: "",
@@ -273,6 +288,10 @@ export default defineComponent({
     },
     seatablePeople(): number {
       return this.board.guests.reduce((s, g) => (isSeatable(g) ? s + party(g) : s), 0);
+    },
+    /** Seats still missing for everyone who can be seated (0 when there is room for all). */
+    missingSeats(): number {
+      return Math.max(0, this.seatablePeople - this.board.totalSeats);
     },
     seatedPct(): number {
       return this.seatablePeople ? Math.min(100, Math.round((this.board.seatedPeople / this.seatablePeople) * 100)) : 0;
@@ -526,6 +545,15 @@ export default defineComponent({
       this.$nextTick(() => this.canvasApi?.fit());
       this.offerUndo(`המפה מהתמונה הוחלה: ${p.tables.length} שולחנות${unseated ? `, ${unseated} אורחים חזרו לרשימה` : ""}.`);
     },
+    onAutoTables(p: { count: number; spec: TableSpec; thenSmart: boolean }) {
+      this.showAutoTables = false;
+      const added = this.board.addTables(p.count, p.spec);
+      if (!added.length) return;
+      if (this.isPhone) this.railOpen = false;
+      this.$nextTick(() => this.canvasApi?.fit());
+      this.offerUndo(`נוספו ${added.length === 1 ? "שולחן אחד" : `${added.length} שולחנות`} לפי מספר האורחים.`);
+      if (p.thenSmart) this.showSmart = true;
+    },
     /** One-click undo of the last AI change (same history as Ctrl+Z, so it is saved like any other edit). */
     offerUndo(text: string) {
       window.clearTimeout(this.undoTimer);
@@ -756,7 +784,7 @@ export default defineComponent({
         }
         return;
       }
-      if (this.showSmart || this.showConstraints || this.showLayoutImport || !this.loaded || !this.entitlement.enabled) return;
+      if (this.showSmart || this.showAutoTables || this.showConstraints || this.showLayoutImport || !this.loaded || !this.entitlement.enabled) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.closest("input, textarea, select, [contenteditable='true']") || t.isContentEditable)) return;
       const mod = e.ctrlKey || e.metaKey;
@@ -1056,6 +1084,39 @@ export default defineComponent({
     background: #3d5a4a;
   }
 }
+.sum-missing {
+  font-size: 13px;
+  font-weight: 700;
+  padding: 8px 10px;
+  border-radius: 12px;
+  margin-bottom: 10px;
+  &.miss {
+    background: #fdf0f1;
+    color: #7d1a25;
+  }
+  &.ok {
+    background: #dff1e5;
+    color: #14502f;
+  }
+}
+.sum-auto {
+  width: 100%;
+  margin-bottom: 12px;
+}
+.btn-auto {
+  background: #f7f1e8;
+  border: 1.5px solid #8a6a38;
+  color: #161310;
+  font-weight: 800;
+  &:hover:not(:disabled) {
+    background: #efe3d0;
+    color: #161310;
+  }
+  .ico {
+    flex: none;
+    stroke: currentColor;
+  }
+}
 .tips {
   margin: 0;
   padding-inline-start: 18px;
@@ -1217,6 +1278,7 @@ export default defineComponent({
     inset-inline-end: 12px;
   }
   .hide-sm,
+  .tb-tools .btn-auto,
   .tb-tools .sep,
   .tb-tools .gs-btn-gold,
   .tb-tools .quota-pill {
@@ -1235,8 +1297,10 @@ export default defineComponent({
   .mobile-bar {
     display: flex;
     gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
     > * {
-      flex: 1;
+      flex: 1 0 auto;
     }
   }
 }

@@ -24,6 +24,7 @@ import {
   swapOrPlace,
   uid,
 } from "./engine";
+import { buildAutoTables, MAX_TABLES, TableSpec } from "./autoTables";
 import { CrmGuest, Fixture, FixtureKind, GuestGroup, PlanState, SeatTable, SeatingConstraint, SeatingWarning, TableShape } from "./types";
 
 interface Snapshot {
@@ -47,6 +48,9 @@ export class SeatingBoard {
   revision = 0;
 
   selected: string[] = [];
+  /** Tables added by "add tables for the guests": highlighted for a few seconds. Never persisted, not part of undo. */
+  newKeys: string[] = [];
+  private newTimer = 0;
   selectedSeat: number | null = null;
   cam = { x: 0, y: 0, scale: 1 };
 
@@ -143,6 +147,7 @@ export class SeatingBoard {
     this.fixtures = s.fixtures;
     this.seats = s.seats;
     this.selected = this.selected.filter((id) => this.table(id) || this.fixture(id));
+    this.newKeys = this.newKeys.filter((k) => this.table(k));
     this.selectedSeat = null;
   }
 
@@ -205,6 +210,30 @@ export class SeatingBoard {
     this.select([t.key]);
     this.commit();
     return t;
+  }
+
+  /**
+   * Add `count` tables of one type below the existing layout, as ONE undoable step (autosave picks it up).
+   * Returns the tables that were really added (fewer than asked when the 200 tables ceiling is hit).
+   */
+  addTables(count: number, spec: TableSpec): SeatTable[] {
+    const room = Math.max(0, MAX_TABLES - this.tables.length);
+    const n = Math.min(Math.max(0, Math.floor(count)), room);
+    if (n <= 0) return [];
+    this.pushHist();
+    const added = buildAutoTables(n, spec, this.nextTableNumber(), this.tables, this.fixtures);
+    this.tables.push(...added);
+    this.select(added.map((t) => t.key));
+    this.markNew(added.map((t) => t.key));
+    this.commit();
+    return added;
+  }
+
+  markNew(keys: string[], ms = 8000): void {
+    this.newKeys = keys.slice();
+    if (typeof window === "undefined") return;
+    window.clearTimeout(this.newTimer);
+    this.newTimer = window.setTimeout(() => (this.newKeys = []), ms);
   }
 
   nextTableNumber(): number {
