@@ -74,6 +74,47 @@ export async function runCacheChecks(): Promise<{ ok: boolean; errors: string[];
   eq(buildCacheKey(3, "vendors", 7, "catalog"), "3:7:vendors:catalog", "key: params");
   eq(relatedKeys(3, "guests", 7).includes("3:7:seating"), true, "guests invalidate seating");
 
+  // ── related keys + prefix invalidation (budget / vendors) ──
+  eq(relatedKeys(3, "budget", 7), ["3:7:vendors.mine", "3:7:vendors.recs"], "budget changes invalidate vendors mine / recs");
+  eq(relatedKeys(3, "guests", 7).includes("3:7:budget"), true, "guests changes invalidate the budget");
+  eq(buildCacheKey(3, "vendors.detail", 7, "12"), "3:7:vendors.detail:12", "key: vendor profile");
+  {
+    const s = fresh();
+    ["3:7:vendors.catalog:{}", "3:7:vendors.catalog:{\"page\":2}", "3:7:vendors.detail:12", "3:7:vendors.mine", "3:8:vendors.catalog:{}", "9:7:vendors.catalog:{}"].forEach((k) =>
+      s.commit("cache/SET", { key: k, data: 1 })
+    );
+    s.commit("cache/INVALIDATE", { prefix: buildCacheKey(3, "vendors.catalog", 7) });
+    const stale = Object.keys(s.state.cache.entries).filter((k) => s.state.cache.entries[k].stale).sort();
+    eq(stale, ['3:7:vendors.catalog:{"page":2}', "3:7:vendors.catalog:{}"].sort(), "prefix invalidation: only this user's / event's catalog entries");
+  }
+
+  // ── a forced refetch that fails keeps the cached screen and rejects (budget reload after a change) ──
+  {
+    const s = fresh();
+    s.commit("cache/SET", { key: "b", data: { total: 10 } });
+    let rejected = false;
+    try {
+      await s.dispatch("cache/fetch", { key: "b", fetcher: async () => Promise.reject(new Error("down")), force: true });
+    } catch {
+      rejected = true;
+    }
+    eq([rejected, entry(s, "b").data, entry(s, "b").hasData], [true, { total: 10 }, true], "forced refetch failure: old numbers stay, caller sees the error");
+    await s.dispatch("cache/fetch", { key: "b", fetcher: async () => ({ total: 20 }), force: true });
+    eq(entry(s, "b").data, { total: 20 }, "forced refetch replaces the data");
+    // "assets" marker: a fetcher that throws (the store action resolved null after its error toast) is not remembered as fresh
+    let calls = 0;
+    const flaky = async () => {
+      calls += 1;
+      if (calls === 1) throw new Error("assets");
+      return { at: calls };
+    };
+    await s.dispatch("cache/fetch", { key: "a", fetcher: flaky }).catch(() => null);
+    await s.dispatch("cache/fetch", { key: "a", fetcher: flaky }).catch(() => null);
+    eq([calls, entry(s, "a").hasData], [2, true], "marker: failed load is retried, success then counts as fresh");
+    await s.dispatch("cache/fetch", { key: "a", fetcher: flaky }).catch(() => null);
+    eq(calls, 2, "marker: fresh → no request");
+  }
+
   // ── fetch: fresh data is served without a request, stale data is refetched ──
   {
     const s = fresh();

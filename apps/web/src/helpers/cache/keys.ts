@@ -7,6 +7,8 @@ export function buildCacheKey(userId: number | string | null | undefined, resour
 export const RELATED_RESOURCES: Record<string, string[]> = {
   guests: ["seating", "messaging.audience", "budget"],
   seating: ["guests"],
+  // vendors "mine" shows budget figures and can create budget expenses; budget changes alter those figures
+  budget: ["vendors.mine", "vendors.recs"],
 };
 
 export function relatedKeys(userId: number | string | null | undefined, resource: string, eventId: number | null): string[] {

@@ -132,6 +132,17 @@ import VendorPrefsModal from "@/components/event/vendors/VendorPrefsModal.vue";
 import VendorInquiryModal from "@/components/event/vendors/VendorInquiryModal.vue";
 import VendorMineEditModal from "@/components/event/vendors/VendorMineEditModal.vue";
 import { vendorsApi } from "@/helpers/vendors/api";
+import { useCachedResource } from "@/composables/useCachedResource";
+import {
+  invalidateBudgetFromVendors,
+  invalidateVendors,
+  patchVendors,
+  refreshVendors,
+  refreshVendorsIfCached,
+  VENDORS_FRESH_MS,
+  vendorsFetcher,
+  vendorsKey,
+} from "@/helpers/cache/vendors";
 import { ICONS } from "@/helpers/vendors/icons";
 import { STATUS_META } from "@/helpers/vendors/format";
 import { notify } from "@/helpers/notify";
@@ -181,13 +192,40 @@ export default defineComponent({
     const presetCategory = ref(typeof route.query.category === "string" ? route.query.category : "all");
     const backTab = ref<Tab>("recs");
 
-    const loading = ref(true);
-    const meta = ref<VendorsMeta | null>(null);
-    const recs = ref<RecommendationsResponse | null>(null);
-    const mine = ref<MyVendorsResponse | null>(null);
-    const detail = ref<VendorDetailResponse | null>(null);
-    const detailLoading = ref(false);
-    const detailError = ref("");
+    // Everything below lives in the in-memory Vuex cache: a revisit shows the last data at once and refreshes quietly.
+    // A resource is only active (fetched) while its tab / profile is the one on screen.
+    const eid = () => eventId.value || 0;
+    const metaRes = useCachedResource<VendorsMeta>({
+      resource: "vendors.meta",
+      key: () => (eventId.value ? vendorsKey("meta", eid()) : null),
+      fetcher: () => vendorsFetcher("meta", eid())(),
+      freshMs: VENDORS_FRESH_MS.meta,
+    });
+    const recsRes = useCachedResource<RecommendationsResponse>({
+      resource: "vendors.recs",
+      key: () => (eventId.value && !vendorId.value && tab.value === "recs" ? vendorsKey("recs", eid()) : null),
+      fetcher: () => vendorsFetcher("recs", eid())(),
+    });
+    const mineRes = useCachedResource<MyVendorsResponse>({
+      resource: "vendors.mine",
+      key: () => (eventId.value && !vendorId.value && tab.value === "mine" ? vendorsKey("mine", eid()) : null),
+      fetcher: () => vendorsFetcher("mine", eid())(),
+    });
+    const detailRes = useCachedResource<VendorDetailResponse>({
+      resource: "vendors.detail",
+      key: () => (eventId.value && vendorId.value ? vendorsKey("detail", eid(), String(vendorId.value)) : null),
+      fetcher: () => vendorsFetcher("detail", eid(), vendorId.value || 0)(),
+      freshMs: VENDORS_FRESH_MS.detail,
+    });
+    const loading = metaRes.isLoading;
+    const meta = metaRes.data;
+    const recs = recsRes.data;
+    const mine = mineRes.data;
+    const detail = detailRes.data;
+    const detailLoading = detailRes.isLoading;
+    /** The cache keeps the raw axios text; show the Hebrew fallback instead of "Request failed with status code 404". */
+    const friendly = (msg: string | null, fallback: string) => (msg && !/status code|Network Error|timeout/i.test(msg) ? msg : fallback);
+    const detailError = computed(() => (detailRes.error.value ? friendly(detailRes.error.value, "לא הצלחנו לטעון את הספק") : ""));
     const catalogRef = ref<{ patchSaved: (v: VendorCardData) => void; reload: (r?: boolean) => void } | null>(null);
     const togglingId = ref<number | null>(null);
     const mineBusyId = ref<number | null>(null);
@@ -216,60 +254,31 @@ export default defineComponent({
       notify({ type: "error", text: errMsg(e, "משהו השתבש. נסו שוב.") });
     }
 
-    async function loadMeta() {
+    watch(
+      () => [metaRes.error.value, recsRes.error.value, mineRes.error.value],
+      (now, before) => {
+        const [m, r, n] = now;
+        const [pm, pr, pn] = before;
+        const fresh = (m && m !== pm ? m : null) || (r && r !== pr ? r : null) || (n && n !== pn ? n : null);
+        if (fresh) notify({ type: "error", text: friendly(fresh, "משהו השתבש. נסו שוב.") });
+      }
+    );
+
+    /** Forced quiet refetch of whatever the visible tab / profile shows (after a change). Throws on failure. */
+    async function reloadVisible() {
       if (!eventId.value) return;
-      meta.value = await vendorsApi.meta(eventId.value);
-    }
-    async function loadRecs() {
-      if (!eventId.value) return;
-      recs.value = await vendorsApi.recommendations(eventId.value);
+      if (vendorId.value) await refreshVendors("detail", eid(), vendorId.value);
+      else if (tab.value === "recs") await refreshVendors("recs", eid());
+      else if (tab.value === "mine") await refreshVendors("mine", eid());
     }
     async function loadMine() {
-      if (!eventId.value) return;
-      mine.value = await vendorsApi.mine(eventId.value);
-    }
-    async function loadDetail() {
-      if (!eventId.value || !vendorId.value) return;
-      detailLoading.value = true;
-      detailError.value = "";
-      try {
-        detail.value = await vendorsApi.vendor(eventId.value, vendorId.value);
-      } catch (e) {
-        detail.value = null;
-        detailError.value = errMsg(e, "לא הצלחנו לטעון את הספק");
-      } finally {
-        detailLoading.value = false;
-      }
-    }
-
-    async function loadTab() {
-      try {
-        if (tab.value === "recs") await loadRecs();
-        else if (tab.value === "mine") await loadMine();
-      } catch (e) {
-        onError(e);
-      }
-    }
-
-    async function init() {
-      if (!eventId.value) return;
-      loading.value = true;
-      try {
-        await loadMeta();
-        if (vendorId.value) await loadDetail();
-        else await loadTab();
-      } catch (e) {
-        onError(e);
-      } finally {
-        loading.value = false;
-      }
+      if (eventId.value) await refreshVendors("mine", eid());
     }
 
     function setTab(t: Tab) {
       tab.value = t;
       backTab.value = t;
-      router.replace({ query: { ...route.query, tab: t } });
-      loadTab();
+      router.replace({ query: { ...route.query, tab: t } }); // the resource of the new tab loads itself (cached → instant)
     }
 
     function browse(category: string) {
@@ -279,12 +288,19 @@ export default defineComponent({
 
     /** Patch every list that shows this vendor so hearts and statuses stay in sync. */
     function applyMine(vendor: number, value: VendorCardData["mine"]) {
-      recs.value?.sections.forEach((s) => s.vendors.forEach((x) => x.id === vendor && (x.mine = value)));
-      if (detail.value?.vendor.id === vendor) detail.value.vendor.mine = value;
+      if (!eventId.value) return;
+      patchVendors<RecommendationsResponse>("recs", eid(), (d) =>
+        d.sections.forEach((s) => s.vendors.forEach((x) => x.id === vendor && (x.mine = value)))
+      );
+      patchVendors<VendorDetailResponse>("detail", eid(), (d) => {
+        if (d.vendor.id === vendor) d.vendor.mine = value;
+      }, vendor);
       catalogRef.value?.patchSaved({ id: vendor, mine: value } as VendorCardData);
-      if (meta.value) {
-        meta.value.saved_count = Math.max(0, meta.value.saved_count + (value ? 1 : -1));
-      }
+      patchVendors<VendorsMeta>("meta", eid(), (d) => {
+        d.saved_count = Math.max(0, d.saved_count + (value ? 1 : -1));
+      });
+      // Catalog pages for other filters and other vendors' profiles still hold the old heart: refetch them when next opened.
+      invalidateVendors(eid(), [], { catalog: true, details: true });
     }
 
     async function toggleSave(v: VendorCardData) {
@@ -300,7 +316,7 @@ export default defineComponent({
           applyMine(v.id, { id: row.id, status: row.status });
           notify({ type: "success", text: `${v.name} נשמר לאירוע` });
         }
-        mine.value = null;
+        refreshVendorsIfCached("mine", eid()); // the saved list changed: refresh it quietly so it is right when opened
       } catch (e) {
         onError(e);
       } finally {
@@ -314,13 +330,14 @@ export default defineComponent({
       prefsError.value = "";
       try {
         const ctx = await vendorsApi.savePrefs(eventId.value, payload);
-        if (meta.value) meta.value.context = ctx;
+        patchVendors<VendorsMeta>("meta", eid(), (d) => {
+          d.context = ctx;
+        });
         prefsOpen.value = false;
-        recs.value = null;
-        mine.value = null;
-        if (tab.value === "catalog") catalogRef.value?.reload(true);
-        if (vendorId.value) await loadDetail();
-        else await loadTab();
+        // Preferences change every match score: everything but the meta is out of date.
+        invalidateVendors(eid(), ["recs", "mine"], { catalog: true, details: true });
+        if (tab.value === "catalog" && !vendorId.value) catalogRef.value?.reload(true);
+        await reloadVisible();
         notify({ type: "success", text: "הפרטים עודכנו וההמלצות חושבו מחדש" });
       } catch (e) {
         prefsError.value = errMsg(e, "לא הצלחנו לשמור");
@@ -346,9 +363,16 @@ export default defineComponent({
         const res = await vendorsApi.inquire(eventId.value, detail.value.vendor.id, payload);
         inquirySent.value = res;
         const had = !!detail.value.vendor.mine;
-        detail.value.vendor.mine = { id: res.mine.id, status: res.mine.status };
-        if (!had && meta.value) meta.value.saved_count += 1;
-        mine.value = null;
+        const vid = detail.value.vendor.id;
+        patchVendors<VendorDetailResponse>("detail", eid(), (d) => {
+          d.vendor.mine = { id: res.mine.id, status: res.mine.status };
+        }, vid);
+        if (!had) {
+          patchVendors<VendorsMeta>("meta", eid(), (d) => {
+            d.saved_count += 1;
+          });
+        }
+        invalidateVendors(eid(), ["mine", "recs"], { catalog: true });
       } catch (e) {
         inquiryError.value = errMsg(e, "לא הצלחנו לשמור את הפנייה");
       } finally {
@@ -357,9 +381,10 @@ export default defineComponent({
     }
 
     function replaceMine(row: MyVendorItem) {
-      if (!mine.value) return;
-      const i = mine.value.items.findIndex((x) => x.id === row.id);
-      if (i >= 0) mine.value.items.splice(i, 1, row);
+      patchVendors<MyVendorsResponse>("mine", eid(), (d) => {
+        const i = d.items.findIndex((x) => x.id === row.id);
+        if (i >= 0) d.items.splice(i, 1, row);
+      });
     }
 
     async function setStatus(it: MyVendorItem, status: VendorEventStatus) {
@@ -369,7 +394,8 @@ export default defineComponent({
         await vendorsApi.update(eventId.value, it.id, { status });
         await loadMine();
         notify({ type: "success", text: `הסטטוס עודכן ל«${STATUS_META[status].label}»` });
-        recs.value = null;
+        invalidateVendors(eid(), ["recs"], { catalog: true, details: true });
+        invalidateBudgetFromVendors(eid());
       } catch (e) {
         onError(e);
       } finally {
@@ -385,6 +411,8 @@ export default defineComponent({
         await vendorsApi.remove(eventId.value, it.id);
         if (it.vendor) applyMine(it.vendor.id, null);
         await loadMine();
+        invalidateVendors(eid(), ["recs"]);
+        invalidateBudgetFromVendors(eid());
       } catch (e) {
         onError(e);
       } finally {
@@ -405,6 +433,7 @@ export default defineComponent({
         replaceMine(row);
         editing.value = null;
         await loadMine();
+        invalidateBudgetFromVendors(eid());
       } catch (e) {
         editError.value = errMsg(e, "לא הצלחנו לשמור");
       } finally {
@@ -418,6 +447,7 @@ export default defineComponent({
       try {
         const res = await vendorsApi.linkBudget(eventId.value, it.id);
         replaceMine(res.mine);
+        invalidateBudgetFromVendors(eid()); // the budget page gets the new / updated expense next time it is opened
         notify({ type: "success", text: res.created ? "נוספה הוצאה במסך התקציב" : "ההוצאה בתקציב עודכנה" });
       } catch (e) {
         onError(e);
@@ -425,15 +455,6 @@ export default defineComponent({
         mineBusyId.value = null;
       }
     }
-
-    watch(eventId, init, { immediate: true });
-    watch(vendorId, (id, old) => {
-      if (id && id !== old) loadDetail();
-      if (!id && old) {
-        detail.value = null;
-        loadTab();
-      }
-    });
 
     return {
       ICONS, TABS, eventId, vendorId, tab, presetCategory, backTab, loading, meta, recs, mine, detail,

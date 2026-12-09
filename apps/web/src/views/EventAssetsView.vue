@@ -456,6 +456,14 @@ import {
   getAssetModerationStatus,
 } from "@/helpers/enums";
 import { IEventAsset, IEventDownloadAssetsProcess } from "@/helpers/interfaces";
+import {
+  cachedPeople,
+  invalidatePeople,
+  loadAssetsCached,
+  loadPeopleCached,
+  patchCachedPerson,
+  type PeopleData,
+} from "@/helpers/cache/assets";
 import { defineComponent } from "vue";
 import type {
   NavigationGuardNext,
@@ -573,7 +581,9 @@ export default defineComponent({
   created() {
     this.syncFilterFromRoute();
     this.syncPeopleFromRoute();
-    this.loadAssets();
+    // Cached in memory: the people strip of a quick revisit shows at once; both refresh quietly when old.
+    this.applyCachedPeople();
+    this.loadAssets(false);
     this.loadPeople();
   },
 
@@ -925,8 +935,17 @@ export default defineComponent({
       this.$router.replace({ query }).catch(() => undefined);
     },
 
-    loadAssets() {
-      return this.$store.dispatch("event/getEventAssets");
+    /** `force` = always ask the server (route / filter change); otherwise skipped when fetched a few seconds ago. */
+    loadAssets(force = true) {
+      const id = this.event?.id;
+      if (!id) return Promise.resolve(null);
+      return loadAssetsCached(id, force);
+    },
+
+    onVisibleAgain() {
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+      this.loadAssets(false);
+      this.loadPeople();
     },
 
     toggleCollapse() {
@@ -1101,29 +1120,38 @@ export default defineComponent({
       this.$router.replace({ query }).catch(() => undefined);
     },
 
-    async loadPeople() {
+    /** Paint the recognised people from the in-memory cache (no request). */
+    applyCachedPeople() {
+      const id = this.event?.id;
+      const cached = id && this.isPremium ? cachedPeople(id) : null;
+      if (cached) {
+        this.applyPeople(cached);
+        this.peopleLoaded = true;
+      }
+    },
+
+    applyPeople(data: PeopleData) {
+      this.people = data.people as unknown as FilterPerson[];
+      this.peopleEnabled = data.enabled;
+      this.peopleStatus = data.status;
+      this.peopleMap = normalizeAssetMap(data.map);
+      // Drop selections of people that no longer exist (merged elsewhere).
+      const ids = new Set(this.people.map((p) => p.id));
+      const kept = this.peopleSel.filter((id) => ids.has(id));
+      if (kept.length !== this.peopleSel.length) {
+        this.peopleSel = kept;
+        this.writePeopleQuery();
+      }
+    },
+
+    async loadPeople(force = false) {
       const eventId = this.event?.id;
       if (!eventId || !this.isPremium) {
         this.peopleLoaded = true;
         return;
       }
       try {
-        const [peopleRes, mapRes] = await Promise.all([
-          axios.get(`events/${eventId}/people`),
-          axios.get(`events/${eventId}/people/asset-map`),
-        ]);
-        const data = peopleRes.data?.data ?? {};
-        this.people = Array.isArray(data.people) ? data.people : [];
-        this.peopleEnabled = Boolean(data.face_recognition?.enabled);
-        this.peopleStatus = data.face_recognition?.status || "disabled";
-        this.peopleMap = normalizeAssetMap(mapRes.data?.data?.assets);
-        // Drop selections of people that no longer exist (merged elsewhere).
-        const ids = new Set(this.people.map((p) => p.id));
-        const kept = this.peopleSel.filter((id) => ids.has(id));
-        if (kept.length !== this.peopleSel.length) {
-          this.peopleSel = kept;
-          this.writePeopleQuery();
-        }
+        this.applyPeople(await loadPeopleCached(eventId, force));
       } catch {
         this.peopleEnabled = false;
       } finally {
@@ -1135,7 +1163,7 @@ export default defineComponent({
     syncPeoplePolling() {
       const want = this.peopleStatus === "indexing";
       if (want && !this.peoplePollId) {
-        this.peoplePollId = setInterval(() => this.loadPeople(), 15000);
+        this.peoplePollId = setInterval(() => this.loadPeople(true), 15000);
       } else if (!want && this.peoplePollId) {
         clearInterval(this.peoplePollId);
         this.peoplePollId = null;
@@ -1251,6 +1279,7 @@ export default defineComponent({
 
     applyPersonPatch(id: number, patch: Partial<FilterPerson>) {
       this.people = this.people.map((p) => (p.id === id ? { ...p, ...patch } : p));
+      if (this.event?.id) patchCachedPerson(this.event.id, id, patch as Record<string, unknown>);
     },
 
     async renamePerson(name: string) {
@@ -1306,7 +1335,7 @@ export default defineComponent({
         this.peopleSel = [payload.targetId];
         this.peopleMatch = "any";
         this.peopleSpecial = null;
-        await this.loadPeople();
+        await this.loadPeople(true);
         this.writePeopleQuery();
         const target = this.peopleById[payload.targetId];
         const after = this.peopleCounts[payload.targetId] || 0;
@@ -1317,7 +1346,7 @@ export default defineComponent({
       } catch {
         this.peopleError = "המיזוג נכשל. ייתכן שחלק מהאנשים כבר מוזגו — רעננו ונסו שוב.";
         this.peopleBusy = false;
-        this.loadPeople();
+        this.loadPeople(true);
       }
     },
 
@@ -1327,6 +1356,7 @@ export default defineComponent({
       try {
         await axios.post(`events/${this.event.id}/people/recluster`);
         this.peopleStatus = "indexing";
+        invalidatePeople(this.event.id);
         this.syncPeoplePolling();
         notify({ type: "success", text: "התחלנו זיהוי מחדש" });
       } catch {
@@ -1619,9 +1649,15 @@ export default defineComponent({
 
     this.keydownHandler = this.onKeydown.bind(this);
     window.addEventListener("keydown", this.keydownHandler);
+    window.addEventListener("focus", this.onVisibleAgain);
+    window.addEventListener("online", this.onVisibleAgain);
+    document.addEventListener("visibilitychange", this.onVisibleAgain);
   },
 
   beforeUnmount() {
+    window.removeEventListener("focus", this.onVisibleAgain);
+    window.removeEventListener("online", this.onVisibleAgain);
+    document.removeEventListener("visibilitychange", this.onVisibleAgain);
     if (typeof document !== "undefined") {
       document.body.classList.remove("lightbox-open");
     }

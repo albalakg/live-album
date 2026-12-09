@@ -158,7 +158,9 @@
 <script lang="ts">
 import { defineComponent, reactive, ref, watch, type PropType } from "vue";
 import VendorCard from "@/components/event/vendors/VendorCard.vue";
-import { vendorsApi } from "@/helpers/vendors/api";
+import { useStore } from "vuex";
+import { vendorsApi, catalogParams } from "@/helpers/vendors/api";
+import { catalogKey } from "@/helpers/cache/vendors";
 import { ICONS, categoryIcon } from "@/helpers/vendors/icons";
 import { hebDate, ils } from "@/helpers/vendors/format";
 import type { AiSearchResponse, CatalogFilters, CatalogResponse, VendorCardData, VendorCategoryMeta } from "@/helpers/vendors/types";
@@ -202,12 +204,19 @@ export default defineComponent({
     const examples = ["צלם רומנטי בשרון עד 7,000 ₪", "DJ במרכז, דירוג מעל 4.6", "גן אירועים כפרי ל-200 אורחים"];
     let seq = 0;
 
+    const store = useStore();
+
     async function reload(resetPage = false) {
       if (resetPage) f.page = 1;
       const my = ++seq;
+      // In-memory cache per filter combination: a result seen before shows at once and is refreshed quietly.
+      const snapshot: CatalogFilters = { ...f, tiers: [...f.tiers] };
+      const key = catalogKey(props.eventId, JSON.stringify(catalogParams(snapshot)));
+      const cached = store.state.cache.entries[key];
+      if (cached && cached.hasData) data.value = cached.data as CatalogResponse;
       loading.value = !data.value;
       try {
-        const res = await vendorsApi.catalog(props.eventId, f);
+        const res = await store.dispatch("cache/fetch", { key, fetcher: () => vendorsApi.catalog(props.eventId, snapshot) });
         if (my === seq) data.value = res;
       } catch (e) {
         emit("error", e);

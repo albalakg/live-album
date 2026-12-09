@@ -437,6 +437,7 @@ import type {
 } from "@/helpers/budget/types";
 import { GIFT_STATUS_LABELS, KIND_LABELS, STATUS_LABELS } from "@/helpers/budget/types";
 import { useGuestsResource } from "@/helpers/cache/guests";
+import { refreshBudget, seedBudget, useBudgetResource } from "@/helpers/cache/budget";
 import { notify } from "@/helpers/notify";
 
 type ModalKind =
@@ -468,8 +469,6 @@ export default defineComponent({
   },
   setup() {
     const store = useStore();
-    const loading = ref(true);
-    const state = ref<BudgetStateResponse | null>(null);
     const tab = ref<BudgetTab>("overview");
     const vendorFilter = ref("all");
     const tplBusy = ref(false);
@@ -528,6 +527,15 @@ export default defineComponent({
     const eventId = computed(() => store.getters["event/getEvent"]?.id as number | undefined);
     // Shared with the Guests page and search (in-memory cache): no own fetch, never blocks the budget spinner.
     const guestsRes = useGuestsResource(() => eventId.value || 0);
+    // The budget itself is cached in memory too: a revisit shows the last numbers at once and refreshes quietly.
+    const budgetRes = useBudgetResource(() => eventId.value || 0);
+    const loading = budgetRes.isLoading;
+    const state = computed<BudgetStateResponse | null>({
+      get: () => budgetRes.data.value,
+      set: (v) => {
+        if (v && eventId.value) seedBudget(eventId.value, v);
+      },
+    });
     const guests = guestsRes.guests;
     const guestGroups = guestsRes.groups;
     const visibleTabs = computed(() =>
@@ -609,34 +617,29 @@ export default defineComponent({
     const groupName = (id: number | null) =>
       id == null ? "" : guestGroups.value.find((g) => g.id === id)?.name || "";
 
+    /** Forced quiet refetch after a change; `state` (and the started flag / tab) follow through the watch below. */
     const reload = async () => {
       if (!eventId.value) return;
-      state.value = await budgetApi.state(eventId.value);
-      if (state.value.expenses.length) {
+      await refreshBudget(eventId.value);
+    };
+
+    // Runs for cached data on mount too, so a revisit never flashes the "empty budget" start screen.
+    const applyState = (s: BudgetStateResponse | null) => {
+      if (!s || !eventId.value) return;
+      if (s.expenses.length) {
         markStarted(eventId.value);
         startedFlag.value = true;
       } else {
         startedFlag.value = wasStarted(eventId.value);
       }
-      if (tab.value === "income" && state.value.show_income === false) {
+      if (tab.value === "income" && s.show_income === false) {
         tab.value = "overview";
       }
     };
-
-    const load = async () => {
-      if (!eventId.value) {
-        loading.value = false;
-        return;
-      }
-      loading.value = true;
-      try {
-        await reload();
-      } catch (e: any) {
-        notify({ type: "error", text: e?.message || "שגיאה בטעינת תקציב" });
-      } finally {
-        loading.value = false;
-      }
-    };
+    watch(state, applyState, { immediate: true });
+    watch(budgetRes.error, (msg) => {
+      if (msg) notify({ type: "error", text: msg || "שגיאה בטעינת תקציב" });
+    });
 
     const setTab = (t: BudgetTab, opts?: { noHash?: boolean; filter?: string }) => {
       tab.value = t;
@@ -1151,7 +1154,7 @@ export default defineComponent({
       const h0 = location.hash.replace("#", "") as BudgetTab;
       if (ALL_TABS.some((x) => x.id === h0)) tab.value = h0;
       window.addEventListener("hashchange", onHash);
-      load();
+      applyState(state.value); // the #income tab may point at a tab this event hides
     });
     onUnmounted(() => window.removeEventListener("hashchange", onHash));
 
