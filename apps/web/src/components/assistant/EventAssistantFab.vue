@@ -5,11 +5,11 @@
     type="button"
     :aria-expanded="open"
     aria-controls="event-assistant-drawer"
-    aria-label="פתיחת עוזר האירוע"
+    aria-label="דברו עם ליאור, מפיקת האירוע שלך" title="ליאור · מפיקת האירוע שלך"
     @click="toggle"
   >
     <EventAssistantIcon name="spark" :size="22" />
-    <span class="ea-fab-label">עוזר האירוע</span>
+    <span class="ea-fab-label">ליאור · מפיקת האירוע שלך</span>
     <span v-if="badge > 0" class="ea-fab-badge" :aria-label="badge + ' תובנות חדשות'">{{ badge }}</span>
   </button>
 </template>
@@ -18,7 +18,7 @@
 import { defineComponent } from "vue";
 import EventAssistantIcon from "./EventAssistantIcon.vue";
 
-/** Floating "עוזר האירוע" button: bottom-left in RTL, above the mobile bottom tabs, honours --fab-bottom. */
+/** Floating "ליאור · מפיקת האירוע שלך" button: bottom-left in RTL, above the mobile bottom tabs, honours --fab-bottom. */
 export default defineComponent({
   name: "EventAssistantFab",
   components: { EventAssistantIcon },
@@ -111,7 +111,7 @@ body:has(.event-details .details-save-bar) {
   box-shadow: 0 0 0 5px #f3eee6;
 }
 .ea-fab-label {
-  max-width: 140px;
+  max-width: 220px;
   overflow: hidden;
   white-space: nowrap;
   transition: max-width 0.35s ease, opacity 0.25s;

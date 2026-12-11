@@ -164,7 +164,7 @@ const AssistantModule = {
         commit("BOOTED", await assistantApi.bootstrap(p.eventId, p.page));
         commit("SET_ERROR", null);
       } catch (err) {
-        const e = assistantError(err, "לא הצלחנו לטעון את העוזר");
+        const e = assistantError(err, "לא הצלחנו לטעון את ליאור");
         if (e.status === 503 || e.status === 404) commit("DISABLED");
         else commit("SET_ERROR", e.message);
       } finally {
@@ -213,7 +213,7 @@ const AssistantModule = {
         return true;
       } catch (err) {
         commit("DROP", tempId);
-        const e = assistantError(err, "לא הצלחתי לענות כרגע. נסו שוב בעוד רגע");
+        const e = assistantError(err, "סליחה, לא הצלחתי לענות כרגע. נסו שוב בעוד רגע");
         if (e.status === 429) {
           commit("SET_LIMIT", { message: e.message, resets_at: e.data.resets_at as string | undefined, limit: e.data.limit as string | undefined });
         } else {

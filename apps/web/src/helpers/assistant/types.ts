@@ -1,4 +1,4 @@
-/** Event AI assistant ("עוזר האירוע החכם") – shapes returned by /api/events/:id/assistant/*. */
+/** Event AI assistant ("ליאור · מפיקת האירוע שלך") – shapes returned by /api/events/:id/assistant/*. */
 
 export type AssistantPage = "overview" | "guests" | "tasks" | "budget" | "vendors" | "seating" | "messages" | "details" | "other";
 

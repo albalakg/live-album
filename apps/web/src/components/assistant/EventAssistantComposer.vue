@@ -1,6 +1,6 @@
 <template>
   <form class="ea-composer" @submit.prevent="submit">
-    <label class="ea-sr" for="ea-input">שאלה לעוזר האירוע</label>
+    <label class="ea-sr" for="ea-input">שאלה לליאור, מפיקת האירוע</label>
     <textarea
       id="ea-input"
       ref="input"
@@ -8,7 +8,7 @@
       rows="1"
       :maxlength="1000"
       :disabled="disabled"
-      placeholder="שאלו אותי על האורחים, התקציב, הספקים…"
+      placeholder="שאלו את ליאור או תנו משימה…"
       @keydown.enter.exact.prevent="submit"
       @input="grow"
     ></textarea>

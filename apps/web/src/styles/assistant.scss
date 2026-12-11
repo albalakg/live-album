@@ -156,6 +156,11 @@
   white-space: nowrap;
 }
 .assistant-ui .ea-title small {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 12px;
   font-weight: 500;
   color: var(--ea-on-dark-2);
@@ -1378,8 +1383,9 @@
   .ea-rc {
     flex: 0 0 152px;
   }
-  .ea-disc {
-    display: none;
+  .ea-foot-note {
+    flex-wrap: wrap;
+    row-gap: 2px;
   }
   .ea-stats {
     grid-template-columns: repeat(2, 1fr);

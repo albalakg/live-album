@@ -17,7 +17,7 @@
         <div class="ea-logo" aria-hidden="true"><EventAssistantIcon name="spark" :size="20" /></div>
         <button class="ea-title" type="button" :aria-expanded="s.view === 'history'" @click="toggleHistory">
           <b id="ea-title">{{ headTitle }}</b>
-          <small>{{ s.view === "history" ? "בחרו שיחה או פתחו חדשה" : "עונה מהנתונים של האירוע שלכם" }}</small>
+          <small>{{ headSub }}</small>
         </button>
         <button class="ea-hbtn" type="button" aria-label="שיחה חדשה" title="שיחה חדשה" @click="newChat"><EventAssistantIcon name="plus" :size="20" /></button>
         <button class="ea-hbtn" type="button" :aria-pressed="s.view === 'history'" aria-label="השיחות שלי" title="השיחות שלי" @click="toggleHistory">
@@ -29,11 +29,11 @@
       <EventAssistantHistory v-if="s.view === 'history'" :event-id="eventId" :current-id="s.threadId || 0" @open="openThread" @new="newChat" />
 
       <div ref="body" class="ea-body" aria-live="polite">
-        <p v-if="!s.enabled" class="ea-empty">עוזר האירוע לא זמין כרגע.</p>
+        <p v-if="!s.enabled" class="ea-empty">ליאור, מפיקת האירוע, לא זמינה כרגע.</p>
         <template v-else-if="isFresh">
           <div class="ea-greet">
-            <h2>היי{{ firstName ? " " + firstName : "" }}, מה נבדוק היום?</h2>
-            <p>אני מכיר את האורחים, התקציב, המשימות והספקים של האירוע. אפשר לשאול, ואני גם מכין שינויים שתאשרו בלחיצה.</p>
+            <h2>היי{{ firstName ? " " + firstName : "" }}, אני ליאור — מפיקת האירוע שלכם!</h2>
+            <p>אני מכירה את האורחים, התקציב, המשימות והספקים של האירוע. אפשר לשאול אותי כל דבר, ואני גם מכינה שינויים שתאשרו בלחיצה.</p>
           </div>
 
           <div v-if="s.recent.length" class="ea-sec">
@@ -47,7 +47,7 @@
 
           <div class="ea-sec">
             <div class="ea-sec-h"><span>מה חשוב עכשיו</span><small v-if="s.insights.length">מחושב מהנתונים, בלי עלות</small></div>
-            <p v-if="s.booting && !s.booted" class="ea-empty">בודק את האירוע…</p>
+            <p v-if="s.booting && !s.booted" class="ea-empty">ליאור בודקת את האירוע…</p>
             <p v-else-if="!s.insights.length" class="ea-empty ea-ok">הכול נראה מסודר. אפשר לשאול כל שאלה.</p>
             <EventAssistantInsightCard v-for="i in s.insights" :key="i.key" :insight="i" @act="onInsight" @dismiss="dismiss" />
           </div>
@@ -57,7 +57,7 @@
           <p v-if="s.loadingThread" class="ea-empty">טוען את השיחה…</p>
           <div class="ea-msgs">
             <EventAssistantMessage v-for="m in s.messages" :key="m.id" :message="m" :event-id="eventId" @ask="ask" @navigate="closeOnMobile" />
-            <div v-if="s.sending" class="ea-typing" role="status"><span class="ea-dots"><i></i><i></i><i></i></span> חושב…</div>
+            <div v-if="s.sending" class="ea-typing" role="status"><span class="ea-dots"><i></i><i></i><i></i></span> ליאור חושבת…</div>
           </div>
         </template>
         <p v-if="s.error" class="ea-error" role="alert">{{ s.error }}</p>
@@ -71,7 +71,7 @@
         <EventAssistantComposer ref="composer" :sending="s.sending" @send="ask" />
         <div class="ea-foot-note">
           <span class="ea-qt"><span v-if="quotaText" class="ea-q-badge">{{ quotaText }}</span> שאלות פתוחות היום</span>
-          <span class="ea-disc">שינויים קורים רק אחרי אישור שלכם</span>
+          <span class="ea-disc">ליאור עלולה לטעות, כל שינוי באישורכם</span>
         </div>
       </footer>
     </section>
@@ -108,8 +108,16 @@ export default defineComponent({
       return this.s.messages.length === 0 && !this.s.loadingThread;
     },
     headTitle(): string {
-      if (this.s.view === "history") return "השיחות שלי";
-      return this.s.threadId && this.s.threadTitle ? this.s.threadTitle : "עוזר האירוע";
+      return this.s.view === "history" ? "השיחות שלי" : "ליאור";
+    },
+    headSub(): string {
+      if (this.s.view === "history") return "בחרו שיחה או פתחו חדשה";
+      // inside an open chat the thread name sits here, so the persona stays visible
+      if (this.s.threadId && this.s.threadTitle && this.s.messages.length) return `מפיקת האירוע שלך · ${this.s.threadTitle.replace(/[?!.…]+$/, "")}`;
+      return this.eventName ? `מפיקת האירוע שלך · ${this.eventName}` : "מפיקת האירוע שלך";
+    },
+    eventName(): string {
+      return String(this.$store.getters["event/getEvent"]?.name || "").trim();
     },
     firstName(): string {
       const u = this.$store.getters["user/getUser"] as { first_name?: string } | null;
