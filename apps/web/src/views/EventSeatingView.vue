@@ -352,6 +352,9 @@ export default defineComponent({
     eventId(id: number, old: number) {
       if (id && id !== old) this.load();
     },
+    "$route.query.autotables"(v: unknown) {
+      if (v === "1" && this.loaded) this.openAutoTablesFromRoute();
+    },
   },
 
   mounted() {
@@ -403,6 +406,15 @@ export default defineComponent({
         key = t ? t.key : "";
       }
       if (key && s.tables.some((t) => t.key === key)) this.board.select([key]);
+      this.openAutoTablesFromRoute();
+    },
+    /** Deep link from the AI assistant: ?autotables=1 opens the "tables by guest count" dialog once. */
+    openAutoTablesFromRoute() {
+      if (this.$route.query.autotables !== "1") return;
+      if (this.entitlement.enabled) this.showAutoTables = true;
+      const q = { ...this.$route.query };
+      delete q.autotables;
+      this.$router.replace({ path: this.$route.path, query: q });
     },
     /* ───────── load ───────── */
     async load() {

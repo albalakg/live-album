@@ -43,7 +43,15 @@
 
     <template v-if="ov && state.audience">
       <MessagesEditorSheet v-if="sheet === 'edit' && sheetKey" :key="'e-' + sheetKey" :item-key="sheetKey" @close="closeSheet" @resend="openSheet('resend')" @exceptions="openSheet('exceptions')" />
-      <MessagesEditorSheet v-else-if="sheet === 'compose' && sheetKey" :key="'c-' + sheetKey" :item-key="sheetKey" is-new :guest-ids="handoffIds" @close="closeSheet" @exceptions="openSheet('exceptions')" />
+      <MessagesEditorSheet
+        v-else-if="sheet === 'compose' && sheetKey"
+        :key="'c-' + sheetKey + '-' + draftNonce"
+        :item-key="sheetKey"
+        is-new
+        :guest-ids="handoffIds"
+        :initial-text="assistantDraft ? assistantDraft.text : ''"
+        :initial-audience="assistantDraft ? assistantDraft.audience : ''"
+        @close="closeSheet" @exceptions="openSheet('exceptions')" />
       <MessagesTopupSheet v-else-if="sheet === 'topup'" @close="closeSheet" />
       <MessagesResendSheet v-else-if="sheet === 'resend'" :guest-ids="resendIds" @close="closeSheet" @topup="openSheet('topup')" />
       <MessagesCatererSheet v-else-if="sheet === 'caterer'" @close="closeSheet" />
@@ -72,6 +80,7 @@ import MessagesStagePager from "@/components/event/guest-messages/MessagesStageP
 import { eventIso, gm, journeyItems, loadAll, PendingFilter, refresh } from "@/helpers/messaging/store";
 import { daysUntil, ddmmyyyy, JOURNEY } from "@/helpers/messaging/journey";
 import { takeComposeHandoff } from "@/helpers/search/handoff";
+import { AssistantDraft, takeAssistantDraft } from "@/helpers/assistant/handoff";
 import { Overview } from "@/helpers/messaging/types";
 
 const TABS = ["setup", "plan", "track", "pending", "inbox", "finish"] as const;
@@ -100,7 +109,7 @@ export default defineComponent({
     MessagesStagePager,
   },
   data() {
-    return { handoffIds: [] as number[], resendIds: [] as number[], poll: 0 };
+    return { handoffIds: [] as number[], resendIds: [] as number[], poll: 0, assistantDraft: null as AssistantDraft | null, draftNonce: 0 };
   },
   computed: {
     state() {
@@ -173,6 +182,10 @@ export default defineComponent({
     eventId() {
       this.load();
     },
+    /** The assistant can hand a draft over while this page is already open. */
+    "$route.query.from"(v: unknown) {
+      if (v === "assistant") this.takeAssistant();
+    },
   },
   async mounted() {
     const raw = String(this.$route.params.tab || "");
@@ -180,6 +193,7 @@ export default defineComponent({
       const ids = takeComposeHandoff(this.eventId);
       this.handoffIds = ids || [];
     }
+    if (this.$route.query.from === "assistant") this.takeAssistant();
     await this.load();
     this.applyLegacy(raw);
     // replies and auto-updates arrive from the webhook; keep the inbox count fresh while the page is open
@@ -218,11 +232,24 @@ export default defineComponent({
     openSheet(name: string, key?: string) {
       this.$router.push({ path: this.$route.path, query: { ...this.$route.query, sheet: name, ...(key ? { key } : { key: undefined }) } });
     },
+    /** Draft from the AI assistant: prefill the composer (the host still reviews and sends), then drop the marker from the URL. */
+    takeAssistant() {
+      const d = takeAssistantDraft(this.eventId);
+      if (d) {
+        this.assistantDraft = d;
+        this.draftNonce += 1;
+      }
+      const q = { ...this.$route.query };
+      delete q.from;
+      this.$router.replace({ path: this.$route.path, query: q });
+    },
     closeSheet() {
       const q = { ...this.$route.query };
       delete q.sheet;
       delete q.key;
+      delete q.from;
       this.handoffIds = [];
+      this.assistantDraft = null;
       this.resendIds = [];
       this.$router.replace({ path: this.$route.path, query: q });
     },

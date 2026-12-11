@@ -115,7 +115,7 @@
 </template>
 
 <script lang="ts">
-import { computed, defineComponent, onMounted, ref } from "vue";
+import { computed, defineComponent, onBeforeUnmount, onMounted, ref } from "vue";
 import { useStore } from "vuex";
 import TaskTimeline from "@/components/event/tasks/TaskTimeline.vue";
 import TaskList from "@/components/event/tasks/TaskList.vue";
@@ -134,6 +134,7 @@ import {
   TasksStateResponse,
 } from "@/helpers/tasks/types";
 import { notify } from "@/helpers/notify";
+import { ASSISTANT_DATA_EVENT } from "@/helpers/assistant/effects";
 
 export default defineComponent({
   name: "EventTasksView",
@@ -410,6 +411,14 @@ export default defineComponent({
     }
 
     onMounted(load);
+
+    /** A task confirmed in the AI assistant: reload quietly (tasks are not in the shared cache). */
+    function onAssistantData(e: Event) {
+      const d = (e as CustomEvent<{ resource?: string; eventId?: number }>).detail || {};
+      if (d.resource === "tasks" && (!d.eventId || d.eventId === eventId.value)) load();
+    }
+    onMounted(() => window.addEventListener(ASSISTANT_DATA_EVENT, onAssistantData));
+    onBeforeUnmount(() => window.removeEventListener(ASSISTANT_DATA_EVENT, onAssistantData));
 
     return {
       loading,

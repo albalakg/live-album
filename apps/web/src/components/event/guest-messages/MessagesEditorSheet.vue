@@ -181,6 +181,9 @@ export default defineComponent({
     itemKey: { type: String, required: true },
     isNew: { type: Boolean, default: false },
     guestIds: { type: Array as PropType<number[]>, default: () => [] },
+    /** Draft handed off from the AI assistant (server tokens like {{first_name}}). Never sent by itself. */
+    initialText: { type: String, default: "" },
+    initialAudience: { type: String as PropType<AudienceKey | "">, default: "" },
   },
   emits: ["close", "resend", "exceptions"],
   data() {
@@ -354,6 +357,11 @@ export default defineComponent({
       this.groupIds = [...(seg.group_ids || [])];
     } else {
       this.aud = this.guestIds.length ? "picked" : this.lib?.audience || "all";
+    }
+    if (this.isNew && this.initialText.trim()) {
+      // Assistant draft: prefilled but still "unsaved" (initial stays the template body), so the host reviews and sends.
+      this.text = toFriendly(this.initialText);
+      if (this.initialAudience) this.aud = this.initialAudience as AudienceKey;
     }
     const cfg = gm.overview?.settings.rsvp_config;
     this.rsvp = cfg ? JSON.parse(JSON.stringify(cfg)) : null;
