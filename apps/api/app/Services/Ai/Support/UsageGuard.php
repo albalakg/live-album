@@ -96,9 +96,12 @@ class UsageGuard
         ];
     }
 
+    /** Answered calls (daily cap + quota badge). A provider failure is not charged to the host's quota. */
     private function calls(int $user_id, AiFeature $feature, $since): int
     {
-        return (int) AiUsageLog::where('user_id', $user_id)->where('feature', $feature->name)->where('created_at', '>=', $since)->count();
+        return (int) AiUsageLog::where('user_id', $user_id)->where('feature', $feature->name)->where('created_at', '>=', $since)
+            ->where(fn ($q) => $q->whereNull('status')->orWhere('status', '!=', 'error'))
+            ->count();
     }
 
     private function assertRate(int $user_id, AiFeature $feature): void

@@ -173,7 +173,7 @@ class EventAssistantTest extends TestCase
         }
         $this->assertSame('event_assistant', $req->feature);
         $this->assertFalse($r->json('data.messages.1.free'));
-        $this->assertSame(1, AiUsageLog::where('feature', 'event_assistant')->where('user_id', $this->user->id)->count());
+        $this->assertSame(1, AiUsageLog::where('user_id', $this->user->id)->where('feature', 'event_assistant')->count());
     }
 
     public function test_disabled_assistant_answers_503(): void
@@ -305,7 +305,7 @@ class EventAssistantTest extends TestCase
         $this->assertStringContainsString('אין משימות', $this->say($thread, 'משימות באיחור')->json('data.messages.1.content'));
 
         $this->assertCount(0, $this->fake->requests, 'no model call');
-        $this->assertSame(0, AiUsageLog::where('feature', 'event_assistant')->count(), 'nothing counted against the quota');
+        $this->assertSame(0, AiUsageLog::where('user_id', $this->user->id)->where('feature', 'event_assistant')->count(), 'nothing counted against the quota');
         $this->assertSame(0, $r->json('data.quota.used_today'));
     }
 
@@ -522,7 +522,7 @@ class EventAssistantTest extends TestCase
 
         // deterministic answers still work (and still cost nothing)
         $this->say($thread, 'כמה אישרו הגעה?')->assertOk()->assertJsonPath('data.messages.1.free', true);
-        $this->assertSame(25, AiUsageLog::where('feature', 'event_assistant')->count());
+        $this->assertSame(25, AiUsageLog::where('user_id', $this->user->id)->where('feature', 'event_assistant')->count());
     }
 
     public function test_paid_plan_gets_the_higher_caps(): void
@@ -540,6 +540,20 @@ class EventAssistantTest extends TestCase
 
         $this->logCalls(74);
         $this->say($thread, 'ועוד שאלה פתוחה אחת בבקשה?')->assertStatus(429)->assertJsonPath('data.cap', 100);
+    }
+
+    public function test_failed_provider_calls_do_not_use_the_daily_quota(): void
+    {
+        $this->logCalls(24);
+        AiUsageLog::create([
+            'user_id' => $this->user->id, 'event_id' => $this->event->id, 'feature' => 'event_assistant', 'provider' => 'fake', 'model' => 'fake',
+            'status' => 'error', 'error_code' => 'ai_unavailable', 'input_tokens' => 0, 'output_tokens' => 0, 'cost_usd' => 0, 'created_at' => now(),
+        ]);
+        $this->fake->push('בטח.');
+        $thread = $this->newThread();
+
+        $r = $this->say($thread, 'מה דעתך על סדר היום של החתונה?')->assertOk();
+        $this->assertSame(25, $r->json('data.quota.used_today'), '24 answered + this one; the failed call is not charged');
     }
 
     public function test_monthly_cap_counts_earlier_days(): void
