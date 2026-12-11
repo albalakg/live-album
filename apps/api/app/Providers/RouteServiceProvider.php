@@ -78,6 +78,9 @@ class RouteServiceProvider extends ServiceProvider
             Route::prefix('api/events')
                 ->group(base_path('routes/groups/event_vendors.php'));
 
+            Route::prefix('api/events')
+                ->group(base_path('routes/groups/event_assistant.php'));
+
             Route::prefix('api/vendors')
                 ->group(base_path('routes/groups/vendors.php'));
 

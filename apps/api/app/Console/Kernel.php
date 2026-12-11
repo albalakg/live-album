@@ -22,6 +22,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('whatsapp:dispatch-scheduled')->everyMinute();
         $schedule->command('whatsapp-messaging:tick')->everyMinute()->withoutOverlapping();
         $schedule->command('icebreaker:purge')->hourly();
+        $schedule->command('assistant:prune')->dailyAt('03:40')->timezone('Asia/Jerusalem')->withoutOverlapping();
         $schedule->command('trivia:tick')->everyMinute();
         // Retention (Gal t142u): Classic 180 days / Premium 365 days after the event (subscriptions.storage_time).
         $schedule->command('event:disable')->dailyAt('20:00')->withoutOverlapping();

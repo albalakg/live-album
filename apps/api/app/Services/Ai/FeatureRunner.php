@@ -301,7 +301,7 @@ class FeatureRunner
                 throw new AiAuthorizationException('You do not have access to this event', 'ai_forbidden');
             }
         }
-        app(UsageGuard::class)->assert((int) $this->user->id, $this->feature);
+        app(UsageGuard::class)->assert((int) $this->user->id, $this->feature, $this->event?->id ? (int) $this->event->id : null);
 
         return ['user_id' => (int) $this->user->id, 'event_id' => $this->event?->id];
     }

@@ -57,6 +57,10 @@ Change models in `.env` (`AI_MODEL_*`), not in code.
   it reports one, else `config('ai.pricing')`), latency, steps, status, error code. **No prompts and no answers are stored.**
   Requests are sent with `store=false`, so xAI does not keep the conversation either.
 * Webhook features (`'system' => true`, e.g. `guest_parser`) run with `->asSystem()`, are logged to the event owner and have no caps.
+* `max_calls_per_day` (calendar day, app timezone) works like the monthly cap.
+* Per-plan caps: a feature may set `'tiers' => ['free' => [...caps], 'paid' => [...caps]]`. The plan comes from the event in scope
+  (`AiPlanResolver`: the event's order is ACTIVE and its `subscription_id` is in `ai.paid_subscriptions`, default `2,3` = Classic/Premium, env
+  `AI_PAID_SUBSCRIPTIONS`); anything unknown or failing = free. `UsageGuard::usage()` returns used/limits for a quota badge without counting.
 * Cost report: `SELECT feature, COUNT(*), SUM(cost_usd) FROM ai_usage_logs WHERE created_at >= '2026-12-01' GROUP BY feature;`
 
 ## Tools (assistant / MCP-style actions)
@@ -80,6 +84,17 @@ they accept, call `Ai::tools()->execute($name, $args, new AiToolContext($user, $
 Examples shipped: `get_event_summary`, `get_seating_overview` (read-only, counts only, no guest names/phones).
 
 ## Features already on the layer
+
+* `event_assistant` - the event AI assistant (`App\Services\Assistant`, routes `routes/groups/event_assistant.php`, UI `EventAssistant*.vue`).
+  * Free answers first: `InsightEngine` (~10 deterministic rules over `EventSnapshot`) and `FastPath` (days left, RSVP numbers, budget, seats, overdue
+    tasks, a reminder draft, "מצא לי צלם") never call the model and never count.
+  * The model gets static instructions + `EventSnapshot` (counts only: no guest names, phones, emails or ids, ~500 tokens, cached 5 min) + a
+    deterministic summary of older turns + the last `assistant.window_turns` turns. Tools: read `get_event_summary`, `get_seating_overview`,
+    `lookup_guest` (names on demand, never phones), `search_vendors`, `get_budget_breakdown`, `list_overdue_tasks`; write (cards, run only on confirm)
+    `add_guest`, `add_task`, `add_budget_item`, `save_vendor`, `open_seating_autotables`, `draft_guest_message` (never sends: hands the text to the
+    messaging screen's free-message composer).
+  * Caps: free 25/day + 150/month, paid 100/day + 1,000/month (env `AI_ASSISTANT_{FREE,PAID}_PER_{DAY,MONTH}`); kill switch `AI_ASSISTANT_ENABLED`.
+  * Tables `event_assistant_threads|messages|actions|insights_cache`; `assistant:prune` (daily) deletes chats idle for `ASSISTANT_RETENTION_DAYS` (90).
 
 * `seating_arrange` - `Seating\Ai\AiSeatingProvider` (smart arrange). Same prompt, same validation/repair as before.
 * `guest_parser` - `Messaging\Ai\AiReplyClassifier` (WhatsApp free-text replies). Same prompt and `sanitize()`; 8 s timeout, no retries, falls back to rules.

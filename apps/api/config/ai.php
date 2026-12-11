@@ -22,6 +22,7 @@ $feature = function (string $name, array $defaults) use ($int_env): array {
         // Hard override of the model for this feature (wins over the tier).
         'model' => env($key . 'MODEL') ?: null,
         'max_calls_per_month'  => $int_env($key . 'MAX_CALLS', $defaults['max_calls_per_month'] ?? null),
+        'max_calls_per_day'    => $int_env($key . 'MAX_CALLS_PER_DAY', $defaults['max_calls_per_day'] ?? null),
         'max_tokens_per_month' => $int_env($key . 'MAX_TOKENS', $defaults['max_tokens_per_month'] ?? null),
     ]);
 };
@@ -78,12 +79,19 @@ return [
         'timeout'              => null,   // seconds; null = xai.timeout
         'retries'              => null,   // null = xai.retries
         'max_calls_per_month'  => null,   // per user, this feature. null = unlimited
+        'max_calls_per_day'    => null,   // per user, this feature, calendar day (app timezone). null = unlimited
+        // Optional per-plan caps: ['free' => [...caps], 'paid' => [...caps]]. The plan comes from the event in scope
+        // (App\Services\Ai\Support\AiPlanResolver); anything unknown counts as free. Tier keys override the caps above.
+        'tiers'                => null,
         'max_tokens_per_month' => null,   // per user, this feature (input + output)
         'calls_per_minute'     => 20,     // per user, this feature. null = unlimited
         'system'               => false,  // true = may run without a signed-in user (webhooks); logged to the event owner, no caps
         'tools'                => [],     // allowlist of tool names (see App\Providers tool registration)
         'enabled'              => true,
     ],
+
+    // Subscriptions (orders.subscription_id) that count as a paid plan for per-plan AI caps. Default: Classic (2), Premium (3).
+    'paid_subscriptions' => array_values(array_filter(array_map('intval', explode(',', (string) env('AI_PAID_SUBSCRIPTIONS', '2,3'))))),
 
     // Per-user ceiling across ALL features (user-initiated runs only). null = off.
     'user_monthly_tokens' => $int_env('AI_USER_MONTHLY_TOKENS', 3000000),
@@ -112,6 +120,30 @@ return [
             'tier' => 'fast', 'max_output_tokens' => 2000, 'temperature' => 0.2, 'timeout' => 60,
             'max_calls_per_month' => 300, 'max_tokens_per_month' => 1500000,
             'tools' => ['get_event_summary', 'get_seating_overview'],
+        ]),
+        // Event AI assistant ("עוזר האירוע החכם", App\Services\Assistant). Deterministic answers (insights, numeric fast
+        // path) never reach this feature, so they never count. Caps per host by the plan of the event in scope.
+        'event_assistant' => $feature('event_assistant', [
+            'tier' => 'fast', 'max_output_tokens' => 900, 'temperature' => 0.2, 'timeout' => 45, 'retries' => 1,
+            'calls_per_minute' => 8,
+            'max_tokens_per_month' => 2000000,
+            'enabled' => filter_var(env('AI_ASSISTANT_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+            'tiers' => [
+                'free' => [
+                    'max_calls_per_day'   => $int_env('AI_ASSISTANT_FREE_PER_DAY', 25),
+                    'max_calls_per_month' => $int_env('AI_ASSISTANT_FREE_PER_MONTH', 150),
+                ],
+                'paid' => [
+                    'max_calls_per_day'   => $int_env('AI_ASSISTANT_PAID_PER_DAY', 100),
+                    'max_calls_per_month' => $int_env('AI_ASSISTANT_PAID_PER_MONTH', 1000),
+                ],
+            ],
+            'tools' => [
+                // read
+                'get_event_summary', 'get_seating_overview', 'lookup_guest', 'search_vendors', 'get_budget_breakdown', 'list_overdue_tasks',
+                // write: always returned as a card; run only after the host confirms
+                'add_guest', 'add_task', 'add_budget_item', 'draft_guest_message', 'save_vendor', 'open_seating_autotables',
+            ],
         ]),
         // WhatsApp free-text reply parser (App\Services\Messaging\Ai\AiReplyClassifier). Runs from a webhook: no user,
         // no caps (the WhatsApp quota governs it), short timeout and no retries so a slow model never stalls the inbox.
