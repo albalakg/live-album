@@ -46,7 +46,7 @@ class AddTaskTool extends AssistantWriteTool
             'pinned_due_date' => $args['due_date'] ?? null,
             'priority'        => 'medium',
             'source'          => EventTask::SOURCE_AI,
-            'ai_reason'       => 'נוסף מעוזר האירוע',
+            'ai_reason'       => 'נוסף על ידי ליאור, מפיקת האירוע',
         ]);
 
         return ['resource' => 'tasks', 'task' => ['id' => $task['id'] ?? null, 'title' => $task['title'] ?? $args['title'], 'due_date' => $task['due_date'] ?? null]];

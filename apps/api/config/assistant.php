@@ -1,7 +1,7 @@
 <?php
 
 /*
-| Event AI assistant ("עוזר האירוע החכם"). Model, caps and the tool allowlist live in config/ai.php
+| Event AI assistant ("ליאור · מפיקת האירוע שלך"). Model, caps and the tool allowlist live in config/ai.php
 | (features.event_assistant); this file holds the chat behaviour.
 */
 

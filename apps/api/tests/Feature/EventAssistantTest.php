@@ -505,6 +505,26 @@ class EventAssistantTest extends TestCase
         $this->assertSame(0, EventAssistantMessage::where('thread_id', $thread)->count());
     }
 
+    public function test_system_prompt_introduces_lior_the_event_producer_in_feminine_hebrew(): void
+    {
+        $this->fake->push('בטח.');
+        $thread = $this->newThread();
+        $this->say($thread, 'מי את ומה את יכולה לעשות בשבילי?')->assertOk();
+
+        $input = $this->fake->requests[0]->input;
+        $system = implode("\n", array_column(array_filter($input, fn ($m) => ($m['role'] ?? '') === 'system'), 'content'));
+        $this->assertStringContainsString('ליאור', $system);
+        $this->assertStringContainsString('מפיקת האירוע', $system);
+        $this->assertStringContainsString('feminine form', $system);
+        $this->assertStringNotContainsString('עוזר האירוע', $system);
+    }
+
+    public function test_disabled_message_names_lior(): void
+    {
+        config(['ai.features.event_assistant.enabled' => false]);
+        $this->api('GET', '/assistant/bootstrap')->assertStatus(503)->assertJsonPath('message', 'ליאור, מפיקת האירוע, כבויה כרגע');
+    }
+
     // ───────────── quotas ─────────────
 
     public function test_free_plan_daily_cap_blocks_the_model_but_not_deterministic_answers(): void

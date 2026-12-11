@@ -51,7 +51,7 @@ class AddBudgetItemTool extends AssistantWriteTool
             'category_id' => $categoryId,
             'mode'        => 'fixed',
             'status'      => 'idea',
-            'note'        => 'נוסף מעוזר האירוע',
+            'note'        => 'נוסף על ידי ליאור, מפיקת האירוע',
         ]);
 
         return ['resource' => 'budget', 'expense' => ['id' => $expense['id'], 'title' => $expense['title'], 'planned' => $expense['planned']]];

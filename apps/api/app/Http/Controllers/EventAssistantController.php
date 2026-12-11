@@ -7,7 +7,7 @@ use App\Services\Assistant\AssistantService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
-/** Event AI assistant ("עוזר האירוע החכם"). All routes: auth:api, event access checked in AssistantService. */
+/** Event AI assistant ("ליאור · מפיקת האירוע שלך"). All routes: auth:api, event access checked in AssistantService. */
 class EventAssistantController extends Controller
 {
     use SeatingResponses;

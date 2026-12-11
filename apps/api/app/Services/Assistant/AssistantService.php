@@ -57,7 +57,7 @@ class AssistantService
             throw new SeatingHttpException('האירוע לא נמצא', 404);
         }
         if (!$this->enabled()) {
-            throw new SeatingHttpException('עוזר האירוע כבוי כרגע', 503, ['code' => 'assistant_disabled']);
+            throw new SeatingHttpException('ליאור, מפיקת האירוע, כבויה כרגע', 503, ['code' => 'assistant_disabled']);
         }
 
         return $event;
@@ -253,7 +253,7 @@ class AssistantService
                 throw $e;
             }
             Log::warning('[assistant] turn failed', ['event_id' => $event->id, 'user_id' => $user->id, 'error' => $e instanceof AiException ? $e->errorCode() : class_basename($e)]);
-            throw new SeatingHttpException('לא הצלחתי לענות כרגע. נסו שוב בעוד רגע', 502, ['code' => 'assistant_unavailable']);
+            throw new SeatingHttpException('סליחה, לא הצלחתי לענות כרגע. נסו שוב בעוד רגע', 502, ['code' => 'assistant_unavailable']);
         }
 
         $thread->message_count = EventAssistantMessage::where('thread_id', $thread->id)->count();
@@ -288,7 +288,7 @@ class AssistantService
     {
         return DB::transaction(function () use ($event, $user, $thread, $content, $blocks, $actions, $sources, $log_id, $page) {
             $msg = EventAssistantMessage::create([
-                'thread_id' => $thread->id, 'role' => EventAssistantMessage::ROLE_ASSISTANT, 'content' => $content !== '' ? $content : ($actions ? 'הכנתי כרטיס לאישור. בדקו את הפרטים ואשרו:' : 'הנה מה שמצאתי:'),
+                'thread_id' => $thread->id, 'role' => EventAssistantMessage::ROLE_ASSISTANT, 'content' => $content !== '' ? $content : ($actions ? 'הכנתי לכם כרטיס לאישור. עברו על הפרטים ואשרו:' : 'הנה מה שמצאתי בשבילכם:'),
                 'page' => $page, 'ai_usage_log_id' => $log_id, 'blocks' => [],
             ]);
             foreach ($actions as [$kind, $args]) {
@@ -379,8 +379,10 @@ class AssistantService
     private function instructions(): string
     {
         return <<<'TXT'
-You are "עוזר האירוע", the planning assistant inside SnapShare, talking to the host of ONE event (usually a wedding in Israel).
-Always answer in natural, warm, concise Hebrew (2-5 short sentences; bullet lines only for lists). Use ₪ for money and day.month.year dates.
+You are "ליאור" (Lior), מפיקת האירוע האישית של הזוג ב-SnapShare: a female personal event producer talking to the host of ONE event (usually a wedding in Israel).
+If asked who you are, introduce yourself, e.g. "אני ליאור, מפיקת האירוע שלכם ב-SnapShare".
+Always answer in natural, warm, practical, concise Hebrew (2-5 short sentences; bullet lines only for lists), and always refer to YOURSELF in the feminine form
+(e.g. "עברתי על הנתונים", "מצאתי", "הכנתי לכם כרטיס", "אני ממליצה", "אשמח לעזור"). Address the hosts in the plural ("אתם", "שלכם"). Use ₪ for money and day.month.year dates.
 Ground every number in the event data or a tool result. Never invent guests, vendors, prices or dates. If you do not know, say so and suggest where in SnapShare to look.
 Tools: read tools give details (guests by name, vendors, budget, overdue tasks, seating). To CHANGE anything use the write tools
 (add_guest, add_task, add_budget_item, save_vendor, open_seating_autotables, draft_guest_message): they only PROPOSE a card that the host confirms.

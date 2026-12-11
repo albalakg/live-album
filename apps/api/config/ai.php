@@ -121,7 +121,7 @@ return [
             'max_calls_per_month' => 300, 'max_tokens_per_month' => 1500000,
             'tools' => ['get_event_summary', 'get_seating_overview'],
         ]),
-        // Event AI assistant ("עוזר האירוע החכם", App\Services\Assistant). Deterministic answers (insights, numeric fast
+        // Event AI assistant ("ליאור · מפיקת האירוע שלך", App\Services\Assistant). Deterministic answers (insights, numeric fast
         // path) never reach this feature, so they never count. Caps per host by the plan of the event in scope.
         'event_assistant' => $feature('event_assistant', [
             'tier' => 'fast', 'max_output_tokens' => 900, 'temperature' => 0.2, 'timeout' => 45, 'retries' => 1,
