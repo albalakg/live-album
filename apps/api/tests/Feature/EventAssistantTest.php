@@ -406,9 +406,9 @@ class EventAssistantTest extends TestCase
         $this->assertStringContainsString('{{first_name}}', $text);
         $this->assertStringContainsString('{{rsvp_link}}', $text);
 
-        $res = $this->api('POST', "/assistant/actions/{$card['action_id']}/confirm", ['edits' => ['text' => 'היי {{first_name}}, מחכים לתשובה: {{rsvp_link}}', 'audience' => 'maybe']])->assertOk();
+        $res = $this->api('POST', "/assistant/actions/{$card['action_id']}/confirm", ['edits' => ['text' => 'היי {{first_name}}, מחכים לתשובה: {{rsvp_link}}', 'audience' => 'coming']])->assertOk();
         $this->assertFalse($res->json('data.result.sent'));
-        $this->assertSame(['key' => 'custom_manual', 'audience' => 'maybe', 'text' => 'היי {{first_name}}, מחכים לתשובה: {{rsvp_link}}'], $res->json('data.result.handoff'));
+        $this->assertSame(['key' => 'custom_manual', 'audience' => 'coming', 'text' => 'היי {{first_name}}, מחכים לתשובה: {{rsvp_link}}'], $res->json('data.result.handoff'));
         $this->assertSame($before, $this->messagingRows(), 'no send, campaign or queued message was created');
     }
 

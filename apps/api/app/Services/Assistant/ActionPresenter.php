@@ -14,7 +14,7 @@ class ActionPresenter
 {
     private const SIDES = ['bride' => 'צד הכלה', 'groom' => 'צד החתן', 'shared' => 'משותף'];
     private const STATUSES = ['pending' => 'ממתין לתשובה', 'confirmed' => 'אישר הגעה', 'maybe' => 'אולי', 'declined' => 'לא מגיע'];
-    private const AUDIENCES = ['pending' => 'מי שעוד לא אישר', 'maybe' => 'מי שענה אולי', 'coming' => 'מי שאישר הגעה', 'declined' => 'מי שלא מגיע', 'all' => 'כל האורחים'];
+    private const AUDIENCES = ['pending' => 'מי שעוד לא אישר (כולל "אולי")', 'coming' => 'מי שאישר הגעה', 'declined' => 'מי שלא מגיע', 'all' => 'כל המוזמנים'];
     private const TASK_CATEGORIES = [
         'plan' => 'תכנון', 'venue' => 'אולם', 'food' => 'אוכל', 'media' => 'צילום', 'music' => 'מוזיקה', 'decor' => 'עיצוב',
         'guests' => 'אורחים', 'ritual' => 'טקס', 'attire' => 'לבוש', 'logi' => 'לוגיסטיקה', 'content' => 'תוכן', 'day' => 'יום האירוע', 'after' => 'אחרי',

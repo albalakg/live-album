@@ -10,7 +10,7 @@ use App\Services\Ai\Tools\AiToolContext;
  */
 class DraftGuestMessageTool extends AssistantWriteTool
 {
-    public const AUDIENCES = ['pending', 'maybe', 'coming', 'declined', 'all'];
+    public const AUDIENCES = ['pending', 'coming', 'declined', 'all']; // same keys as the messaging composer (pending = no answer + maybe)
 
     public function name(): string
     {
@@ -19,7 +19,7 @@ class DraftGuestMessageTool extends AssistantWriteTool
 
     public function description(): string
     {
-        return 'Propose a WhatsApp message draft for a guest audience (pending = did not answer yet). Write warm, short Hebrew. Use {{first_name}} for the guest\'s first name and {{rsvp_link}} for their personal RSVP link. It is never sent from here: the host reviews it in the messaging screen.';
+        return 'Propose a WhatsApp message draft for a guest audience (pending = did not answer yet or answered maybe). Write warm, short Hebrew. Use {{first_name}} for the guest\'s first name and {{rsvp_link}} for their personal RSVP link. It is never sent from here: the host reviews it in the messaging screen.';
     }
 
     public function parameters(): array
