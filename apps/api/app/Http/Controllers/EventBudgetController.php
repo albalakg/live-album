@@ -42,6 +42,11 @@ class EventBudgetController extends Controller
         return $this->respond('Budget updated', fn () => $this->service()->updateBudget($event_id, Auth::id(), $data));
     }
 
+    public function reset(int $event_id)
+    {
+        return $this->respond('Budget reset', fn () => $this->service()->resetBudget($event_id, Auth::id()));
+    }
+
     public function storeCategory(int $event_id, Request $request)
     {
         $data = $request->validate([

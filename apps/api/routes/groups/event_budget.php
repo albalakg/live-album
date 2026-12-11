@@ -7,6 +7,8 @@ Route::group(['middleware' => 'auth:api'], function () {
     Route::get('{event_id}/budget', [EventBudgetController::class, 'index'])->whereNumber('event_id');
     Route::patch('{event_id}/budget', [EventBudgetController::class, 'update'])->whereNumber('event_id');
 
+    Route::post('{event_id}/budget/reset', [EventBudgetController::class, 'reset'])->whereNumber('event_id');
+
     Route::post('{event_id}/budget/categories', [EventBudgetController::class, 'storeCategory'])->whereNumber('event_id');
     Route::patch('{event_id}/budget/categories/{category_id}', [EventBudgetController::class, 'updateCategory'])
         ->whereNumber('event_id')->whereNumber('category_id');

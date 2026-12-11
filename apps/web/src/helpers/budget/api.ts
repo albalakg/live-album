@@ -18,6 +18,10 @@ export const budgetApi = {
   state: (eventId: number) =>
     axios.get(base(eventId)).then((r) => unwrap<BudgetStateResponse>(r)),
 
+  /** "Start from scratch": clears expenses, payments, quotes and categories; returns the fresh state. */
+  reset: (eventId: number) =>
+    axios.post(`${base(eventId)}/reset`).then((r) => unwrap<BudgetStateResponse>(r)),
+
   update: (eventId: number, payload: Record<string, unknown>) =>
     axios.patch(base(eventId), payload).then((r) => unwrap<BudgetStateResponse>(r)),
 

@@ -12,6 +12,8 @@ use App\Models\EventBudgetPayment;
 use App\Models\EventBudgetQuote;
 use App\Models\EventGuest;
 use App\Models\EventGuestGroup;
+use App\Models\EventVendor;
+use Illuminate\Support\Facades\DB;
 use App\Services\Events\EventService;
 use App\Services\Guests\GuestCrmService;
 use App\Services\Users\UserService;
@@ -116,6 +118,51 @@ class BudgetService
             $budget->forecast = array_merge($budget->forecast ?? [], $data['forecast']);
         }
         $budget->save();
+
+        return $this->state($eventId, $userId);
+    }
+
+    /**
+     * "Start from scratch": clears the event's expenses (with their quotes and payments), categories and the
+     * tasks created from payments, and resets the budget settings (total, applied template, reserve, venue
+     * minimums, forecast) to their defaults. Gifts and group gift averages are income data, not template
+     * items, so they are kept. Vendors linked to a deleted expense stay in "my vendors" and are only unlinked
+     * (event_vendors.budget_expense_id -> null). Returns the fresh budget state.
+     */
+    public function resetBudget(int $eventId, int $userId): array
+    {
+        $event = $this->assertAccess($eventId, $userId);
+        $budget = $this->getOrCreateBudget($eventId);
+
+        DB::transaction(function () use ($event, $budget, $userId) {
+            $expenses = EventBudgetExpense::where('budget_id', $budget->id)->with('payments')->lockForUpdate()->get();
+            $expenseIds = $expenses->pluck('id')->all();
+
+            foreach ($expenses as $expense) {
+                foreach ($expense->payments as $payment) {
+                    $this->taskSync->destroyLinkedTask($event, $payment, $userId);
+                }
+            }
+
+            if ($expenseIds) {
+                EventVendor::where('event_id', $event->id)
+                    ->whereIn('budget_expense_id', $expenseIds)
+                    ->update(['budget_expense_id' => null]);
+                EventBudgetQuote::whereIn('expense_id', $expenseIds)->delete();
+                EventBudgetPayment::whereIn('expense_id', $expenseIds)->delete();
+                EventBudgetExpense::where('budget_id', $budget->id)->whereIn('id', $expenseIds)->delete();
+            }
+            EventBudgetCategory::where('budget_id', $budget->id)->delete();
+
+            $budget->forceFill([
+                'total' => 0,
+                'template_key' => null,
+                'reserve_pct' => null,
+                'guaranteed' => null,
+                'min_billed' => null,
+                'forecast' => null,
+            ])->save();
+        });
 
         return $this->state($eventId, $userId);
     }

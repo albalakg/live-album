@@ -88,3 +88,12 @@ export function markStarted(eventId: number): void {
     /* private mode: the start screen simply shows again */
   }
 }
+
+/** After "start from scratch" the event's budget is fresh again, so the start screen may show. */
+export function clearStarted(eventId: number): void {
+  try {
+    localStorage.removeItem(STARTED_KEY + eventId);
+  } catch {
+    /* private mode: nothing stored */
+  }
+}

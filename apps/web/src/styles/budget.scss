@@ -108,6 +108,16 @@
   .btn-ghost:hover {
     border-color: var(--ink);
   }
+  /* Secondary "start from scratch" in the page header: quiet, dark text + dark icon on the light page. */
+  .btn-reset {
+    color: var(--ink);
+  }
+  .btn-reset:hover {
+    color: var(--bad);
+    border-color: var(--bad);
+    background: var(--bad-bg);
+  }
+
   .btn-sm {
     padding: 6px 12px;
     font-size: 0.82rem;

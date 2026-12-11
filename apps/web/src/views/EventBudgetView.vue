@@ -14,6 +14,16 @@
           </p>
         </div>
         <div class="head-actions">
+          <button
+            v-if="state && !loading && !showStart"
+            type="button"
+            class="btn btn-ghost btn-reset"
+            :disabled="resetBusy"
+            @click="openReset"
+          >
+            <span v-html="ICONS.trash" />
+            התחל מאפס
+          </button>
           <button type="button" class="btn btn-ghost" @click="onExport">ייצוא לאקסל</button>
           <button
             v-show="showAddExpense && !showStart"
@@ -378,6 +388,20 @@
       @secondary="runPending('replace')"
     />
 
+    <!-- Reset the budget and go back to the start screen -->
+    <BudgetModal
+      :open="modal === 'reset'"
+      title="להתחיל את התקציב מאפס?"
+      :lede="resetBody"
+      submit-label="איפוס והתחלה מאפס"
+      danger-confirm
+      title-id="budget-reset-title"
+      :error="modalError"
+      :busy="resetBusy"
+      @close="closeModal"
+      @submit="confirmReset"
+    />
+
     <!-- Confirm -->
     <BudgetModal
       :open="modal === 'confirm'"
@@ -405,6 +429,7 @@ import BudgetModal from "@/components/event/budget/BudgetModal.vue";
 import { budgetApi } from "@/helpers/budget/api";
 import {
   loadMyTemplates,
+  clearStarted,
   markStarted,
   snapshotBudget,
   storeMyTemplates,
@@ -449,7 +474,8 @@ type ModalKind =
   | "category"
   | "confirm"
   | "save-template"
-  | "apply-mode";
+  | "apply-mode"
+  | "reset";
 
 type PendingApply =
   | { kind: "system"; payload: Record<string, unknown> }
@@ -522,6 +548,7 @@ export default defineComponent({
     const confirmBody = ref("");
     const confirmLabel = ref("אישור");
     const confirmDanger = ref(false);
+    const resetBusy = ref(false);
     let confirmFn: (() => void) | null = null;
 
     const eventId = computed(() => store.getters["event/getEvent"]?.id as number | undefined);
@@ -1021,6 +1048,49 @@ export default defineComponent({
       }
     };
 
+    const resetBody = computed(() => {
+      const s = state.value;
+      const n = s?.expenses.length || 0;
+      const pays = s ? allPayments(s).length : 0;
+      const parts = [
+        n ? `${n} הוצאות` : "",
+        s?.categories.length ? `${s.categories.length} קטגוריות` : "",
+        pays ? `${pays} תשלומים (כולל המשימות שנוצרו מהם)` : "",
+      ].filter(Boolean);
+      const what = parts.length ? parts.join(", ") + " יימחקו" : "הגדרות התקציב יאופסו";
+      return (
+        `${what}. ` +
+        "גם התקציב הכולל, התבנית שנבחרה והעדפות התחזית יאופסו. " +
+        "המתנות שנרשמו והספקים ששמרתם ב״ספקים״ נשארים (הקישור של ספק להוצאה מתנתק). " +
+        "אחרי האיפוס תחזרו למסך הבחירה, ושם אפשר להתחיל מאפס או לבחור תבנית אחרת. אי אפשר לשחזר את מה שנמחק."
+      );
+    });
+
+    const openReset = () => {
+      modalError.value = "";
+      modal.value = "reset";
+    };
+
+    const confirmReset = async () => {
+      const id = eventId.value;
+      if (!id || resetBusy.value) return;
+      resetBusy.value = true;
+      modalError.value = "";
+      try {
+        const fresh = await budgetApi.reset(id);
+        clearStarted(id);
+        startedFlag.value = false;
+        seedBudget(id, fresh); // also marks vendors "mine" / recommendations stale (linked expenses are gone)
+        closeModal();
+        setTab("overview");
+        notify({ type: "success", text: "התקציב אופס. בחרו איך להתחיל מחדש." });
+      } catch (e) {
+        modalError.value = (e as { message?: string })?.message || "האיפוס נכשל. נסו שוב.";
+      } finally {
+        resetBusy.value = false;
+      }
+    };
+
     const startBlank = () => {
       if (!eventId.value) return;
       markStarted(eventId.value);
@@ -1226,6 +1296,10 @@ export default defineComponent({
       requestApply,
       runPending,
       startBlank,
+      resetBusy,
+      resetBody,
+      openReset,
+      confirmReset,
       openSaveTemplate,
       saveMyTemplate,
       removeMyTemplate,
