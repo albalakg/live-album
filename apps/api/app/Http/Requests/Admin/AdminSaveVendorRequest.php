@@ -11,6 +11,8 @@ class AdminSaveVendorRequest extends SaveVendorProfileRequest
         return parent::rules() + [
             'status' => 'nullable|in:' . implode(',', (array) config('vendors.vendor_statuses')),
             'verified' => 'nullable|boolean',
+            'listing_source' => 'nullable|in:self_registered,public_index',
+            'public_source_note' => 'nullable|string|max:255',
         ];
     }
 }

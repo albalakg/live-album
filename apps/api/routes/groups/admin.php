@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminEventController;
 use App\Http\Controllers\Admin\AdminSessionController;
 use App\Http\Controllers\Admin\AdminUserController;
+use App\Http\Controllers\Admin\AdminVendorClaimController;
 use App\Http\Controllers\Admin\AdminVendorController;
 use Illuminate\Support\Facades\Route;
 
@@ -36,6 +37,10 @@ Route::middleware(['auth:api', 'admin', 'throttle:admin'])->group(function () {
     Route::patch('vendors/{id}', [AdminVendorController::class, 'update'])->whereNumber('id');
     Route::post('vendors/{id}/status', [AdminVendorController::class, 'status'])->whereNumber('id');
     Route::delete('vendors/{id}', [AdminVendorController::class, 'destroy'])->whereNumber('id');
+
+    Route::get('vendor-claim-requests', [AdminVendorClaimController::class, 'index']);
+    Route::post('vendor-claim-requests/{id}/approve', [AdminVendorClaimController::class, 'approve'])->whereNumber('id');
+    Route::post('vendor-claim-requests/{id}/reject', [AdminVendorClaimController::class, 'reject'])->whereNumber('id');
 
     Route::get('audit-logs', [AdminAuditLogController::class, 'index']);
 });

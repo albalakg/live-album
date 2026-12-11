@@ -38,6 +38,9 @@ class AdminVendorService
         if (!empty($f['category'])) {
             $q->whereHas('category', fn (Builder $c) => $c->where('key', $f['category']));
         }
+        if (!empty($f['listing_source'])) {
+            $q->where('listing_source', $f['listing_source']);
+        }
         if (isset($f['demo']) && $f['demo'] !== '') {
             $q->where('is_demo', (bool) $f['demo']);
         }
@@ -78,6 +81,7 @@ class AdminVendorService
             'region_name' => VendorReference::regionName($v->region),
             'status' => $v->status,
             'source' => $v->source,
+            'listing_source' => $v->listing_source ?: Vendor::LISTING_SELF_REGISTERED,
             'is_demo' => (bool) $v->is_demo,
             'verified' => $v->verified_at !== null,
             'price_from' => $v->price_from,
@@ -135,6 +139,8 @@ class AdminVendorService
             'years_active' => $v->years_active,
             'response_hours' => $v->response_hours,
             'rejection_reason' => $v->rejection_reason,
+            'public_source_note' => $v->public_source_note,
+            'pending_claim_requests' => $v->claimRequests()->where('status', 'pending')->count(),
             'areas' => $v->areas->pluck('region')->unique()->values()->all(),
             'styles' => $v->tags->where('kind', 'style')->pluck('value')->values()->all(),
             'event_types' => $v->tags->where('kind', 'event_type')->pluck('value')->values()->all(),
@@ -153,6 +159,7 @@ class AdminVendorService
             'name' => $v->name, 'status' => $v->status, 'category_id' => $v->category_id, 'city' => $v->city,
             'price_from' => $v->price_from, 'price_on_request' => (bool) $v->price_on_request, 'phone' => $v->phone,
             'verified' => $v->verified_at !== null,
+            'listing_source' => $v->listing_source,
         ];
     }
 
@@ -163,6 +170,7 @@ class AdminVendorService
             'status' => $status,
             'source' => 'admin',
             'verified_at' => !empty($data['verified']) ? now() : null,
+        ] + $this->listingFields($data) + [
             'approved_at' => $status === Vendor::STATUS_ACTIVE ? now() : null,
             'approved_by' => $status === Vendor::STATUS_ACTIVE ? $admin->id : null,
         ]);
@@ -179,12 +187,26 @@ class AdminVendorService
         if (array_key_exists('verified', $data)) {
             $system['verified_at'] = $data['verified'] ? ($v->verified_at ?? now()) : null;
         }
+        $system += $this->listingFields($data);
         $v = $this->writer->save($v, $data, $system);
         [$b, $a] = AdminAuditLogger::diff($before, $this->snapshot($v));
         $a['fields'] = array_values(array_keys($data));
         $this->audit->record($admin, 'vendor.update', 'vendor', $v->id, $b, $a);
 
         return $this->detail($v->id);
+    }
+
+    /** listing_source / public_source_note are admin-only: the public signup request never carries them. */
+    private function listingFields(array $data): array
+    {
+        $out = [];
+        foreach (['listing_source', 'public_source_note'] as $key) {
+            if (array_key_exists($key, $data)) {
+                $out[$key] = $data[$key] ?? ($key === 'listing_source' ? Vendor::LISTING_SELF_REGISTERED : null);
+            }
+        }
+
+        return $out;
     }
 
     public function setStatus(User $admin, int $id, string $status, ?string $reason = null): array

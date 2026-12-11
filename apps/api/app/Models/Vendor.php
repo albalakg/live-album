@@ -18,13 +18,16 @@ class Vendor extends Model
     public const STATUS_SUSPENDED = 'suspended';
     public const STATUS_REJECTED = 'rejected';
 
+    public const LISTING_SELF_REGISTERED = 'self_registered';
+    public const LISTING_PUBLIC_INDEX = 'public_index';
+
     public const UNIT_EVENT = 'event';
     public const UNIT_HEAD = 'head';
 
     protected $fillable = [
         'owner_user_id', 'slug', 'name', 'category_id', 'tagline', 'bio', 'phone', 'whatsapp', 'email', 'website',
         'instagram', 'city', 'region', 'lat', 'lng', 'price_from', 'price_on_request', 'price_unit', 'capacity_min',
-        'capacity_max', 'years_active', 'status', 'source', 'is_demo', 'verified_at', 'featured_until', 'rating_avg',
+        'capacity_max', 'years_active', 'status', 'source', 'listing_source', 'public_source_note', 'is_demo', 'verified_at', 'featured_until', 'rating_avg',
         'rating_count', 'response_hours', 'rejection_reason', 'submitted_at', 'approved_at', 'approved_by',
     ];
 
@@ -111,6 +114,17 @@ class Vendor extends Model
         }
 
         return array_values(array_unique($regions));
+    }
+
+    /** Unverified listing built from public information; the business never registered on SnapShare. */
+    public function isIndexListing(): bool
+    {
+        return $this->listing_source === self::LISTING_PUBLIC_INDEX;
+    }
+
+    public function claimRequests(): HasMany
+    {
+        return $this->hasMany(VendorClaimRequest::class);
     }
 
     public function isFeatured(): bool

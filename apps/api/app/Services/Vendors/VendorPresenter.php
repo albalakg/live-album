@@ -29,8 +29,10 @@ class VendorPresenter
             'tier' => $tier,
             'rating' => $v->rating_count ? round((float) $v->rating_avg, 1) : null,
             'reviews' => (int) $v->rating_count,
-            'verified' => $v->verified_at !== null,
-            'featured' => $v->isFeatured(),
+            'verified' => !$v->isIndexListing() && $v->verified_at !== null,
+            'listing_source' => $v->listing_source ?: Vendor::LISTING_SELF_REGISTERED,
+            'is_index_listing' => $v->isIndexListing(),
+            'featured' => !$v->isIndexListing() && $v->isFeatured(),
             'is_demo' => (bool) $v->is_demo,
             'cover' => optional($v->media->first())->path,
             'match' => $score ? [
@@ -93,6 +95,8 @@ class VendorPresenter
                 'status' => $v->status,
                 'price_on_request' => (bool) $v->price_on_request,
                 'is_demo' => (bool) $v->is_demo,
+                'listing_source' => $v->listing_source ?: Vendor::LISTING_SELF_REGISTERED,
+                'is_index_listing' => $v->isIndexListing(),
                 'category' => $v->category
                     ? ['key' => $v->category->key, 'name' => $v->category->name_he, 'icon' => $v->category->icon, 'color' => $v->category->color]
                     : null,
