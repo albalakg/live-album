@@ -94,6 +94,7 @@ export interface VendorCardData {
   reviews?: number | null;
   match?: { total?: number; reasons?: string[] } | null;
   busy?: boolean;
+  is_index_listing?: boolean;
   mine?: unknown;
 }
 

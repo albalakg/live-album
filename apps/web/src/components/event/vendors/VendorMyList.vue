@@ -30,6 +30,7 @@
             <span v-else class="b">ספק שהוסר מהקטלוג</span>
             <span :class="['pill', STATUS_META[it.status].pill]">{{ STATUS_META[it.status].label }}</span>
             <span v-if="it.vendor?.is_demo" class="pill pill-mute">דוגמה</span>
+            <span v-if="it.vendor?.is_index_listing" class="pill pill-mute">אינדקס · לא מאומת</span>
           </div>
           <div class="small muted">
             {{ it.vendor?.category?.name }}<template v-if="it.vendor?.city"> · {{ it.vendor.city }}</template>

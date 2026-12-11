@@ -13,6 +13,7 @@
         :toggling="togglingId === detail.vendor.id"
         :back-tab="backTab"
         @inquire="openInquiry"
+        @claim="claimOpen = true"
         @toggle-save="toggleSave"
         @error="onError"
       />
@@ -115,6 +116,7 @@
       @close="closeInquiry"
       @submit="sendInquiry"
     />
+    <VendorClaimModal v-if="detail" :open="claimOpen" :vendor="detail.vendor" @close="claimOpen = false" />
     <VendorMineEditModal :open="!!editing" :item="editing" :busy="editBusy" :error="editError" @close="editing = null" @save="saveEdit" />
   </div>
 </template>
@@ -130,6 +132,7 @@ import VendorMyList from "@/components/event/vendors/VendorMyList.vue";
 import VendorProfilePanel from "@/components/event/vendors/VendorProfilePanel.vue";
 import VendorPrefsModal from "@/components/event/vendors/VendorPrefsModal.vue";
 import VendorInquiryModal from "@/components/event/vendors/VendorInquiryModal.vue";
+import VendorClaimModal from "@/components/event/vendors/VendorClaimModal.vue";
 import VendorMineEditModal from "@/components/event/vendors/VendorMineEditModal.vue";
 import { vendorsApi } from "@/helpers/vendors/api";
 import { useCachedResource } from "@/composables/useCachedResource";
@@ -179,6 +182,7 @@ export default defineComponent({
     VendorProfilePanel,
     VendorPrefsModal,
     VendorInquiryModal,
+    VendorClaimModal,
     VendorMineEditModal,
   },
   setup() {
@@ -234,6 +238,7 @@ export default defineComponent({
     const prefsBusy = ref(false);
     const prefsError = ref("");
 
+    const claimOpen = ref(false);
     const inquiryOpen = ref(false);
     const inquiryPackage = ref<number | null>(null);
     const inquiryBusy = ref(false);
@@ -459,7 +464,7 @@ export default defineComponent({
     return {
       ICONS, TABS, eventId, vendorId, tab, presetCategory, backTab, loading, meta, recs, mine, detail,
       detailLoading, detailError, catalogRef, togglingId, mineBusyId, prefsOpen, prefsBusy, prefsError,
-      inquiryOpen, inquiryPackage, inquiryBusy, inquiryError, inquirySent, editing, editBusy, editError,
+      claimOpen, inquiryOpen, inquiryPackage, inquiryBusy, inquiryError, inquirySent, editing, editBusy, editError,
       ledeText, onError, setTab, browse, toggleSave, savePrefs, openInquiry, closeInquiry, sendInquiry,
       setStatus, removeMine, openEdit, saveEdit, linkBudget,
     };

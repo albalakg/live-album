@@ -3,6 +3,8 @@ import type {
   AiSearchResponse,
   CatalogFilters,
   CatalogResponse,
+  ClaimRequestPayload,
+  ClaimRequestResponse,
   InquiryResponse,
   MyVendorItem,
   MyVendorsResponse,
@@ -77,6 +79,10 @@ export const vendorsApi = {
 
   remove: (eventId: number, id: number) =>
     axios.delete(`${base(eventId)}/mine/${id}`).then((r) => unwrap<{ deleted: boolean }>(r)),
+
+  /** Public: a business owner (signed in or not) asks to claim or remove an unverified index listing. Nothing is emailed. */
+  claimRequest: (vendorId: number, payload: ClaimRequestPayload) =>
+    axios.post(`vendors/${vendorId}/claim-request`, payload).then((r) => unwrap<ClaimRequestResponse>(r)),
 
   linkBudget: (eventId: number, id: number) =>
     axios

@@ -1411,6 +1411,7 @@
     display: grid;
     place-items: center;
     padding: 16px;
+    padding-top: 68px; /* the site header sits above the event content: keep the dialog's title clear of it */
   }
   .modal {
     background: var(--card);
@@ -1418,7 +1419,7 @@
     border-radius: 22px;
     max-width: 560px;
     width: 100%;
-    max-height: 92vh;
+    max-height: calc(100vh - 84px);
     overflow: auto;
     padding: 26px;
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
@@ -1488,6 +1489,137 @@
       width: 36px;
       height: 36px;
     }
+  }
+
+  /* Unverified index listings ("פרופיל אינדקס · לא מאומת"): built from public information, no photos, no prices.
+     Contrast: badge = dark text on a light chip, cover = light text/icon on the dark category color,
+     note box = dark text on a light surface, segmented toggle = dark on light, light on dark when selected. */
+  .badge.badge-index {
+    background: #fffcfa;
+    color: #161310;
+    border: 1.5px solid #161310;
+    white-space: normal;
+    line-height: 1.25;
+    text-align: start;
+    font-weight: 800;
+    svg {
+      flex: none;
+      color: #161310;
+    }
+  }
+  .vp-hero .badge.badge-index {
+    background: #fffcfa;
+    color: #161310;
+  }
+  .cover.cover-index {
+    height: 140px;
+    padding-top: 46px;
+    align-content: center;
+    row-gap: 6px;
+    background-image: radial-gradient(circle at 80% 14%, rgba(243, 217, 168, 0.2), transparent 55%),
+      linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0 50%, transparent 50%);
+    .cover-ic svg {
+      width: 42px;
+      height: 42px;
+    }
+    .cover-cat {
+      color: #f3e6d4;
+      font-size: 13.5px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      text-align: center;
+    }
+    .tl {
+      max-width: calc(100% - 66px);
+      flex-wrap: wrap;
+    }
+  }
+  .idx-price {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--ink2);
+  }
+  .idx-note {
+    background: var(--soft);
+    border: 1px solid #bfb3a5;
+    border-inline-start: 5px solid var(--ink);
+    color: var(--ink);
+    margin-bottom: 16px;
+    .idx-note-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      h2 {
+        font-size: 16px;
+        font-weight: 900;
+        margin: 0;
+        color: var(--ink);
+      }
+    }
+    .idx-note-ic svg {
+      width: 22px;
+      height: 22px;
+      color: var(--ink);
+    }
+    p {
+      color: var(--ink2);
+      font-size: 14.5px;
+      margin: 0 0 12px;
+    }
+    .idx-note-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      .btn {
+        white-space: normal;
+        line-height: 1.3;
+        text-align: center;
+      }
+    }
+  }
+  .seg {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 4px;
+    margin-bottom: 8px;
+  }
+  .seg-btn {
+    border-radius: 10px;
+    padding: 10px 8px;
+    min-height: 44px;
+    font-weight: 800;
+    font-size: 14px;
+    line-height: 1.25;
+    text-align: center;
+    background: transparent;
+    color: var(--ink);
+    transition: background 0.15s, color 0.15s;
+  }
+  .seg-btn:hover {
+    background: #e0d8cc;
+    color: var(--ink);
+  }
+  .seg-btn.on,
+  .seg-btn.on:hover {
+    background: var(--ink);
+    color: #fff;
+  }
+  .seg-btn:focus-visible {
+    outline: 3px solid #dc5b66;
+    outline-offset: 2px;
+  }
+  .seg-help {
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+  .claim-fine {
+    text-align: center;
+    margin-top: 8px;
   }
 
   @media (max-width: 1100px) {
@@ -1563,6 +1695,19 @@
     .two {
       grid-template-columns: 1fr;
     }
+    .seg {
+      grid-template-columns: 1fr;
+    }
+    /* The site header sits above the event content on small screens: start the sheet below it so the title is never covered. */
+    .modal-bg {
+      padding-top: 84px;
+    }
+    .modal {
+      max-height: calc(100vh - 100px);
+    }
+    .idx-note .idx-note-actions .btn {
+      width: 100%;
+    }
     .vp-hero {
       min-height: 180px;
       h1 {
@@ -1582,4 +1727,9 @@
       animation: none !important;
     }
   }
+}
+
+/* While a vendors dialog is open, the floating assistant button would sit on top of its fields (it lives above the page content). */
+body:has(.vendors-ui .modal-bg) .ea-fab.assistant-ui {
+  display: none !important;
 }

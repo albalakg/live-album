@@ -1,6 +1,25 @@
 export type VendorEventStatus = "saved" | "sent" | "quote" | "booked" | "declined";
 export type PriceUnit = "event" | "head";
 
+export type ListingSource = "self_registered" | "public_index";
+export type ClaimRequestType = "claim" | "removal";
+
+export interface ClaimRequestPayload {
+  type: ClaimRequestType;
+  contact_name: string;
+  contact_email: string;
+  contact_phone?: string | null;
+  proof_url?: string | null;
+  notes?: string | null;
+}
+
+export interface ClaimRequestResponse {
+  id: number;
+  type: ClaimRequestType;
+  status: "pending" | "approved" | "rejected";
+  duplicate: boolean;
+}
+
 export interface VendorCategoryRef {
   key: string;
   name: string;
@@ -55,6 +74,9 @@ export interface VendorCardData {
   verified: boolean;
   featured: boolean;
   is_demo: boolean;
+  /** self_registered = the vendor joined SnapShare; public_index = unverified listing built from public information. */
+  listing_source: ListingSource;
+  is_index_listing: boolean;
   cover: string | null;
   match: VendorMatchSummary | null;
   busy: boolean;
@@ -200,6 +222,8 @@ export interface MyVendorItem {
     status: string;
     price_on_request: boolean;
     is_demo: boolean;
+    listing_source?: ListingSource;
+    is_index_listing?: boolean;
     category: VendorCategoryRef | null;
   } | null;
 }

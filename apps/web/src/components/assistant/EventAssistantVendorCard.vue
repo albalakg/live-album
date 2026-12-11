@@ -48,6 +48,7 @@ export default defineComponent({
       return [this.vendor.category?.name, this.vendor.city || this.vendor.region_name].filter(Boolean).join(" · ");
     },
     price(): string {
+      if (this.vendor.is_index_listing && !this.vendor.price_from) return "תמחור מול הספק · לא מאומת";
       if (this.vendor.price_on_request || !this.vendor.price_from) return "מחיר לפי הצעה";
       return "החל מ-" + Number(this.vendor.price_from).toLocaleString("he-IL") + " ₪";
     },
