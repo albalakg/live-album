@@ -48,6 +48,7 @@ import LoadingPage from "@/components/library/app/LoadingPage.vue";
 import HostAssist from "@/components/library/app/HostAssist.vue";
 import { defineComponent } from "vue";
 import Auth from "@/helpers/Auth";
+import { isAssistantEnabled } from "@/helpers/features";
 import { perfMark, perfMeasure } from "@/helpers/cache/perf";
 
 export default defineComponent({
@@ -103,11 +104,20 @@ export default defineComponent({
     hideHostAssist(): boolean {
       const path = this.$route.path;
       return (
+        this.assistantOwnsCorner ||
         path === "/event/page" ||
         path.startsWith("/event/page/") ||
         path === "/event/save-the-date" ||
         path.startsWith("/event/save-the-date/")
       );
+    },
+
+    /** Event dashboard pages with the AI assistant: its FAB owns the bottom-left corner and the drawer links to human help. */
+    assistantOwnsCorner(): boolean {
+      const path = this.$route.path;
+      if (!(path === "/event" || path.startsWith("/event/"))) return false;
+      if (path.includes("uploads") || path.includes("full-screen")) return false;
+      return isAssistantEnabled() && Number(this.$store.getters["event/getEvent"]?.id || 0) > 0 && !this.$store.getters["event/isPreview"];
     },
 
     toastPosition(): string {

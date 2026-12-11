@@ -38,3 +38,15 @@ export function isSearchEnabled(): boolean {
   if (flag === "false") return false;
   return process.env.NODE_ENV === "development" || process.env.VUE_APP_ENV === "local";
 }
+
+/**
+ * Event AI assistant (floating "עוזר האירוע" + drawer). Insights and numeric answers are free; open questions use the AI quota.
+ * ON for local/dev builds unless VUE_APP_ASSISTANT_ENABLED=false; other builds need =true.
+ * The server enforces AI_ASSISTANT_ENABLED regardless of this.
+ */
+export function isAssistantEnabled(): boolean {
+  const flag = process.env.VUE_APP_ASSISTANT_ENABLED;
+  if (flag === "true") return true;
+  if (flag === "false") return false;
+  return process.env.NODE_ENV === "development" || process.env.VUE_APP_ENV === "local";
+}

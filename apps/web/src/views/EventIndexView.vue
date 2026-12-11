@@ -46,6 +46,11 @@
           <router-view></router-view>
         </transition>
       </div>
+      <!-- Teleported: fixed positioning must be relative to the viewport, not a transformed page wrapper. -->
+      <Teleport v-if="assistantOn" to="body">
+        <EventAssistantFab />
+        <EventAssistantDrawer :event-id="eventId" />
+      </Teleport>
     </div>
     <SearchCommandPalette
       v-if="searchOn"
@@ -62,7 +67,9 @@
 import Sidebar from "@/components/library/app/SideBar.vue";
 import MobileScrollBar from "@/components/library/app/MobileScrollBar.vue";
 import { defineComponent } from "vue";
-import { isSearchEnabled, isSeatingEnabled, isWhatsAppMessagingEnabled } from "@/helpers/features";
+import { isAssistantEnabled, isSearchEnabled, isSeatingEnabled, isWhatsAppMessagingEnabled } from "@/helpers/features";
+import EventAssistantFab from "@/components/assistant/EventAssistantFab.vue";
+import EventAssistantDrawer from "@/components/assistant/EventAssistantDrawer.vue";
 import SearchCommandPalette from "@/components/search/SearchCommandPalette.vue";
 import SearchTriggerButton from "@/components/search/SearchTriggerButton.vue";
 import { IMobileScrollBarItem } from "@/helpers/interfaces";
@@ -101,6 +108,8 @@ export default defineComponent({
     MobileScrollBar,
     SearchCommandPalette,
     SearchTriggerButton,
+    EventAssistantFab,
+    EventAssistantDrawer,
   },
 
   data() {
@@ -153,6 +162,10 @@ export default defineComponent({
     },
     searchOn(): boolean {
       return isSearchEnabled() && this.eventId > 0 && !this.$store.getters["event/isPreview"];
+    },
+    /** AI assistant: FAB + drawer on the regular dashboard pages (not full-screen modes or host preview). */
+    assistantOn(): boolean {
+      return isAssistantEnabled() && this.eventId > 0 && !this.$store.getters["event/isPreview"];
     },
     seatingOn(): boolean {
       return isSeatingEnabled();
