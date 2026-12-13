@@ -464,6 +464,13 @@ export default defineComponent({
 });
 </script>
 
+<!-- The tasks UI is built on the shared .gs-ui kit (gs-btn, gs-card, gs-input, gs-select…). That kit is a global
+     stylesheet: every view that uses it MUST import it itself, otherwise a direct load / refresh of this route renders
+     unstyled (it used to be bundled only into the Guests/Seating route chunks). scripts/audit-global-styles.mjs enforces this. -->
+<style lang="scss">
+@import "@/styles/guests-seating.scss";
+</style>
+
 <style scoped lang="scss">
 .tasks-page {
   padding: 18px 20px 40px;
@@ -551,8 +558,13 @@ export default defineComponent({
   color: #fff;
 }
 .search {
+  width: auto; // .gs-input is width:100%; keep it flexible inside the toolbar row
   min-width: 160px;
   flex: 1;
+}
+.toolbar .gs-select {
+  width: auto;
+  min-width: 150px;
 }
 .loading {
   text-align: center;

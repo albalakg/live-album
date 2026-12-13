@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "vue-cli-service serve",
     "serve": "vue-cli-service serve",
-    "build": "vue-cli-service build",
+    "audit:styles": "node scripts/audit-global-styles.mjs",
+    "build": "node scripts/audit-global-styles.mjs && vue-cli-service build",
     "lint": "vue-cli-service lint"
   },
   "dependencies": {
