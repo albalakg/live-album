@@ -14,7 +14,7 @@ html:not([data-auth="in"]) .auth-user { display: none !important; }
 .mobile-menu .mobile-hello + .btn { margin-top: 8px; margin-bottom: 8px; }
 @media (max-width: 1180px) { .nav-hello { display: none !important; } }
 
-/* HERO ART: transparent looping video (WebM VP9 + alpha), still poster on Safari/iOS and reduced motion */
+/* HERO ART: transparent looping video (WebM VP9 + alpha). Safari/iOS play a packed MP4 restored on canvas. Still poster for reduced motion. */
 .hero-art {
   position: relative;
   width: min(100%, 560px);
@@ -26,11 +26,20 @@ html:not([data-auth="in"]) .auth-user { display: none !important; }
   background: radial-gradient(closest-side, var(--glow), transparent 75%);
   filter: blur(8px);
 }
-.hero-loop, .hero-loop-still {
+.hero-loop, .hero-loop-still, .hero-loop-canvas {
   width: 100%; height: 100%; object-fit: contain; display: block;
   background: transparent;
 }
-.hero-loop[hidden], .hero-loop-still[hidden] { display: none; }
+.hero-loop.hero-loop-source {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.01;
+  pointer-events: none;
+}
+.hero-loop-canvas { position: relative; z-index: 1; }
+.hero-loop[hidden], .hero-loop-still[hidden], .hero-loop-canvas[hidden] { display: none; }
 
 /* EVENTS (per event type) */
 .ev-panel {

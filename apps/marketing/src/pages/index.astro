@@ -146,12 +146,21 @@ const CAPABILITIES = [
           muted
           loop
           playsinline
+          webkit-playsinline
           preload="auto"
           poster="/media/hero-event-loop-poster.webp"
           aria-hidden="true"
         >
           <source src="/media/hero-event-loop.webm" type="video/webm" />
         </video>
+        <canvas
+          class="hero-loop-canvas"
+          id="hero-loop-canvas"
+          width="720"
+          height="720"
+          aria-hidden="true"
+          hidden
+        ></canvas>
         <img
           class="hero-loop-still"
           id="hero-loop-still"
@@ -163,24 +172,146 @@ const CAPABILITIES = [
           hidden
         />
         <script is:inline>
-          /* WebM with alpha plays in Chrome, Edge and Firefox. Safari (and every iOS browser, all WebKit)
-             would paint the transparent parts black, so they get the still poster instead.
-             Reduced motion also gets the still. */
+          /* WebM with alpha plays in Chrome, Edge, Firefox and Android.
+             Safari and every iOS browser drop WebM alpha, so they play a packed
+             H.264 file (color + alpha mask) and the canvas restores transparency.
+             Reduced motion keeps the still poster. Mobile autoplay is retried
+             when the hero is on screen, the tab is visible, or the user taps. */
           (function () {
             var video = document.getElementById("hero-loop");
             var still = document.getElementById("hero-loop-still");
+            var canvas = document.getElementById("hero-loop-canvas");
             if (!video || !still) return;
+
             var ua = navigator.userAgent || "";
             var iOS = /iP(hone|ad|od)/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
             var safari = /AppleWebKit/.test(ua) && !/Chrome|Chromium|CriOS|Edg|OPR|Android|FxiOS/.test(ua);
             var reduced = false;
             try { reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
-            if (iOS || safari || reduced) {
+
+            function showStill() {
               video.removeAttribute("autoplay");
-              while (video.firstChild) video.removeChild(video.firstChild);
-              video.load();
+              try { video.pause(); } catch (e) {}
               video.hidden = true;
+              video.classList.remove("hero-loop-source");
+              if (canvas) canvas.hidden = true;
               still.hidden = false;
+            }
+
+            function kick() {
+              if (reduced || video.hidden) return;
+              video.muted = true;
+              video.defaultMuted = true;
+              video.playsInline = true;
+              video.setAttribute("muted", "");
+              video.setAttribute("playsinline", "");
+              video.setAttribute("webkit-playsinline", "");
+              var play = video.play();
+              if (play && play.catch) play.catch(function () {});
+            }
+
+            if (reduced) {
+              showStill();
+              return;
+            }
+
+            var canvasReady = false;
+            var drawing = false;
+
+            function startCanvas() {
+              if (!canvas || !canvas.getContext || canvasReady) return;
+              canvasReady = true;
+              video.hidden = false;
+              video.classList.add("hero-loop-source");
+              video.removeAttribute("poster");
+              while (video.firstChild) video.removeChild(video.firstChild);
+              video.src = "/media/hero-event-loop-packed.mp4";
+              video.load();
+              canvas.hidden = false;
+              still.hidden = false;
+
+              var ctx = canvas.getContext("2d", { willReadFrequently: true });
+              var scratch = document.createElement("canvas");
+              var sctx = scratch.getContext("2d", { willReadFrequently: true });
+              if (!ctx || !sctx) {
+                showStill();
+                return;
+              }
+
+              function draw() {
+                if (video.readyState < 2 || !video.videoWidth) return;
+                var w = Math.floor(video.videoWidth / 2);
+                var h = video.videoHeight;
+                if (!w || !h) return;
+                if (canvas.width !== w || canvas.height !== h) {
+                  canvas.width = w;
+                  canvas.height = h;
+                }
+                if (scratch.width !== w || scratch.height !== h) {
+                  scratch.width = w;
+                  scratch.height = h;
+                }
+                ctx.drawImage(video, 0, 0, w, h, 0, 0, w, h);
+                var frame = ctx.getImageData(0, 0, w, h);
+                sctx.drawImage(video, w, 0, w, h, 0, 0, w, h);
+                var mask = sctx.getImageData(0, 0, w, h);
+                var px = frame.data;
+                var mx = mask.data;
+                for (var i = 0; i < px.length; i += 4) {
+                  px[i + 3] = (mx[i] + mx[i + 1] + mx[i + 2]) / 3;
+                }
+                ctx.putImageData(frame, 0, 0);
+                still.hidden = true;
+              }
+
+              function tick() {
+                if (!drawing) return;
+                draw();
+                if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(tick);
+                else requestAnimationFrame(tick);
+              }
+
+              function startDraw() {
+                if (drawing) return;
+                drawing = true;
+                tick();
+              }
+
+              video.addEventListener("playing", startDraw);
+              video.addEventListener("loadeddata", function () {
+                draw();
+                startDraw();
+                kick();
+              });
+              video.addEventListener("error", showStill);
+              kick();
+            }
+
+            if (iOS || safari) startCanvas();
+            else {
+              kick();
+              var fallback = function () {
+                if (!canvasReady) startCanvas();
+              };
+              video.addEventListener("error", fallback);
+              var source = video.querySelector("source");
+              if (source) source.addEventListener("error", fallback);
+            }
+
+            function resume() {
+              if (document.hidden) return;
+              kick();
+            }
+            document.addEventListener("visibilitychange", resume);
+            window.addEventListener("pageshow", resume);
+            ["pointerdown", "touchstart", "keydown"].forEach(function (type) {
+              window.addEventListener(type, resume, { passive: true });
+            });
+            if ("IntersectionObserver" in window) {
+              var io = new IntersectionObserver(function (entries) {
+                if (entries.some(function (entry) { return entry.isIntersecting; })) resume();
+              }, { threshold: 0.1 });
+              io.observe(video.parentNode || video);
             }
           })();
         </script>
