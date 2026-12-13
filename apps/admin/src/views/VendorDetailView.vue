@@ -8,7 +8,7 @@ import VendorEditorForm from "@/components/VendorEditorForm.vue";
 import VendorReasonDialog from "@/components/VendorReasonDialog.vue";
 import { AdminApiError } from "@/api/admin-client";
 import { useEnvResource } from "@/composables/use-env-resource";
-import { VENDOR_STATUS_LABELS } from "@/helpers/admin-labels";
+import { LISTING_SOURCE_LABELS, VENDOR_STATUS_LABELS } from "@/helpers/admin-labels";
 import { formatDateTime, formatNumber } from "@/helpers/format-date";
 import { useMutationGuardStore } from "@/stores/mutation-guard-store";
 import { useSessionStore } from "@/stores/session-store";
@@ -183,9 +183,20 @@ function typeName(key: string): string {
       <section class="panel">
         <div class="panel-head">
           <h2 class="panel-title">פרטי הספק</h2>
-          <StatusBadge kind="vendor" :status="vendor.status" />
+          <span class="panel-head-badges">
+            <span v-if="vendor.listing_source === 'public_index'" class="badge badge-index">אינדקס · לא מאומת</span>
+            <StatusBadge kind="vendor" :status="vendor.status" />
+          </span>
         </div>
         <p v-if="vendor.is_demo" class="vendor-note">ספק דוגמה (נתונים מזויפים לפיתוח מקומי).</p>
+        <p v-if="vendor.listing_source === 'public_index'" class="vendor-note vendor-note-index">
+          <span class="badge badge-index">אינדקס · לא מאומת</span>
+          הפרופיל נבנה ממידע פומבי ובעל העסק לא נרשם בעצמו.
+        </p>
+        <p v-if="vendor.pending_claim_requests" class="vendor-note">
+          יש {{ formatNumber(vendor.pending_claim_requests) }} בקשות בעלות / הסרה שממתינות לבדיקה ·
+          <router-link :to="{ path: '/vendor-claims', query: { vendor_id: String(vendor.id) } }">לבקשות של הספק</router-link>
+        </p>
         <p v-if="vendor.rejection_reason" class="vendor-note">סיבה: {{ vendor.rejection_reason }}</p>
         <div class="kv-list" style="padding: 8px 18px 18px">
           <div class="kv-row">
@@ -226,6 +237,17 @@ function typeName(key: string): string {
           <div class="kv-row">
             <span class="kv-label">חבילות</span>
             <span class="kv-value">{{ vendor.packages.map((p) => p.name).join(" · ") || "—" }}</span>
+          </div>
+          <div class="kv-row">
+            <span class="kv-label">סוג הפרופיל</span>
+            <span class="kv-value">
+              {{ LISTING_SOURCE_LABELS[vendor.listing_source] ?? vendor.listing_source }}
+              <template v-if="vendor.verified"> · מאומת</template>
+            </span>
+          </div>
+          <div class="kv-row">
+            <span class="kv-label">הערת מקור (פנימי)</span>
+            <span class="kv-value">{{ vendor.public_source_note || "—" }}</span>
           </div>
           <div class="kv-row">
             <span class="kv-label">מקור</span>

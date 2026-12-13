@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { reactive, watch } from "vue";
-import type { AdminVendorFull, AdminVendorMeta, AdminVendorPackage, VendorPriceUnit } from "@/types/admin-vendors";
+import type { AdminVendorFull, AdminVendorMeta, AdminVendorPackage, VendorListingSource, VendorPriceUnit } from "@/types/admin-vendors";
 
 const props = defineProps<{
   meta: AdminVendorMeta;
@@ -43,6 +43,8 @@ const form = reactive({
   blockedText: "",
   verified: false,
   status: "active",
+  listing_source: "self_registered" as VendorListingSource,
+  public_source_note: "",
 });
 
 function fill(v: AdminVendorFull | null) {
@@ -71,6 +73,8 @@ function fill(v: AdminVendorFull | null) {
   form.blockedText = (v?.blocked_dates ?? []).join("\n");
   form.verified = v?.verified ?? false;
   form.status = "active";
+  form.listing_source = v?.listing_source ?? "self_registered";
+  form.public_source_note = v?.public_source_note ?? "";
 }
 
 watch(() => props.vendor, fill, { immediate: true });
@@ -133,6 +137,8 @@ function submit() {
       .map((d) => d.trim())
       .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)),
     verified: form.verified,
+    listing_source: form.listing_source,
+    public_source_note: blank(form.public_source_note),
   };
   if (props.creating) payload.status = form.status;
   emit("submit", payload);
@@ -294,6 +300,35 @@ function submit() {
       <textarea v-model="form.blockedText" class="field-control" rows="3" dir="ltr" />
       <span v-if="err('blocked_dates')" class="field-error">{{ err("blocked_dates") }}</span>
     </label>
+
+    <fieldset class="span-2 listing-fieldset">
+      <legend>מקור הפרופיל</legend>
+      <div class="listing-fields">
+        <label>
+          <span class="field-label">סוג הפרופיל</span>
+          <select v-model="form.listing_source" class="field-control" data-field="listing_source">
+            <option value="self_registered">רישום עצמי (העסק נרשם או נמסר לבעליו)</option>
+            <option value="public_index">פרופיל אינדקס · לא מאומת (ממידע פומבי)</option>
+          </select>
+          <span v-if="err('listing_source')" class="field-error">{{ err("listing_source") }}</span>
+        </label>
+        <label>
+          <span class="field-label">הערת מקור פנימית (לא מוצגת באתר)</span>
+          <input
+            v-model="form.public_source_note"
+            class="field-control"
+            data-field="public_source_note"
+            maxlength="255"
+            placeholder="למשל: אתר העסק / אינסטגרם, תאריך האיסוף"
+          />
+          <span v-if="err('public_source_note')" class="field-error">{{ err("public_source_note") }}</span>
+        </label>
+      </div>
+      <p class="listing-hint">
+        פרופיל אינדקס מוצג למארגנים עם התגית «פרופיל אינדקס · לא מאומת» ועם אפשרות לבעל העסק לקחת בעלות או לבקש הסרה.
+        אחרי אישור בקשת בעלות: לשנות כאן ל«רישום עצמי» ולסמן «ספק מאומת».
+      </p>
+    </fieldset>
 
     <label class="check-row">
       <input v-model="form.verified" type="checkbox" />

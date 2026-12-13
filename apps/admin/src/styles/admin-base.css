@@ -1325,3 +1325,307 @@ select.field-control:hover {
 a.action-button {
   text-decoration: none;
 }
+
+/* Vendor index listings + claim / removal requests (בקשות בעלות והסרה) */
+.nav-link-sub {
+  margin-inline-start: 14px;
+  font-size: 0.9rem;
+}
+
+.nav-count {
+  margin-inline-start: auto;
+  min-width: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--admin-gold);
+  color: var(--admin-ink);
+  font-size: 0.76rem;
+  font-weight: 800;
+  line-height: 20px;
+  text-align: center;
+}
+
+.nav-link:hover .nav-count,
+.nav-link:focus-visible .nav-count,
+.nav-link.is-active .nav-count {
+  background: var(--admin-gold);
+  color: var(--admin-ink);
+}
+
+.nav-count-inline {
+  margin-inline-start: 4px;
+}
+
+.badge-index {
+  background: #efe4cc;
+  color: #3d2f12;
+  white-space: nowrap;
+}
+
+.badge-claim-claim {
+  background: #e3e8f4;
+  color: #1d2a4a;
+}
+
+.badge-claim-removal {
+  background: var(--admin-prod-soft);
+  color: var(--admin-prod);
+}
+
+.badge-claim-pending {
+  background: #efe4cc;
+  color: #3d2f12;
+}
+
+.badge-claim-approved {
+  background: var(--admin-live-soft);
+  color: var(--admin-on-live);
+}
+
+.badge-claim-rejected {
+  background: var(--admin-sand);
+  color: var(--admin-ink);
+}
+
+.filter-group-label {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--admin-muted);
+}
+
+.panel-head-badges {
+  display: inline-flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.vendor-note-index {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.vendor-note a {
+  color: #3d2f12;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.listing-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+
+.listing-hint {
+  margin: 10px 0 0;
+  font-size: 0.86rem;
+  color: var(--admin-muted);
+}
+
+.claim-intro {
+  margin: -6px 0 16px;
+  color: var(--admin-muted);
+  font-size: 0.92rem;
+  max-width: 900px;
+}
+
+.claim-vendor-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: var(--admin-sand);
+  color: var(--admin-ink);
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+
+.claim-small-button {
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 0.84rem;
+}
+
+.claim-list {
+  display: grid;
+  gap: 14px;
+}
+
+.claim-card {
+  padding: 16px 18px;
+}
+
+.claim-card-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.claim-card-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.claim-vendor-link {
+  font-weight: 800;
+  font-size: 1.05rem;
+  color: var(--admin-ink);
+}
+
+a.claim-vendor-link:hover,
+a.claim-vendor-link:focus-visible {
+  text-decoration: underline;
+  color: var(--admin-ink);
+}
+
+.claim-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--admin-muted);
+  font-size: 0.88rem;
+}
+
+.claim-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 18px;
+}
+
+.claim-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.claim-field .kv-value {
+  overflow-wrap: anywhere;
+}
+
+.claim-field a,
+.claim-review-info a {
+  color: var(--admin-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.claim-field a:hover,
+.claim-review-info a:hover {
+  color: var(--admin-ink);
+}
+
+.claim-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.claim-message {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--admin-ivory);
+  color: var(--admin-ink);
+  white-space: pre-line;
+}
+
+.claim-message .kv-label {
+  margin-inline-end: 4px;
+}
+
+.claim-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--admin-line);
+}
+
+.claim-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.claim-card-foot .claim-small-button {
+  margin-inline-start: auto;
+}
+
+.claim-review-info {
+  margin: 0;
+  color: var(--admin-ink);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.claim-pagination {
+  margin-top: 14px;
+}
+
+.claim-note-field {
+  display: block;
+  margin: 0 0 14px;
+}
+
+.claim-note-hint {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.8rem;
+  color: var(--admin-muted);
+}
+
+@media (max-width: 900px) {
+  .claim-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .listing-fields {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 860px) {
+  .nav-link-sub {
+    margin-inline-start: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .claim-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .claim-card-foot .claim-small-button {
+    margin-inline-start: 0;
+  }
+}
+
+/* Tables scroll inside their panel on narrow screens instead of widening the page. */
+.panel:has(> .data-table) {
+  overflow-x: auto;
+}
+
+
+/* The existing mobile rule sets one column, but the sidebar and main are both pinned to grid-row 2,
+   so they stayed side by side and squeezed the content on phones. Let them stack. */
+@media (max-width: 860px) {
+  .admin-sidebar,
+  .admin-main {
+    grid-row: auto;
+  }
+
+  .admin-sidebar {
+    padding: 16px 14px;
+  }
+}

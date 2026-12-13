@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, watch } from "vue";
+import { computed, onMounted, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { storeToRefs } from "pinia";
 import EnvironmentSwitch from "@/components/EnvironmentSwitch.vue";
 import MutationConfirmDialog from "@/components/MutationConfirmDialog.vue";
+import { useClaimQueueStore } from "@/stores/claim-queue-store";
 import { useEnvironmentStore } from "@/stores/environment-store";
 import { useSessionStore } from "@/stores/session-store";
 import { useToastStore } from "@/stores/toast-store";
@@ -13,12 +14,14 @@ const router = useRouter();
 const environment = useEnvironmentStore();
 const session = useSessionStore();
 const toast = useToastStore();
+const claimQueue = useClaimQueueStore();
 const { isProd, meta, current } = storeToRefs(environment);
 const { isSignedIn, me } = storeToRefs(session);
 
 const section = computed(() => {
   if (route.path.startsWith("/users")) return "users";
   if (route.path.startsWith("/events")) return "events";
+  if (route.path.startsWith("/vendor-claims")) return "vendor-claims";
   if (route.path.startsWith("/vendors")) return "vendors";
   if (route.path.startsWith("/login")) return "login";
   return "dashboard";
@@ -30,6 +33,11 @@ watch([isSignedIn, current], () => {
   if (!isSignedIn.value && route.name !== "login") {
     router.replace({ name: "login", query: { redirect: route.fullPath } });
   }
+});
+
+onMounted(() => claimQueue.refresh());
+watch([isSignedIn, current, () => route.fullPath], () => {
+  claimQueue.refresh();
 });
 
 async function signOut() {
@@ -118,6 +126,18 @@ async function signOut() {
             <path d="M9.5 20v-5h5v5" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
           </svg>
           ספקים
+        </router-link>
+        <router-link
+          class="nav-link nav-link-sub"
+          :class="{ 'is-active': section === 'vendor-claims' }"
+          to="/vendor-claims"
+        >
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 3.5l7 2.8v5.2c0 4.3-2.9 7.6-7 9-4.1-1.4-7-4.7-7-9V6.3l7-2.8z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+            <path d="M9 12l2.2 2.2L15.5 10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          בקשות בעלות והסרה
+          <span v-if="claimQueue.pending" class="nav-count" :aria-label="`${claimQueue.pending} בקשות ממתינות`">{{ claimQueue.pending }}</span>
         </router-link>
       </nav>
 

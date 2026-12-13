@@ -5,6 +5,7 @@ import EventsListView from "@/views/EventsListView.vue";
 import LoginView from "@/views/LoginView.vue";
 import UserDetailView from "@/views/UserDetailView.vue";
 import UsersListView from "@/views/UsersListView.vue";
+import VendorClaimsView from "@/views/VendorClaimsView.vue";
 import VendorDetailView from "@/views/VendorDetailView.vue";
 import VendorsListView from "@/views/VendorsListView.vue";
 import { useSessionStore } from "@/stores/session-store";
@@ -19,6 +20,7 @@ const router = createRouter({
     { path: "/events", name: "events", component: EventsListView },
     { path: "/events/:id", name: "event-detail", component: EventDetailView, props: true },
     { path: "/vendors", name: "vendors", component: VendorsListView },
+    { path: "/vendor-claims", name: "vendor-claims", component: VendorClaimsView },
     { path: "/vendors/new", name: "vendor-new", component: VendorDetailView, props: { id: "new" } },
     { path: "/vendors/:id(\\d+)", name: "vendor-detail", component: VendorDetailView, props: true },
     { path: "/:pathMatch(.*)*", redirect: "/" },
