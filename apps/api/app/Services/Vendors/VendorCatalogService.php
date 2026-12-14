@@ -116,6 +116,54 @@ class VendorCatalogService
             ->with(['category', 'areas', 'tags', 'media']);
     }
 
+    /**
+     * Plain text search: case-insensitive substring (utf8mb4_unicode_ci) of $term in any text we hold on the vendor:
+     * name, tagline, bio, city, region key, website, Instagram, slug, category key / Hebrew name, service-area regions and
+     * cities, style / event-type tags (keys and Hebrew names), package names and features, media captions.
+     * Hebrew region / style / event-type names are mapped to their keys. Contact details (phone, email) are not searched.
+     * Grouped as one OR block, so it combines with the other filters via AND.
+     */
+    private function applyTextSearch(Builder $q, string $term): void
+    {
+        $like = '%' . addcslashes($term, '\\%_') . '%';
+        $contains = fn (?string $haystack) => $haystack !== null && mb_stripos($haystack, $term) !== false;
+        $regionKeys = [];
+        foreach (VendorReference::regions() as $key => $info) {
+            if ($contains((string) $key) || $contains($info['name'] ?? null)) {
+                $regionKeys[] = (string) $key;
+            }
+        }
+        $styleKeys = array_keys(array_filter(VendorReference::styles(), fn ($name, $key) => $contains((string) $key) || $contains((string) $name), ARRAY_FILTER_USE_BOTH));
+        $typeKeys = array_keys(array_filter(VendorReference::eventTypes(), fn ($name, $key) => $contains((string) $key) || $contains((string) $name), ARRAY_FILTER_USE_BOTH));
+
+        $q->where(function (Builder $w) use ($like, $regionKeys, $styleKeys, $typeKeys) {
+            foreach (['name', 'tagline', 'bio', 'city', 'region', 'website', 'instagram', 'slug'] as $col) {
+                $w->orWhere($col, 'like', $like);
+            }
+            $w->orWhereHas('category', fn (Builder $c) => $c->where('key', 'like', $like)->orWhere('name_he', 'like', $like));
+            $w->orWhereHas('areas', function (Builder $a) use ($like, $regionKeys) {
+                $a->where('city', 'like', $like)->orWhere('region', 'like', $like);
+                if ($regionKeys) {
+                    $a->orWhereIn('region', $regionKeys);
+                }
+            });
+            if ($regionKeys) {
+                $w->orWhereIn('region', $regionKeys);
+            }
+            $w->orWhereHas('tags', function (Builder $t) use ($like, $styleKeys, $typeKeys) {
+                $t->where('value', 'like', $like);
+                if ($styleKeys) {
+                    $t->orWhere(fn (Builder $x) => $x->where('kind', 'style')->whereIn('value', $styleKeys));
+                }
+                if ($typeKeys) {
+                    $t->orWhere(fn (Builder $x) => $x->where('kind', 'event_type')->whereIn('value', $typeKeys));
+                }
+            });
+            $w->orWhereHas('packages', fn (Builder $p) => $p->where('name', 'like', $like)->orWhere('features', 'like', $like));
+            $w->orWhereHas('media', fn (Builder $m) => $m->where('caption', 'like', $like));
+        });
+    }
+
     /** Price tier 1-3 inside each category (terciles of price_from among active vendors). @return array<int,int> */
     private function tiers(): array
     {
@@ -224,9 +272,9 @@ class VendorCatalogService
             $region = (string) $f['region'];
             $q->where(fn (Builder $w) => $w->where('region', $region)->orWhereHas('areas', fn (Builder $a) => $a->where('region', $region)));
         }
-        if (!empty($f['q'])) {
-            $like = '%' . str_replace(['%', '_'], ['\%', '\_'], trim((string) $f['q'])) . '%';
-            $q->where(fn (Builder $w) => $w->where('name', 'like', $like)->orWhere('city', 'like', $like)->orWhere('tagline', 'like', $like));
+        $term = mb_substr(trim((string) ($f['q'] ?? '')), 0, 100);
+        if ($term !== '') {
+            $this->applyTextSearch($q, $term);
         }
         if (!empty($f['min_rating'])) {
             $q->where('rating_avg', '>=', (float) $f['min_rating']);

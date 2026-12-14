@@ -1,24 +1,29 @@
 <template>
   <div>
-    <section class="smart" aria-labelledby="smart-title">
-      <h2 id="smart-title"><span v-html="ICONS.sparkle" />חיפוש חכם: ספרו במילים שלכם</h2>
-      <p>כתבו מה אתם מחפשים והמערכת תתרגם את זה לסינון. הסינון עצמו והדירוג נעשים בקוד.</p>
-      <form class="askrow" @submit.prevent="runAi(aiText)">
-        <label class="sr" for="ai-q">חיפוש חכם</label>
-        <input id="ai-q" v-model="aiText" class="inp" maxlength="300" placeholder="למשל: צלם רומנטי בשרון עד 7,000 ₪" />
-        <button type="submit" class="btn btn-grad" :disabled="aiBusy || aiText.trim().length < 2">
-          <span v-html="ICONS.search" />{{ aiBusy ? "מחפש…" : "חיפוש" }}
+    <section class="smart text-search" aria-labelledby="smart-title">
+      <h2 id="smart-title"><span aria-hidden="true" v-html="ICONS.search" />חיפוש ספקים</h2>
+      <p>חפשו לפי שם, עיר, אזור, סוג ספק, סגנון, תיאור ועוד. אפשר לשלב עם הסינון.</p>
+      <form class="askrow" role="search" @submit.prevent="submitSearch">
+        <label class="sr" for="vendor-q">חיפוש ספקים</label>
+        <div class="qwrap">
+          <input
+            id="vendor-q"
+            v-model="searchText"
+            class="inp"
+            type="search"
+            maxlength="100"
+            autocomplete="off"
+            placeholder="שם ספק, עיר, אזור, סוג ספק…"
+            @input="onSearchInput"
+          />
+          <button v-if="searchText" type="button" class="q-clear" aria-label="ניקוי טקסט החיפוש" @click="clearSearchText">
+            <span aria-hidden="true" v-html="ICONS.close" />
+          </button>
+        </div>
+        <button type="submit" class="btn btn-grad">
+          <span aria-hidden="true" v-html="ICONS.search" />חיפוש
         </button>
       </form>
-      <div class="ex">
-        <button v-for="ex in examples" :key="ex" type="button" @click="runAi(ex)">{{ ex }}</button>
-      </div>
-      <div v-if="aiResult" class="parsed" role="status">
-        <span>הבנו:</span>
-        <span v-for="c in aiResult.summary" :key="c" class="pill">{{ c }}</span>
-        <span v-if="!aiResult.summary.length">לא זיהינו סינון מסוים, אז מוצג כל הקטלוג.</span>
-        <span class="tiny src">{{ aiResult.source === "ai" ? "פוענח עם AI" : "פוענח לפי מילות מפתח" }}</span>
-      </div>
     </section>
 
     <div class="mk">
@@ -100,9 +105,9 @@
             />
           </div>
         </template>
-        <h3>חיפוש לפי שם או עיר</h3>
-        <label class="sr" for="flt-q">חיפוש לפי שם או עיר</label>
-        <input id="flt-q" v-model="f.q" class="inp" placeholder="שם ספק או עיר" @input="debounced" />
+        <h3>חיפוש חופשי</h3>
+        <label class="sr" for="flt-q">חיפוש חופשי</label>
+        <input id="flt-q" v-model="searchText" class="inp" placeholder="שם ספק, עיר, אזור…" @input="onSearchInput" />
         <button type="button" class="btn btn-line btn-block mt16" @click="clear"><span v-html="ICONS.reset" /> ניקוי סינון</button>
       </aside>
 
@@ -113,6 +118,17 @@
               <span v-html="ICONS.filter" />סינון
             </button>
             <span class="b">{{ data && data.total === 1 ? "ספק אחד נמצא" : (data ? data.total : 0) + " ספקים נמצאו" }}</span>
+            <template v-if="anyActive">
+              <span class="pill pill-mute active-count">{{ activeCount === 1 ? "סינון אחד פעיל" : activeCount + " סינונים פעילים" }}</span>
+              <button
+                type="button"
+                class="btn btn-line btn-sm clear-all"
+                aria-label="נקה סינון: ניקוי החיפוש וכל הסינונים וחזרה לכל הספקים"
+                @click="clear"
+              >
+                <span aria-hidden="true" v-html="ICONS.reset" />נקה סינון
+              </button>
+            </template>
             <span v-if="data && data.busy_count && !f.hide_busy && eventDate" class="small muted">
               · {{ data.busy_count }} מהם תפוסים ב-{{ hebDate(eventDate, false) }}
             </span>
@@ -130,8 +146,9 @@
         <div v-if="loading" class="loading" aria-busy="true">טוען ספקים…</div>
         <div v-else-if="data && !data.vendors.length" class="empty card">
           <span class="empty-ic" v-html="ICONS.search" />
-          <p>לא נמצאו ספקים עם הסינון הזה.</p>
-          <button type="button" class="btn btn-primary" @click="clear">ניקוי סינון</button>
+          <p v-if="f.q">לא נמצאו ספקים שמתאימים לחיפוש "{{ f.q }}"{{ activeCount > 1 ? " עם הסינון הזה" : "" }}.</p>
+          <p v-else>לא נמצאו ספקים עם הסינון הזה.</p>
+          <button type="button" class="btn btn-primary" @click="clear"><span aria-hidden="true" v-html="ICONS.reset" />נקה סינון</button>
         </div>
         <template v-else-if="data">
           <div class="vgrid">
@@ -156,14 +173,15 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, reactive, ref, watch, type PropType } from "vue";
+import { computed, defineComponent, onBeforeUnmount, reactive, ref, watch, type PropType } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import VendorCard from "@/components/event/vendors/VendorCard.vue";
 import { useStore } from "vuex";
 import { vendorsApi, catalogParams } from "@/helpers/vendors/api";
 import { catalogKey } from "@/helpers/cache/vendors";
 import { ICONS, categoryIcon } from "@/helpers/vendors/icons";
 import { hebDate, ils } from "@/helpers/vendors/format";
-import type { AiSearchResponse, CatalogFilters, CatalogResponse, VendorCardData, VendorCategoryMeta } from "@/helpers/vendors/types";
+import type { CatalogFilters, CatalogResponse, VendorCardData, VendorCategoryMeta } from "@/helpers/vendors/types";
 
 const DEFAULTS: CatalogFilters = {
   category: "all",
@@ -198,13 +216,64 @@ export default defineComponent({
     const data = ref<CatalogResponse | null>(null);
     const loading = ref(false);
     const filtersOpen = ref(false);
-    const aiText = ref("");
-    const aiBusy = ref(false);
-    const aiResult = ref<AiSearchResponse | null>(null);
-    const examples = ["צלם רומנטי בשרון עד 7,000 ₪", "DJ במרכז, דירוג מעל 4.6", "גן אירועים כפרי ל-200 אורחים"];
+    const route = useRoute();
+    const router = useRouter();
+    /** Text in the search boxes (top box and sidebar box share it); f.q is the applied value sent to the API. */
+    const initialQ = typeof route.query.q === "string" ? route.query.q.trim().slice(0, 100) : "";
+    const searchText = ref(initialQ);
     let seq = 0;
+    let timer: number | undefined;
 
     const store = useStore();
+    if (initialQ) f.q = initialQ;
+
+    const activeCount = computed(() => {
+      let n = 0;
+      if (f.q.trim()) n++;
+      if (f.category !== "all") n++;
+      if (f.region !== "all") n++;
+      if (f.min_rating) n++;
+      if (f.max_price) n++;
+      n += f.tiers.length;
+      if (f.style) n++;
+      if (f.guests) n++;
+      if (f.hide_busy) n++;
+      return n;
+    });
+    const anyActive = computed(() => activeCount.value > 0);
+
+    /** Keep q (and a ?category= preset) in the URL so a refresh shows the same list; drop them when cleared. */
+    function syncUrl(dropCategory = false) {
+      const query = { ...route.query };
+      const q = f.q.trim();
+      if (q) query.q = q;
+      else delete query.q;
+      if (dropCategory || f.category === "all") delete query.category;
+      const same = String(query.q ?? "") === String(route.query.q ?? "") && String(query.category ?? "") === String(route.query.category ?? "");
+      if (!same) router.replace({ query }).catch(() => undefined);
+    }
+
+    function applySearch() {
+      window.clearTimeout(timer);
+      const q = searchText.value.trim().slice(0, 100);
+      if (q === f.q) return;
+      f.q = q;
+      syncUrl();
+      reload(true);
+    }
+    function onSearchInput() {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(applySearch, 300);
+    }
+    function submitSearch() {
+      applySearch();
+    }
+    /** The × inside the search box: clears only the text, keeps the sidebar filters. */
+    function clearSearchText() {
+      searchText.value = "";
+      applySearch();
+      document.getElementById("vendor-q")?.focus();
+    }
 
     async function reload(resetPage = false) {
       if (resetPage) f.page = 1;
@@ -237,16 +306,12 @@ export default defineComponent({
       reload(true);
     }
 
-    let timer: number | undefined;
-    function debounced() {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => reload(true), 300);
-    }
-
+    /** "נקה סינון": back to the default list — search text, every sidebar filter and the URL params. */
     function clear() {
+      window.clearTimeout(timer);
       Object.assign(f, { ...DEFAULTS, tiers: [] });
-      aiResult.value = null;
-      aiText.value = "";
+      searchText.value = "";
+      syncUrl(true);
       reload(true);
     }
 
@@ -255,35 +320,31 @@ export default defineComponent({
       reload();
     }
 
-    async function runAi(text: string) {
-      const t = text.trim();
-      if (t.length < 2 || aiBusy.value) return;
-      aiText.value = t;
-      aiBusy.value = true;
-      try {
-        const res = await vendorsApi.aiSearch(props.eventId, t);
-        aiResult.value = res;
-        Object.assign(f, { ...DEFAULTS, tiers: [] });
-        f.category = res.filters.category || "all";
-        f.region = res.filters.region || "all";
-        f.max_price = res.filters.max_price;
-        f.style = res.filters.style || "";
-        f.guests = res.filters.guests;
-        f.min_rating = res.filters.min_rating || 0;
-        await reload(true);
-      } catch (e) {
-        emit("error", e);
-      } finally {
-        aiBusy.value = false;
-      }
-    }
-
     /** Keep hearts in sync after a save/remove done elsewhere, without refetching. */
     function patchSaved(vendor: VendorCardData) {
       if (!data.value) return;
       const row = data.value.vendors.find((v) => v.id === vendor.id);
       if (row) row.mine = vendor.mine;
     }
+
+    // Category chosen in the sidebar: keep the URL in step so refresh and clear behave.
+    watch(
+      () => f.category,
+      () => syncUrl()
+    );
+    // Browser back/forward or an external URL change of ?q.
+    watch(
+      () => route.query.q,
+      (v) => {
+        const q = typeof v === "string" ? v.trim().slice(0, 100) : "";
+        if (q !== f.q) {
+          searchText.value = q;
+          f.q = q;
+          reload(true);
+        }
+      }
+    );
+    onBeforeUnmount(() => window.clearTimeout(timer));
 
     watch(
       () => props.presetCategory,
@@ -296,8 +357,8 @@ export default defineComponent({
     expose({ patchSaved, reload });
 
     return {
-      ICONS, categoryIcon, hebDate, ils, f, data, loading, filtersOpen, aiText, aiBusy, aiResult, examples,
-      reload, set, toggleTier, debounced, clear, page, runAi,
+      ICONS, categoryIcon, hebDate, ils, f, data, loading, filtersOpen,
+      reload, set, toggleTier, clear, page, searchText, onSearchInput, submitSearch, clearSearchText, activeCount, anyActive,
     };
   },
 });

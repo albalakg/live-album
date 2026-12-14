@@ -937,6 +937,85 @@
         margin-inline-start: auto;
       }
     }
+    /* Plain text search: input with an × inside to clear the text */
+    .qwrap {
+      position: relative;
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      input.inp {
+        padding-inline-end: 44px;
+      }
+      input.inp::-webkit-search-cancel-button,
+      input.inp::-webkit-search-decoration {
+        -webkit-appearance: none;
+        appearance: none;
+        display: none;
+      }
+      input.inp::placeholder {
+        color: #5e564e;
+        opacity: 1;
+      }
+    }
+    .q-clear {
+      position: absolute;
+      inset-inline-end: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: inline-grid;
+      place-items: center;
+      background: transparent;
+      color: #161310;
+      svg {
+        width: 16px;
+        height: 16px;
+        color: #161310;
+        stroke: #161310;
+      }
+    }
+    .q-clear:hover,
+    .q-clear:active {
+      background: #161310;
+      color: #fff;
+      svg {
+        color: #fff;
+        stroke: #fff;
+      }
+    }
+    .q-clear:focus-visible {
+      outline: 3px solid #b35a00;
+      outline-offset: 1px;
+    }
+  }
+
+  .resbar .active-count {
+    background: var(--soft);
+    color: var(--ink);
+  }
+  .resbar .clear-all {
+    color: var(--ink);
+    svg {
+      width: 15px;
+      height: 15px;
+      color: var(--ink);
+      stroke: var(--ink);
+    }
+  }
+  .resbar .clear-all:hover,
+  .resbar .clear-all:active {
+    background: var(--ink);
+    color: #fff;
+    svg {
+      color: #fff;
+      stroke: #fff;
+    }
+  }
+  .empty .btn svg {
+    width: 16px;
+    height: 16px;
   }
 
   /* catalog layout */
