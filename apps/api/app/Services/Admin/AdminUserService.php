@@ -200,6 +200,8 @@ class AdminUserService
             'expires_at' => $expires->toIso8601String(),
             'emailed' => $emailed,
             'google_only' => $user->isGoogleOnly(),
+            'facebook_only' => $user->isFacebookOnly(),
+            'social_only' => $user->isSocialOnly(),
         ];
     }
 }

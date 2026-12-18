@@ -41,7 +41,10 @@
           <div class="auth-divider">
             <span>— או —</span>
           </div>
-          <GoogleSignInButton :redirect="googleRedirect" />
+          <div class="auth-sso-stack">
+            <GoogleSignInButton :redirect="googleRedirect" />
+            <FacebookSignInButton :redirect="googleRedirect" />
+          </div>
         </div>
       </form>
       <div class="login-details">
@@ -65,6 +68,7 @@ import MainButton from '@/components/library/buttons/MainButton.vue';
 import MainCube from '@/components/library/background/MainCube.vue';
 import MainInput from '@/components/library/inputs/MainInput.vue';
 import GoogleSignInButton from '@/components/auth/GoogleSignInButton.vue';
+import FacebookSignInButton from '@/components/auth/FacebookSignInButton.vue';
 import { defineComponent } from 'vue';
 import { ILoginRequest } from '@/helpers/interfaces';
 import { resolvePostLoginRoute } from '@/helpers/postLoginRedirect';
@@ -77,6 +81,7 @@ export default defineComponent({
     MainCube,
     MainButton,
     GoogleSignInButton,
+    FacebookSignInButton,
   },
 
   data() {
@@ -295,8 +300,15 @@ export default defineComponent({
   .auth-divider {
     margin: 16px 0;
     text-align: center;
-    color: #888;
+    color: #5e564e;
     font-size: 14px;
+  }
+
+  .auth-sso-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
   }
 }
 </style>

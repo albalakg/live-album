@@ -111,6 +111,9 @@ class RouteServiceProvider extends ServiceProvider
 
             Route::middleware('api')
                 ->group(base_path('routes/groups/messaging_webhook.php'));
+
+            Route::middleware('api')
+                ->group(base_path('routes/groups/facebook_webhook.php'));
         });
     }
 
@@ -126,6 +129,10 @@ class RouteServiceProvider extends ServiceProvider
         RateLimiter::for('admin', fn (Request $request) => Limit::perMinute((int) config('admin.rate_limit_per_minute', 120))->by('admin|' . ($request->user()?->id ?: $request->ip())));
 
         RateLimiter::for('google-auth-code', function (Request $request) {
+            return Limit::perMinute(10)->by($request->ip());
+        });
+
+        RateLimiter::for('facebook-auth-code', function (Request $request) {
             return Limit::perMinute(10)->by($request->ip());
         });
 

@@ -7,4 +7,6 @@ class AuthProviderEnum extends BaseEnum
     const EMAIL = 'email';
 
     const GOOGLE = 'google';
+
+    const FACEBOOK = 'facebook';
 }

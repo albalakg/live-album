@@ -8,6 +8,9 @@ import {
   IUpdatePasswordRequest,
   IForgotPasswordRequest,
   IGoogleOAuthExchangeRequest,
+  IFacebookOAuthExchangeRequest,
+  IFacebookCompleteEmailRequest,
+  IFacebookVerifyEmailRequest,
 } from "@/helpers/interfaces";
 import { SubscriptionType } from "@/helpers/types";
 import Auth from "@/helpers/Auth";
@@ -204,6 +207,91 @@ const UserModule = {
               text: ErrorsHandler.getErrorMessage(
                 err,
                 "ההתחברות עם Google נכשלה"
+              ),
+              type: "error",
+              duration: 5000,
+            });
+            resolve(null);
+          });
+      });
+    },
+
+    exchangeFacebookOAuthCode(
+      context: {
+        commit: (arg0: string, arg1: IUserInfo | boolean) => void;
+        dispatch: (type: string, payload: unknown, options: { root: boolean }) => unknown;
+      },
+      payload: IFacebookOAuthExchangeRequest
+    ) {
+      return new Promise((resolve) => {
+        axios
+          .post("auth/facebook/callback", payload)
+          .then((res) => {
+            const user = res.data.data.user;
+            completeLogin(context, user);
+            resolve(user);
+          })
+          .catch((err) => {
+            console.warn("get: ", err);
+            notify({
+              text: ErrorsHandler.getErrorMessage(
+                err,
+                "ההתחברות עם Facebook נכשלה"
+              ),
+              type: "error",
+              duration: 5000,
+            });
+            resolve(null);
+          });
+      });
+    },
+
+    completeFacebookEmail(
+      _context: unknown,
+      payload: IFacebookCompleteEmailRequest
+    ) {
+      return new Promise((resolve) => {
+        axios
+          .post("auth/facebook/complete-email", payload)
+          .then(() => {
+            resolve(true);
+          })
+          .catch((err) => {
+            console.warn("get: ", err);
+            notify({
+              text: ErrorsHandler.getErrorMessage(
+                err,
+                "שליחת קישור האימות נכשלה. נסה שוב."
+              ),
+              type: "error",
+              duration: 5000,
+            });
+            resolve(false);
+          });
+      });
+    },
+
+    verifyFacebookEmail(
+      context: {
+        commit: (arg0: string, arg1: IUserInfo | boolean) => void;
+        dispatch: (type: string, payload: unknown, options: { root: boolean }) => unknown;
+      },
+      payload: IFacebookVerifyEmailRequest
+    ) {
+      return new Promise((resolve) => {
+        axios
+          .post("auth/facebook/verify-email", payload)
+          .then((res) => {
+            const user = res.data.data.user;
+            completeLogin(context, user);
+            resolve(user);
+          })
+          .catch((err) => {
+            console.warn("get: ", err);
+            notify({
+              text: ErrorsHandler.getErrorMessage(
+                err,
+                "קישור האימות אינו תקין או שפג תוקפו"
               ),
               type: "error",
               duration: 5000,

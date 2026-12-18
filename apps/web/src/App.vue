@@ -142,7 +142,11 @@ export default defineComponent({
       // Only the very first load of the tab waits for the profile; route changes never come back here.
       perfMark("app:profile:start");
       try {
-        if (this.$route.name !== "googleAuthCallback" && Auth.isLogged()) {
+        if (
+          this.$route.name !== "googleAuthCallback" &&
+          this.$route.name !== "facebookAuthCallback" &&
+          Auth.isLogged()
+        ) {
           await Promise.all([
             this.$store.dispatch("user/setUserAsLoggedIn"),
             this.$store.dispatch("user/getProfile"),

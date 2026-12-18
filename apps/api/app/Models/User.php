@@ -25,6 +25,7 @@ class User extends Authenticatable
         'password',
         'status',
         'google_id',
+        'facebook_id',
         'auth_provider',
     ];
 
@@ -125,5 +126,16 @@ class User extends Authenticatable
     {
         return $this->auth_provider === AuthProviderEnum::GOOGLE
             || ($this->google_id && empty($this->attributes['password'] ?? $this->password));
+    }
+
+    public function isFacebookOnly(): bool
+    {
+        return $this->auth_provider === AuthProviderEnum::FACEBOOK
+            || ($this->facebook_id && empty($this->attributes['password'] ?? $this->password));
+    }
+
+    public function isSocialOnly(): bool
+    {
+        return $this->isGoogleOnly() || $this->isFacebookOnly();
     }
 }

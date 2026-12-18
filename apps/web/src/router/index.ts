@@ -52,6 +52,12 @@ const routes: Array<RouteRecordRaw> = [
     component: () => import("@/views/GoogleAuthCallbackView.vue"),
   },
   {
+    path: "/auth/facebook/callback",
+    name: "facebookAuthCallback",
+    beforeEnter: Guard.guest,
+    component: () => import("@/views/FacebookAuthCallbackView.vue"),
+  },
+  {
     path: "/contact-us",
     name: "contact",
     component: () => import("@/views/ContactView.vue"),

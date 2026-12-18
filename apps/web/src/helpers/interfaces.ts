@@ -25,6 +25,9 @@ export type IUpdateUserRequest = any;
 export type IUpdatePasswordRequest = any;
 export type IForgotPasswordRequest = any;
 export type IGoogleOAuthExchangeRequest = any;
+export type IFacebookOAuthExchangeRequest = { code: string };
+export type IFacebookCompleteEmailRequest = { pending_token: string; email: string };
+export type IFacebookVerifyEmailRequest = { verify_token: string };
 
 export type IAppModuleState = any;
 export type IDesktopBarItem = any;

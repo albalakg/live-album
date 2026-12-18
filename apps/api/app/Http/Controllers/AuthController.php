@@ -17,7 +17,12 @@ use App\Http\Requests\ResetPasswordRequest;
 use App\Http\Requests\ForgotPasswordRequest;
 use App\Http\Requests\GoogleRedirectRequest;
 use App\Http\Requests\GoogleAuthExchangeRequest;
+use App\Http\Requests\FacebookRedirectRequest;
+use App\Http\Requests\FacebookAuthExchangeRequest;
+use App\Http\Requests\FacebookCompleteEmailRequest;
+use App\Http\Requests\FacebookVerifyEmailRequest;
 use App\Services\Auth\GoogleAuthService;
+use App\Services\Auth\FacebookAuthService;
 use Illuminate\Http\Request;
 
 class AuthController extends Controller
@@ -110,6 +115,73 @@ class AuthController extends Controller
     {
         try {
             $response = app(GoogleAuthService::class)->exchangeCode($request->input('code'));
+
+            return $this->successResponse(MessagesEnum::LOGIN_SUCCESS, $response);
+        } catch (Exception $ex) {
+            return $this->errorResponse($ex, null, $ex->getCode() ?: 400);
+        }
+    }
+
+    public function facebookRedirect(FacebookRedirectRequest $request)
+    {
+        try {
+            return app(FacebookAuthService::class)->redirectToFacebook(
+                $request->input('redirect'),
+                $request->input('post_login_redirect')
+            );
+        } catch (Exception $ex) {
+            return $this->errorResponse($ex, null, $ex->getCode() ?: 400);
+        }
+    }
+
+    public function facebookCallback(Request $request)
+    {
+        try {
+            $redirectUrl = app(FacebookAuthService::class)->handleCallback(
+                $request->query('code'),
+                $request->query('state'),
+                $request->query('error')
+            );
+
+            return redirect()->away($redirectUrl);
+        } catch (Exception $ex) {
+            $feRedirect = rtrim(config('app.client_url'), '/') . '/auth/facebook/callback';
+
+            return redirect()->away($feRedirect . '?error=access_denied');
+        }
+    }
+
+    public function facebookExchange(FacebookAuthExchangeRequest $request)
+    {
+        try {
+            $response = app(FacebookAuthService::class)->exchangeCode($request->input('code'));
+
+            return $this->successResponse(MessagesEnum::LOGIN_SUCCESS, $response);
+        } catch (Exception $ex) {
+            return $this->errorResponse($ex, null, $ex->getCode() ?: 400);
+        }
+    }
+
+    public function facebookCompleteEmail(FacebookCompleteEmailRequest $request)
+    {
+        try {
+            $response = app(FacebookAuthService::class)->requestEmailVerification(
+                $request->input('pending_token'),
+                $request->input('email')
+            );
+
+            return $this->successResponse(MessagesEnum::FACEBOOK_EMAIL_VERIFICATION_SENT, $response);
+        } catch (Exception $ex) {
+            return $this->errorResponse($ex, null, $ex->getCode() ?: 400);
+        }
+    }
+
+    public function facebookVerifyEmail(FacebookVerifyEmailRequest $request)
+    {
+        try {
+            $response = app(FacebookAuthService::class)->verifyEmailCompletion(
+                $request->input('verify_token')
+            );
 
             return $this->successResponse(MessagesEnum::LOGIN_SUCCESS, $response);
         } catch (Exception $ex) {

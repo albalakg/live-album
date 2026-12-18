@@ -128,8 +128,16 @@ class UserService
             return;
         }
 
+        if ($user->isFacebookOnly() && !$user->google_id) {
+            throw new Exception(MessagesEnum::FACEBOOK_SIGNIN_REQUIRED);
+        }
+
         if ($user->isGoogleOnly()) {
             throw new Exception(MessagesEnum::GOOGLE_SIGNIN_REQUIRED);
+        }
+
+        if ($user->isFacebookOnly()) {
+            throw new Exception(MessagesEnum::FACEBOOK_SIGNIN_REQUIRED);
         }
         
         if (!$this->canResetPassword($email)) {

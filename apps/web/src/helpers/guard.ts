@@ -17,7 +17,7 @@ class Guard {
       return;
     }
 
-    if (to.name === "googleAuthCallback") {
+    if (to.name === "googleAuthCallback" || to.name === "facebookAuthCallback") {
       next();
       return;
     }

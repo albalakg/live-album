@@ -51,6 +51,22 @@ class MessagesEnum extends BaseEnum
 
     const GOOGLE_ACCOUNT_CONFLICT = 'This email is linked to a different Google account';
 
+    const FACEBOOK_SIGNIN_REQUIRED = 'This account uses Facebook sign-in. Please sign in with Facebook.';
+
+    const FACEBOOK_AUTH_INVALID_REDIRECT = 'Invalid redirect URL';
+
+    const FACEBOOK_AUTH_STATE_INVALID = 'Invalid or expired OAuth state';
+
+    const FACEBOOK_AUTH_CODE_INVALID = 'Invalid or expired authorization code';
+
+    const FACEBOOK_ACCOUNT_CONFLICT = 'This email is linked to a different Facebook account';
+
+    const FACEBOOK_EMAIL_REQUIRED = 'Facebook did not provide an email address';
+
+    const FACEBOOK_EMAIL_TOKEN_INVALID = 'Invalid or expired email verification token';
+
+    const FACEBOOK_EMAIL_VERIFICATION_SENT = 'Verification link sent to your email';
+
     const DOWNLOAD_EVENT_ASSET_START_FAILED = 'Failed to prepare event assets for download';
 
     const FAILED_TO_DELETE_EVENT_ASSETS_FOLDER = 'Failed to delete event\'s assets folder';

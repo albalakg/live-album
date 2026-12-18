@@ -78,6 +78,8 @@ class AdminPresenter
             'status_code' => (int) $user->status,
             'auth_provider' => $user->auth_provider ?: 'email',
             'google_only' => $user->isGoogleOnly(),
+            'facebook_only' => $user->isFacebookOnly(),
+            'social_only' => $user->isSocialOnly(),
             'events_count' => (int) ($user->events_count ?? 0),
             'plan' => self::plan($sub),
             'created_at' => optional($user->created_at)->toIso8601String(),
