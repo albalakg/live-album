@@ -210,3 +210,14 @@ html:not([data-auth="in"]) .auth-user { display: none !important; }
 }
 .mobile-menu > * { flex-shrink: 0; }
 html.menu-open, body.menu-open { overflow: hidden; }
+
+/* 4. Home hero: the two CTA buttons always stay on one row on phones (they wrapped onto two lines at 375px). */
+@media (max-width: 640px) {
+  .hero-actions { flex-wrap: nowrap; gap: 8px; justify-content: center; align-items: stretch; }
+  .hero-actions .btn-primary { border: 1.5px solid transparent; }
+  .hero-actions .btn { flex: 0 1 auto; min-width: 0; padding: 13px 16px; font-size: .95rem; gap: 6px; }
+}
+@media (max-width: 360px) {
+  .hero-actions { gap: 6px; }
+  .hero-actions .btn { padding: 12px 10px; font-size: .84rem; gap: 4px; }
+}
