@@ -172,3 +172,41 @@ html:not([data-auth="in"]) .auth-user { display: none !important; }
   .how-steps { grid-template-columns: 1fr; }
   .hero-art { width: min(100%, 340px); }
 }
+
+/* MOBILE HEADER + MENU FIXES (Dec 2026) */
+/* 1. Phone header: logo + CTA + burger always fit on one row (at 320px the row was ~32px too wide,
+      which pushed the burger off the left edge and widened the page). */
+.nav-cta { flex-wrap: nowrap; }
+.nav-cta > * { flex-shrink: 0; }
+@media (max-width: 380px) {
+  .nav .wrap { gap: 10px; }
+  .nav-cta { gap: 6px; }
+  .nav-cta .btn { padding: 9px 14px; font-size: .9rem; }
+  .burger { width: 42px; }
+  .burger span, .burger span:before, .burger span:after { left: 11px; }
+}
+@media (max-width: 340px) {
+  .nav .wrap { width: calc(100% - 20px); gap: 8px; }
+  .logo { font-size: 1.2rem; gap: 8px; }
+  .logo-mark { width: 30px; height: 30px; }
+  .nav-cta .btn { padding: 8px 12px; font-size: .88rem; }
+}
+
+/* 2. Signed-in mobile menu: logout right under "לאירוע", always visible without scrolling. */
+.mobile-menu .mobile-logout { color: var(--ink); }
+.mobile-menu .mobile-logout:hover,
+.mobile-menu .mobile-logout:focus-visible { color: var(--ink); background: rgba(22,19,16,.05); }
+
+/* 3. Mobile menu was a fixed panel with overflow visible: items below the fold were clipped and
+      body.menu-open blocked page scroll, so the bottom (incl. logout) could not be reached. */
+.mobile-menu {
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  max-height: calc(100vh - var(--nav, 72px));
+  max-height: calc(100dvh - var(--nav, 72px));
+  padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); /* clear the floating WhatsApp button */
+}
+.mobile-menu > * { flex-shrink: 0; }
+html.menu-open, body.menu-open { overflow: hidden; }

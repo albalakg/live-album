@@ -215,6 +215,12 @@ export default defineComponent({
   display: flex;
   flex-direction: column;
   overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  max-height: calc(100vh - 72px);
+  max-height: calc(100dvh - 72px);
+  padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
 }
 
 .menu-links {

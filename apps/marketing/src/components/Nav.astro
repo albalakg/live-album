@@ -42,6 +42,7 @@ import { appPath } from "../lib/appUrl";
 <div class="mobile-menu" id="mobile-menu" hidden>
   <p class="mobile-hello auth-user">שלום<span data-user-greeting></span> · מחוברים לחשבון</p>
   <a class="btn btn-primary auth-user" href={appPath("/event")}>לאירוע</a>
+  <a class="mobile-logout auth-user" href={appPath("/logout")}>התנתקות</a>
   <a href="/#events">לכל אירוע</a>
   <a href="/#how">איך זה עובד</a>
   <a href="/#capabilities">יכולות</a>
@@ -51,7 +52,6 @@ import { appPath } from "../lib/appUrl";
   <a href={appPath("/qr-cards")}>כרטיסי QR</a>
   <a class="auth-guest" href={appPath("/login")}>התחברות</a>
   <a class="auth-guest" href={appPath("/signup")}>הרשמה</a>
-  <a class="auth-user" href={appPath("/logout")}>התנתק</a>
   <a class="btn btn-primary auth-guest" href={appPath("/order")}>נסו בחינם</a>
 </div>
 <script is:inline>
@@ -71,6 +71,7 @@ import { appPath } from "../lib/appUrl";
     window.addEventListener("scroll", onScroll, { passive: true });
     var setMenu = function (open) {
       document.body.classList.toggle("menu-open", open);
+      document.documentElement.classList.toggle("menu-open", open);
       burger.setAttribute("aria-expanded", open ? "true" : "false");
       if (open) menu.removeAttribute("hidden");
       else menu.setAttribute("hidden", "");
@@ -81,5 +82,16 @@ import { appPath } from "../lib/appUrl";
     menu.querySelectorAll("a").forEach(function (link) {
       link.addEventListener("click", function () { setMenu(false); });
     });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && document.body.classList.contains("menu-open")) {
+        setMenu(false);
+        burger.focus();
+      }
+    });
+    // Back on a wider screen (rotation/resize): close so the page scroll lock is released.
+    var wide = window.matchMedia("(min-width: 981px)");
+    var onWide = function (e) { if (e.matches) setMenu(false); };
+    if (wide.addEventListener) wide.addEventListener("change", onWide);
+    else if (wide.addListener) wide.addListener(onWide);
   })();
 </script>
