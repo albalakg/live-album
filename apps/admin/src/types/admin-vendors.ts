@@ -2,6 +2,8 @@ import type { AdminAuditEntry, PageMeta } from "@/types/admin-api";
 
 export type VendorStatus = "draft" | "pending" | "active" | "suspended" | "rejected";
 export type VendorPriceUnit = "event" | "head";
+/** self_registered = the business registered itself; public_index = unverified index listing built from public info. */
+export type VendorListingSource = "self_registered" | "public_index";
 
 export interface AdminVendorRow {
   id: number;
@@ -12,6 +14,7 @@ export interface AdminVendorRow {
   region_name: string | null;
   status: VendorStatus;
   source: string | null;
+  listing_source: VendorListingSource;
   is_demo: boolean;
   verified: boolean;
   price_from: number | null;
@@ -46,6 +49,8 @@ export interface AdminVendorFull extends AdminVendorRow {
   years_active: number | null;
   response_hours: number | null;
   rejection_reason: string | null;
+  public_source_note: string | null;
+  pending_claim_requests: number;
   areas: string[];
   styles: string[];
   event_types: string[];

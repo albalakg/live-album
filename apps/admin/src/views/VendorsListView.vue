@@ -9,10 +9,12 @@ import { useEnvResource } from "@/composables/use-env-resource";
 import { VENDOR_STATUS_LABELS } from "@/helpers/admin-labels";
 import { formatNumber, formatShortDate } from "@/helpers/format-date";
 import { useSessionStore } from "@/stores/session-store";
-import type { AdminVendorList, AdminVendorMeta, VendorStatus } from "@/types/admin-vendors";
+import { useClaimQueueStore } from "@/stores/claim-queue-store";
+import type { AdminVendorList, AdminVendorMeta, VendorListingSource, VendorStatus } from "@/types/admin-vendors";
 
 const router = useRouter();
 const session = useSessionStore();
+const claimQueue = useClaimQueueStore();
 
 const STATUSES: VendorStatus[] = ["pending", "active", "suspended", "rejected", "draft"];
 
@@ -21,6 +23,7 @@ const debounced = ref("");
 const statusFilter = ref<"" | VendorStatus>("pending");
 const categoryFilter = ref("");
 const demoFilter = ref<"" | "0" | "1">("");
+const listingFilter = ref<"" | VendorListingSource>("");
 const page = ref(1);
 
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -30,7 +33,7 @@ watch(query, (value) => {
     debounced.value = value.trim();
   }, 300);
 });
-watch([debounced, statusFilter, categoryFilter, demoFilter], () => {
+watch([debounced, statusFilter, categoryFilter, demoFilter, listingFilter], () => {
   page.value = 1;
 });
 
@@ -40,6 +43,7 @@ const params = computed(() => {
   if (statusFilter.value) p.set("status", statusFilter.value);
   if (categoryFilter.value) p.set("category", categoryFilter.value);
   if (demoFilter.value) p.set("demo", demoFilter.value);
+  if (listingFilter.value) p.set("listing_source", listingFilter.value);
   return p.toString();
 });
 
@@ -48,6 +52,7 @@ const { data, loading, error } = useEnvResource(
   [params]
 );
 const { data: meta } = useEnvResource(() => session.api<AdminVendorMeta>("GET", "/admin/vendors/meta"));
+useEnvResource(() => claimQueue.refresh().then(() => null), []);
 
 const totalAll = computed(() =>
   data.value ? Object.values(data.value.counts).reduce((a, b) => a + Number(b || 0), 0) : 0
@@ -73,6 +78,10 @@ function openVendor(id: number) {
   <div>
     <PageHeader title="ספקים" :subtitle="subtitle">
       <template #actions>
+        <router-link class="action-button action-button-secondary" to="/vendor-claims">
+          בקשות בעלות והסרה
+          <span v-if="claimQueue.pending" class="nav-count nav-count-inline">{{ formatNumber(claimQueue.pending) }}</span>
+        </router-link>
         <router-link class="action-button action-button-primary" to="/vendors/new">הוספת ספק</router-link>
       </template>
     </PageHeader>
@@ -84,6 +93,14 @@ function openVendor(id: number) {
         <select v-model="categoryFilter" class="field-control">
           <option value="">כל הקטגוריות</option>
           <option v-for="c in meta?.categories ?? []" :key="c.key" :value="c.key">{{ c.name }}</option>
+        </select>
+      </label>
+      <label>
+        <span class="field-label">מקור הפרופיל</span>
+        <select v-model="listingFilter" class="field-control" data-filter="listing_source">
+          <option value="">כל המקורות</option>
+          <option value="self_registered">רישום עצמי</option>
+          <option value="public_index">פרופיל אינדקס (לא מאומת)</option>
         </select>
       </label>
       <label>
@@ -148,6 +165,7 @@ function openVendor(id: number) {
             <td>
               {{ row.name }}
               <span v-if="row.is_demo" class="badge badge-demo">דוגמה</span>
+              <span v-if="row.listing_source === 'public_index'" class="badge badge-index">אינדקס · לא מאומת</span>
               <div v-if="row.owner" class="cell-muted">{{ row.owner.email }}</div>
             </td>
             <td>{{ row.category?.name ?? "—" }}</td>

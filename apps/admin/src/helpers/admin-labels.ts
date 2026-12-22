@@ -67,6 +67,8 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "vendor.update": "עריכת ספק",
   "vendor.status": "שינוי סטטוס ספק",
   "vendor.delete": "מחיקת ספק",
+  "vendor.claim_request.approved": "אישור בקשת בעלות / הסרה",
+  "vendor.claim_request.rejected": "דחיית בקשת בעלות / הסרה",
 };
 
 export const VENDOR_STATUS_LABELS: Record<string, string> = {
@@ -80,3 +82,8 @@ export const VENDOR_STATUS_LABELS: Record<string, string> = {
 export function fullName(person: { first_name: string; last_name: string }): string {
   return `${person.first_name} ${person.last_name}`.trim() || "ללא שם";
 }
+
+export const LISTING_SOURCE_LABELS: Record<string, string> = {
+  self_registered: "רישום עצמי",
+  public_index: "פרופיל אינדקס (לא מאומת)",
+};
