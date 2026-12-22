@@ -86,7 +86,8 @@ class StoreController extends Controller
     {
         $log = new LogService('payment');
         $log->info('Order callback received', ['data' => $request->all()]);
-        
+
+        $order_service = null;
         try {
             $order_service = new StoreService(
                 new PaymentService,
@@ -109,7 +110,11 @@ class StoreController extends Controller
             $response = $order_service->orderConfirmed($data);
             return $this->successResponse('Order\'s status updated successfully to completed', $response);
         } catch (Exception $ex) {
-            $order_service->cancelOrder($request->input('transaction.payment_page_request_uid'));
+            // Only cancel when the callback names an order; a missing uid used to raise a TypeError (HTTP 500).
+            $page_request_uid = $request->input('transaction.payment_page_request_uid');
+            if ($order_service && is_string($page_request_uid) && $page_request_uid !== '') {
+                $order_service->cancelOrder($page_request_uid);
+            }
             return $this->errorResponse($ex);
         }
     }
