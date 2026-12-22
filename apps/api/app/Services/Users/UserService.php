@@ -14,6 +14,7 @@ use App\Services\Enums\StatusEnum;
 use App\Services\Enums\MessagesEnum;
 use App\Services\Helpers\LogService;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use App\Models\UserEmailConfirmation;
 use App\Services\Events\EventService;
@@ -109,7 +110,7 @@ class UserService
             ->first();
 
         if (!$user_email_confirmation) {
-            return false;
+            throw new Exception(MessagesEnum::EMAIL_CONFIRMATION_INVALID);
         }
 
         $user_email_confirmation->update(['verified_at' => now()]);
@@ -128,16 +129,11 @@ class UserService
             return;
         }
 
-        if ($user->isFacebookOnly() && !$user->google_id) {
-            throw new Exception(MessagesEnum::FACEBOOK_SIGNIN_REQUIRED);
-        }
-
-        if ($user->isGoogleOnly()) {
-            throw new Exception(MessagesEnum::GOOGLE_SIGNIN_REQUIRED);
-        }
-
-        if ($user->isFacebookOnly()) {
-            throw new Exception(MessagesEnum::FACEBOOK_SIGNIN_REQUIRED);
+        // Social-only accounts get the same generic reply as unknown emails, so the
+        // response does not reveal how the account signs in. No reset email is sent,
+        // so a reset link cannot be used to add a password to a social-only account.
+        if (($user->isFacebookOnly() && !$user->google_id) || $user->isGoogleOnly() || $user->isFacebookOnly()) {
+            return;
         }
         
         if (!$this->canResetPassword($email)) {
@@ -186,6 +182,11 @@ class UserService
         }
 
         $this->updatePassword($user, $password);
+
+        // Sign out every existing session: tokens issued before the reset stop working.
+        $token_ids = $user->tokens()->where('revoked', false)->pluck('id');
+        $user->tokens()->whereIn('id', $token_ids)->update(['revoked' => true]);
+        DB::table('oauth_refresh_tokens')->whereIn('access_token_id', $token_ids)->update(['revoked' => true]);
 
         $reset_password_request->update([
             'status' => StatusEnum::ACTIVE,
@@ -381,7 +382,7 @@ class UserService
     {
         return UserResetPassword::where('email', $email)
             ->where('created_at', '>', Carbon::now()->subMinutes(1440))
-            ->count() <= 3;
+            ->count() < 3;
     }
 
     /**

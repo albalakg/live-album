@@ -117,6 +117,7 @@ class MessagesEnum extends BaseEnum
     const FORGOT_PASSWORD = 'An email has been sent to the requested address';
 
     const CONFIRM_EMAIL = 'You have verified your email successfully';
+    const EMAIL_CONFIRMATION_INVALID = 'Email confirmation link is invalid';
 
     const SUPPORT_TICKET_CREATED_SUCCESS = 'Support Ticket created successfully';
 
