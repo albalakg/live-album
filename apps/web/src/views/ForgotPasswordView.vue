@@ -38,7 +38,7 @@
           :tab-index="1"
         />
         <br>
-        <MainButton :loading="isLoading" color="pink" text="שלח בקשה" :tab-index="2" />
+        <MainButton type="submit" :loading="isLoading" color="pink" text="שלח בקשה" :tab-index="2" />
         <p class="text--center">
           נזכרת בסיסמה?
           <router-link to="/login">התחבר כאן</router-link>

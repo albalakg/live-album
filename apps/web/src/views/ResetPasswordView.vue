@@ -43,7 +43,7 @@
           :error="errors.password_confirmation"
         />
         <br>
-        <MainButton :loading="isLoading" color="pink" text="שלח בקשה" />
+        <MainButton type="submit" :loading="isLoading" color="pink" text="שלח בקשה" />
         <p class="text--center">
           נזכרת בסיסמה?
           <router-link to="/login">התחבר כאן</router-link>
