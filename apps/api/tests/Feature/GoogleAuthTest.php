@@ -83,7 +83,7 @@ class GoogleAuthTest extends TestCase
         $service->validateRedirectOrigin('https://evil.com/auth/google/callback');
     }
 
-    public function test_forgot_password_rejects_google_only_user(): void
+    public function test_forgot_password_gives_generic_reply_for_google_only_user(): void
     {
         $user = new User();
         $user->role_id = RoleEnum::USER_ID;
@@ -100,7 +100,14 @@ class GoogleAuthTest extends TestCase
             'email' => $user->email,
         ]);
 
-        $response->assertStatus(400);
+        // Same generic reply as an unknown email (no account enumeration), and no reset link is created.
+        $response->assertOk();
+        $unknown = $this->postJson('/api/auth/forgot-password', [
+            'email' => 'nobody-' . uniqid() . '@example.com',
+        ]);
+        $unknown->assertOk();
+        $this->assertSame($unknown->json('message'), $response->json('message'));
+        $this->assertSame(0, \App\Models\UserResetPassword::where('email', $user->email)->count());
 
         $user->delete();
     }
