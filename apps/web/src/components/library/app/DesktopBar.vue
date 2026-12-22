@@ -21,6 +21,7 @@
                 <div class="snap-cta">
                     <template v-if="user">
                         <span class="snap-hello">שלום<template v-if="firstName">, {{ firstName }}</template></span>
+                        <router-link class="snap-btn ghost" to="/profile">פרופיל</router-link>
                         <router-link class="snap-btn ghost" to="/logout">התנתק</router-link>
                         <router-link class="snap-btn primary" to="/event">לאירוע</router-link>
                     </template>
