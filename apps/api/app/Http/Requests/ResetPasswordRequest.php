@@ -17,6 +17,8 @@ class ResetPasswordRequest extends FormRequest
         return [
             'token'     => 'required|string|size:50',
             'password'  => ['required', new PasswordRule],
+            // Optional for older API clients, but must match when sent (the web form always sends it).
+            'password_confirmation' => 'sometimes|same:password',
         ];
     }
 }
