@@ -6,7 +6,11 @@ import {
 
 const email = import.meta.env.PUBLIC_BUSINESS_EMAIL || BUSINESS_EMAIL_DEFAULT;
 const provider = import.meta.env.PUBLIC_CONTACT_PROVIDER || CONTACT_PROVIDER_DEFAULT;
-const endpoint = import.meta.env.PUBLIC_CONTACT_ENDPOINT || "";
+// Production builds post to the Laravel contact API unless PUBLIC_CONTACT_ENDPOINT overrides it.
+// Without this the production dock fell back to mailto and no support ticket was created.
+const endpoint =
+  import.meta.env.PUBLIC_CONTACT_ENDPOINT ||
+  (import.meta.env.PROD ? "https://server.snapshare-live.com/api/contact" : "");
 const formspreeId = import.meta.env.PUBLIC_FORMSPREE_ID || "";
 const web3formsKey = import.meta.env.PUBLIC_WEB3FORMS_ACCESS_KEY || "";
 ---
