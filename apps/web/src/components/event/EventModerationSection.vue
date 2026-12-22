@@ -17,7 +17,7 @@
         @toggle="toggleApproval"
       />
       <div class="form-actions">
-        <MainButton :loading="approvalLoading" text="שמור הגדרה" />
+        <MainButton type="submit" :loading="approvalLoading" text="שמור הגדרה" />
       </div>
     </form>
 
