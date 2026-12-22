@@ -27,7 +27,7 @@ class VendorCatalogRequest extends FormRequest
         return [
             'category' => 'nullable|string|max:32',
             'region' => ['nullable', 'string', Rule::in(array_merge(['all'], array_keys((array) config('vendors.regions'))))],
-            'q' => 'nullable|string|max:80',
+            'q' => 'nullable|string|max:100',
             'min_rating' => 'nullable|numeric|min:0|max:5',
             'max_price' => 'nullable|integer|min:0|max:10000000',
             'tiers' => 'nullable|array',
