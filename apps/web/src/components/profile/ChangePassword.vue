@@ -9,7 +9,7 @@
             <br>
             <MainInput v-model="form.new_password" hasError size="medium" type="password" title="סיסמה חדשה" />
             <br>
-            <MainButton class="form-button" text="איפוס סיסמה" />
+            <MainButton type="submit" class="form-button" text="איפוס סיסמה" />
         </form>
     </div>
 </template>

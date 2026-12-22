@@ -8,7 +8,7 @@
         <MainInput v-model="form.last_name" size="medium" title="שם משפחה" :error="errors.last_name" />
         <br>
         <br>
-        <MainButton :loading="loading" class="form-button" text="עדכן משתמש" />
+        <MainButton type="submit" :loading="loading" class="form-button" text="עדכן משתמש" />
     </form>
 </template>
 
