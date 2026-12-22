@@ -241,7 +241,7 @@ export default defineComponent({
       // First Name validation
       if (!this.form.first_name) {
         this.errors.first_name = "שם פרטי הינו שדה חובה";
-      } else if (!/^.{0,100}$/.test(this.form.last_name)) {
+      } else if (!/^.{0,100}$/.test(this.form.first_name)) {
         this.errors.first_name = "השם פרטי הוא עד 100 תווים";
       }
 
