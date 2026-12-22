@@ -150,9 +150,9 @@ export default defineComponent({
 
       // Last Name validation
       if (!this.form.text) {
-        this.errors.text = "שם משפחה הינו שדה חובה";
+        this.errors.text = "טקסט חופשי הינו שדה חובה";
       } else if (!/^.{0,1000}$/.test(this.form.text)) {
-        this.errors.text = "השם משפחה הוא עד 1000 תווים";
+        this.errors.text = "הטקסט החופשי הוא עד 1000 תווים";
       }
 
       return this.errors;
