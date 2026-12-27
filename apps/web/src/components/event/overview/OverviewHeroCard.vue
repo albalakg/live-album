@@ -211,6 +211,10 @@ export default defineComponent({
 }
 
 .ov2-hero__meta span {
+  /* The global `* { color: #161310 }` paints every element directly, so the
+     bare date/venue text inside these spans would not inherit the light
+     colour set on .ov2-hero__meta. Set it here explicitly. */
+  color: #e6dccd;
   display: inline-flex;
   align-items: center;
   gap: 6px;
