@@ -117,6 +117,7 @@
 <script lang="ts">
 import { computed, defineComponent, onBeforeUnmount, onMounted, ref } from "vue";
 import { useStore } from "vuex";
+import { useRoute } from "vue-router";
 import TaskTimeline from "@/components/event/tasks/TaskTimeline.vue";
 import TaskList from "@/components/event/tasks/TaskList.vue";
 import TaskKanban from "@/components/event/tasks/TaskKanban.vue";
@@ -149,6 +150,7 @@ export default defineComponent({
   },
   setup() {
     const store = useStore();
+    const route = useRoute();
     const loading = ref(true);
     const state = ref<TasksStateResponse | null>(null);
     const view = ref<TaskView>("timeline");
@@ -410,7 +412,18 @@ export default defineComponent({
       }
     }
 
-    onMounted(load);
+    /** Deep link from the overview (?task=ID): open that task once the list is loaded. */
+    async function openFromQuery() {
+      const id = Number(route.query.task || 0);
+      if (!id) return;
+      const t = (state.value?.tasks || []).find((x) => x.id === id);
+      if (t) openDrawer(t);
+    }
+
+    onMounted(async () => {
+      await load();
+      await openFromQuery();
+    });
 
     /** A task confirmed in the AI assistant: reload quietly (tasks are not in the shared cache). */
     function onAssistantData(e: Event) {

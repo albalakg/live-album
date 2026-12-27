@@ -1,72 +1,108 @@
 <template>
-  <div class="ov-page" dir="rtl">
+  <div class="ov2-page" dir="rtl">
     <template v-if="isSetupEmpty">
-      <header class="ov-setup">
-        <p class="ov-setup__eyebrow">סקירה</p>
+      <header class="ov2-setup">
+        <p class="ov2-setup__eyebrow">סקירה</p>
         <h1>האירוע עדיין בהקמה</h1>
         <p>הוסיפו שם ותמונת כיסוי כדי להתחיל.</p>
-        <router-link class="ov-setup__cta" to="/event/details">
-          פרטי האירוע
-        </router-link>
+        <router-link class="ov2-setup__cta" to="/event/details">פרטי האירוע</router-link>
       </header>
     </template>
 
     <template v-else>
-      <OverviewStatusHeader
+      <div class="ov2-title">
+        <h1>סקירה</h1>
+        <span class="ov2-title__sub">כל מה שחשוב לאירוע במבט אחד</span>
+      </div>
+
+      <OverviewHeroCard
         :name="displayName"
-        :status-label="statusLabel"
-        :date-label="dateLabel"
+        :date-label="heroDateLabel"
+        :time-label="heroTimeLabel"
         :venue="venueLabel"
-        :timing-label="timing.timingLabel"
-        :phase="timing.phase"
-      />
-
-      <OverviewKeyNumbers :items="keyNumberItems" />
-
-      <OverviewNextStepCard :step="nextStep" />
-
-      <OverviewQuickActions :items="quickActionItems" />
-
-      <OverviewAnalyticsBlock
-        :loading="analyticsLoading"
-        :available="analyticsAvailable"
-        :landing-visitors="landingVisitors"
-        :upload-page-visitors="uploadPageVisitors"
-        :uploaders="uploadersCount"
-        :gallery-visitors="galleryVisitors"
-        :active-visitors="activeVisitors"
-        :rate-landing="formatRate(rates.landing_to_upload_page)"
-        :rate-upload="formatRate(rates.upload_page_to_upload)"
-        :rate-gallery="formatRate(rates.upload_to_gallery)"
-        :photos="analyticsPhotos"
-        :videos="analyticsVideos"
+        :phase="phase"
+        :start-ms="startMs"
+        :chips="heroChips"
+        :actions="heroActions"
+        :live-files="totalAssets"
+        :live-uploaders="uploadersCount"
+        :pending="pendingDisplay"
+        :storage-days="storageDays"
         :downloads="analyticsDownloads"
-        :peak-hour="peakHourLabel"
       />
 
-      <OverviewRecentUploads :items="recentUploads" />
+      <div class="ov2-grid">
+        <div class="ov2-main">
+          <OverviewStatusTiles :tiles="tiles" />
 
-      <OverviewShareLinks :origin="origin" :links="shareLinks" />
+          <div class="ov2-two">
+            <OverviewReadinessCard :items="readinessItems" />
+            <OverviewAlbumCard :stats="albumStats" :thumbs="recentUploads" :phase="phase" />
+          </div>
+
+          <OverviewGiftsCard
+            v-if="showGifts"
+            :total-amount="giftsSummary?.total_amount || 0"
+            :count="giftsSummary?.count || 0"
+            :pending-thanks="giftsSummary?.pending_thank_you || 0"
+            :link-enabled="giftsRouteExists"
+          />
+
+          <OverviewQuickLinks :items="quickItems" />
+
+          <OverviewSharePanel :origin="origin" :links="shareLinks" />
+        </div>
+
+        <aside class="ov2-side" aria-label="משימות ודורש טיפול">
+          <OverviewTasksPanel
+            :tasks="tasks"
+            :done="tasksDone"
+            :total="tasksTotal"
+            :loading="tasksLoading"
+            :loaded="tasksLoaded"
+            :saving-id="savingTaskId"
+            :now-ms="nowMs"
+            @complete="completeTask"
+          />
+          <OverviewAttentionList :items="attentionItems" />
+        </aside>
+      </div>
+
+      <p v-if="taskError" class="ov2-error" role="alert">{{ taskError }}</p>
     </template>
   </div>
 </template>
 
 <script lang="ts">
 import { defineComponent } from "vue";
-import OverviewStatusHeader from "@/components/event/overview/OverviewStatusHeader.vue";
-import OverviewKeyNumbers from "@/components/event/overview/OverviewKeyNumbers.vue";
-import OverviewNextStepCard from "@/components/event/overview/OverviewNextStepCard.vue";
-import OverviewQuickActions from "@/components/event/overview/OverviewQuickActions.vue";
-import type {
-  OverviewKeyNumberItem,
-  OverviewQuickActionItem,
-} from "@/helpers/overviewUiTypes";
-import OverviewAnalyticsBlock from "@/components/event/overview/OverviewAnalyticsBlock.vue";
-import OverviewRecentUploads from "@/components/event/overview/OverviewRecentUploads.vue";
-import OverviewShareLinks from "@/components/event/overview/OverviewShareLinks.vue";
+import axios from "axios";
+import OverviewHeroCard, {
+  type OverviewHeroAction,
+  type OverviewHeroChip,
+} from "@/components/event/overview/OverviewHeroCard.vue";
+import OverviewTasksPanel from "@/components/event/overview/OverviewTasksPanel.vue";
+import OverviewAttentionList, {
+  type OverviewAttentionItem,
+} from "@/components/event/overview/OverviewAttentionList.vue";
+import OverviewStatusTiles, {
+  type OverviewTile,
+} from "@/components/event/overview/OverviewStatusTiles.vue";
+import OverviewReadinessCard, {
+  type OverviewReadyItem,
+} from "@/components/event/overview/OverviewReadinessCard.vue";
+import OverviewAlbumCard from "@/components/event/overview/OverviewAlbumCard.vue";
+import OverviewGiftsCard from "@/components/event/overview/OverviewGiftsCard.vue";
+import OverviewQuickLinks, {
+  type OverviewQuickItem,
+} from "@/components/event/overview/OverviewQuickLinks.vue";
+import OverviewSharePanel from "@/components/event/overview/OverviewSharePanel.vue";
 import { StatusEnum } from "@/helpers/enums";
 import Time from "@/helpers/time";
-import { isWhatsAppEnabled } from "@/helpers/features";
+import {
+  isSeatingEnabled,
+  isWhatsAppEnabled,
+  isWhatsAppMessagingEnabled,
+} from "@/helpers/features";
 import {
   fetchEventAnalyticsOverview,
   type EventAnalyticsOverview,
@@ -74,58 +110,78 @@ import {
 import { getAdminHub } from "@/api/eventHub";
 import {
   resolveOverviewTiming,
-  type OverviewTimingResult,
+  parseOverviewInstant,
+  type OverviewPhase,
 } from "@/helpers/overviewTiming";
-import {
-  resolveOverviewNextStep,
-  type OverviewNextStep,
-} from "@/helpers/overviewNextStep";
 import {
   pickOverviewRecentUploads,
   type OverviewUploadThumb,
 } from "@/helpers/overviewRecentUploads";
 import { resolveOverviewVenue } from "@/helpers/overviewVenue";
+import { formatEventDateHe, formatIls, formatTimeHe, pct } from "@/helpers/overviewDashboard";
+import { tasksApi } from "@/helpers/tasks/api";
+import type { EventTask, TaskStats } from "@/helpers/tasks/types";
+import { loadGuestsShared } from "@/helpers/cache/guests";
+import { seatingApi } from "@/helpers/seating/api";
+import type { GuestStats } from "@/helpers/seating/types";
+import { budgetApi } from "@/helpers/budget/api";
+import type { BudgetStats } from "@/helpers/budget/types";
+import { messagingApi } from "@/helpers/messaging/api";
+import type { Automation, MessagingSend, Overview as MessagingOverview } from "@/helpers/messaging/types";
 
-const ACTION_ICONS = {
-  live: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect fill="none" x="3" y="5" width="18" height="12" rx="2"/><path fill="none" d="M8 21h8M12 17v4"/></svg>`,
-  upload: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect fill="none" x="7" y="2.5" width="10" height="19" rx="2.5"/><path fill="none" d="M11 18.5h2"/></svg>`,
-  qr: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect fill="none" x="4" y="4" width="7" height="7" rx="1.2"/><rect fill="none" x="13" y="4" width="7" height="7" rx="1.2"/><rect fill="none" x="4" y="13" width="7" height="7" rx="1.2"/><path d="M14 14h2v2h-2zm3 0h3v3h-2v2h-3v-3h2z" fill="currentColor" stroke="none"/></svg>`,
-  page: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect fill="none" x="4" y="3" width="16" height="18" rx="2"/><path fill="none" d="M8 8h8M8 12h8M8 16h5"/></svg>`,
-  gallery: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect fill="none" x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="1.6" fill="currentColor" stroke="none"/><path fill="none" d="m7 17 3.5-4 2.5 3 2-2.5L17 17"/></svg>`,
-  trivia: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8" fill="none"/><path fill="none" d="M9.5 10a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 17h.01"/></svg>`,
-  mod: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path fill="none" d="M12 3 5 6v5c0 5 3.2 8.6 7 10 3.8-1.4 7-5 7-10V6z"/><path fill="none" d="M9.5 12.2 11.2 14l3.5-4"/></svg>`,
-  people: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.2" fill="none"/><circle cx="16.5" cy="9.5" r="2.4" fill="none"/><path fill="none" d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path fill="none" d="M13.2 19c.3-2.2 1.7-3.5 3.5-3.5 1.3 0 2.4.7 3 1.9"/></svg>`,
-  whatsapp: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path fill="none" d="M12 4a8 8 0 0 0-6.9 12l-1 3.5 3.6-.9A8 8 0 1 0 12 4z"/><path fill="none" d="M9.5 10.2c.3-.4.7-.4 1 0l.7.9c.2.3.2.6 0 .8l-.4.4c.5 1 1.4 1.8 2.4 2.3l.5-.5c.2-.2.5-.2.8 0l.9.7c.4.3.4.7 0 1-.6.5-1.5.8-2.4.5-2.3-.8-4.2-2.7-5-5-.3-.9 0-1.8.5-2.4z"/></svg>`,
-};
+interface GiftsSummaryLite {
+  total_amount: number;
+  count: number;
+  pending_thank_you: number;
+}
 
-const EMPTY_RATES = {
-  landing_to_upload_page: 0,
-  upload_page_to_upload: 0,
-  upload_to_gallery: 0,
+const QA_ICONS = {
+  live: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect fill="none" x="3" y="5" width="18" height="12" rx="2"/><path fill="none" d="M8 21h8M12 17v4"/></svg>',
+  page: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect fill="none" x="5" y="3.5" width="14" height="17" rx="2"/><path fill="none" d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg>',
+  qr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect fill="none" x="4" y="4" width="7" height="7" rx="1.2"/><rect fill="none" x="13" y="4" width="7" height="7" rx="1.2"/><rect fill="none" x="4" y="13" width="7" height="7" rx="1.2"/><path d="M14 14h2v2h-2zm3 0h3v3h-2v2h-3v-3h2z" fill="currentColor" stroke="none"/></svg>',
+  upload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect fill="none" x="7" y="2.5" width="10" height="19" rx="2.5"/><path fill="none" d="M11 18.5h2"/></svg>',
+  std: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect fill="none" x="3.5" y="5.5" width="17" height="13" rx="2"/><path fill="none" d="M4 7l8 6 8-6"/></svg>',
+  msg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path fill="none" d="M4 5.5h16v11H9l-5 4v-15z"/></svg>',
 };
 
 export default defineComponent({
   name: "EventHomeView",
 
   components: {
-    OverviewStatusHeader,
-    OverviewKeyNumbers,
-    OverviewNextStepCard,
-    OverviewQuickActions,
-    OverviewAnalyticsBlock,
-    OverviewRecentUploads,
-    OverviewShareLinks,
+    OverviewHeroCard,
+    OverviewTasksPanel,
+    OverviewAttentionList,
+    OverviewStatusTiles,
+    OverviewReadinessCard,
+    OverviewAlbumCard,
+    OverviewGiftsCard,
+    OverviewQuickLinks,
+    OverviewSharePanel,
   },
 
   data() {
     return {
+      nowMs: Date.now(),
+      clock: null as ReturnType<typeof setInterval> | null,
       analytics: null as EventAnalyticsOverview | null,
-      analyticsLoading: false,
       analyticsUnavailable: false,
       hubPublished: null as boolean | null,
       hubConfig: null as Record<string, unknown> | null,
-      timingTick: 0,
-      timingTimer: null as ReturnType<typeof setInterval> | null,
+      tasks: [] as EventTask[],
+      taskStats: null as TaskStats | null,
+      tasksLoading: false,
+      tasksLoaded: false,
+      savingTaskId: null as number | null,
+      taskError: "",
+      guestStats: null as GuestStats | null,
+      tablesCount: null as number | null,
+      budgetStats: null as BudgetStats | null,
+      messaging: null as MessagingOverview | null,
+      messagingAttention: null as number | null,
+      messagingHistory: [] as MessagingSend[],
+      automations: [] as Automation[],
+      giftsSummary: null as GiftsSummaryLite | null,
+      giftsRouteExists: false,
     };
   },
 
@@ -136,181 +192,74 @@ export default defineComponent({
     eventId(): number {
       return Number(this.event?.id || 0);
     },
-    eventName(): string {
-      return this.$store.getters["event/getEventName"] || "";
-    },
     displayName(): string {
-      return this.eventName;
+      return this.$store.getters["event/getEventName"] || "";
     },
     eventPath(): string {
       return this.$store.getters["event/getEventPath"] || "";
     },
     isSetupEmpty(): boolean {
-      return !String(this.eventName || "").trim();
-    },
-    storeStatus(): number | null {
-      return this.$store.getters["event/getEventStatus"];
-    },
-    effectiveStatus(): number | null {
-      return this.storeStatus;
-    },
-    statusLabel(): string {
-      if (this.timing.phase === "live") return "חי";
-      const s = this.effectiveStatus;
-      if (s === StatusEnum.PENDING) return "ממתין";
-      if (s === StatusEnum.READY) return "מוכן";
-      if (s === StatusEnum.ACTIVE) return "הסתיים";
-      if (s === StatusEnum.INACTIVE) return "לא פעיל";
-      if (s === StatusEnum.IN_PROGRESS) return "חי";
-      return "סטטוס";
+      return !String(this.displayName || "").trim();
     },
     startsAt(): string {
       return this.$store.getters["event/getEventStartTime"] || "";
     },
-    finishedAt(): string {
-      return this.$store.getters["event/getEventFinishTime"] || "";
+    startMs(): number | null {
+      return parseOverviewInstant(this.startsAt);
     },
-    dateLabel(): string {
-      if (this.startsAt) {
-        return Time.extractDate(this.startsAt) || this.$store.getters["event/getEventDate"] || "";
-      }
-      return this.$store.getters["event/getEventDate"] || "";
+    heroDateLabel(): string {
+      return formatEventDateHe(this.startsAt) || this.$store.getters["event/getEventDate"] || "";
+    },
+    heroTimeLabel(): string {
+      return formatTimeHe(this.startsAt);
     },
     venueLabel(): string {
-      return resolveOverviewVenue({
-        event: this.event,
-        hubConfig: this.hubConfig,
-      });
+      return resolveOverviewVenue({ event: this.event, hubConfig: this.hubConfig });
     },
-    timing(): OverviewTimingResult {
-      // Depend on timingTick so countdown refreshes.
-      void this.timingTick;
-      return resolveOverviewTiming({
+    phase(): OverviewPhase {
+      const t = resolveOverviewTiming({
         hasName: Boolean(this.displayName),
-        status: this.effectiveStatus,
+        status: this.$store.getters["event/getEventStatus"],
         startsAt: this.startsAt,
-        finishedAt: this.finishedAt,
+        finishedAt: this.$store.getters["event/getEventFinishTime"],
+        nowMs: this.nowMs,
       });
+      // Countdown reached zero while the page is open: treat as event day.
+      if (t.phase === "upcoming" && this.startMs != null && this.nowMs >= this.startMs) return "live";
+      return t.phase === "setup" ? "upcoming" : t.phase;
+    },
+    statusLabel(): string {
+      if (this.phase === "live") return "חי";
+      if (this.phase === "past") return "הסתיים";
+      const s = this.$store.getters["event/getEventStatus"];
+      if (s === StatusEnum.PENDING) return "ממתין";
+      if (s === StatusEnum.READY) return "מוכן";
+      return "לפני האירוע";
     },
     totalAssets(): number {
       return Number(this.$store.getters["event/getTotalAssets"] || 0);
     },
-    filesCap(): string {
-      const allowed = this.$store.getters["user/getSubscriptionFilesAllowed"];
-      return allowed == null ? "—" : String(allowed);
-    },
-    pendingFallback(): number {
+    pendingDisplay(): number {
+      if (this.analytics) return this.analytics.pending;
       return (this.$store.getters["event/getPendingAssets"] || []).length;
     },
-    pendingDisplay(): number {
-      return this.analytics ? this.analytics.pending : this.pendingFallback;
-    },
-    guestCountFallback(): number {
+    uploadersCount(): number {
+      if (this.analytics && !this.analyticsUnavailable) return this.analytics.uploaders ?? 0;
       const guests = this.event?.guests;
       if (Array.isArray(guests)) return guests.length;
       return Number(this.event?.guests_count || 0);
     },
-    uploadersCount(): number {
-      if (this.analyticsUnavailable || !this.analytics) {
-        return this.guestCountFallback;
-      }
-      return this.analytics.uploaders ?? 0;
-    },
-    landingVisitors(): number {
-      return this.analytics?.landing_visitors ?? 0;
-    },
-    uploadPageVisitors(): number {
-      return this.analytics?.upload_page_visitors ?? 0;
-    },
-    galleryVisitors(): number {
-      return this.analytics?.gallery_visitors ?? 0;
-    },
-    rates(): EventAnalyticsOverview["rates"] {
-      return this.analytics?.rates ?? EMPTY_RATES;
-    },
-    activeVisitors(): number {
-      return this.analytics?.active_visitors_15m ?? 0;
-    },
-    analyticsAvailable(): boolean {
-      return Boolean(this.analytics) && !this.analyticsUnavailable;
-    },
-    analyticsPhotos(): number | null {
-      if (!this.analyticsAvailable) return null;
-      return this.analytics?.photos ?? 0;
-    },
-    analyticsVideos(): number | null {
-      if (!this.analyticsAvailable) return null;
-      return this.analytics?.videos ?? 0;
-    },
     analyticsDownloads(): number | null {
-      if (!this.analyticsAvailable) return null;
-      return this.analytics?.gallery_download_items ?? 0;
+      if (!this.analytics || this.analyticsUnavailable) return null;
+      return this.analytics.gallery_download_items ?? 0;
     },
-    peakHourLabel(): string {
-      if (!this.analyticsAvailable) return "";
-      const hour = this.analytics?.peak_upload_hour;
-      if (hour == null) return "";
-      return `${String(hour).padStart(2, "0")}:00`;
-    },
-    viewsDisplay(): number | string {
-      if (!this.analyticsAvailable) return "—";
-      return this.landingVisitors;
-    },
-    daysLeft(): number {
+    storageDays(): number | null {
       const finish = this.$store.getters["event/getEventFinishTime"];
-      const hours =
-        Number(this.$store.getters["user/getSubscriptionFilesStorageTime"]) || 0;
-      if (!finish || !hours) return 0;
+      const hours = Number(this.$store.getters["user/getSubscriptionFilesStorageTime"]) || 0;
+      if (!finish || !hours) return null;
       const end = new Date(Time.addHours(finish, hours) || finish).getTime();
-      if (Number.isNaN(end)) return 0;
-      const diff = Math.ceil((end - Date.now()) / 86400000);
-      return Math.max(0, diff);
-    },
-    daysUntilStart(): number | null {
-      const start = this.startsAt;
-      if (!start) return null;
-      const ms = Date.parse(start.includes("T") ? start : start.replace(" ", "T"));
-      if (Number.isNaN(ms)) return null;
-      const diff = Math.ceil((ms - Date.now()) / 86400000);
-      return diff > 0 ? diff : null;
-    },
-    keyNumberItems(): OverviewKeyNumberItem[] {
-      const items: OverviewKeyNumberItem[] = [
-        {
-          label: "קבצים באלבום",
-          value: this.totalAssets,
-          hint: this.filesCap !== "—" ? `מתוך ${this.filesCap}` : undefined,
-        },
-        {
-          label: this.analyticsAvailable ? "אורחים שהעלו" : "אורחים",
-          value: this.uploadersCount,
-        },
-        {
-          label: "ממתינים לבדיקה",
-          value: this.pendingDisplay,
-          hint: this.pendingDisplay ? "יש קבצים בתור" : undefined,
-        },
-      ];
-      if (this.analyticsAvailable) {
-        items.push({
-          label: "כניסות לדף",
-          value: this.viewsDisplay,
-        });
-      } else if (this.timing.phase === "upcoming" && this.daysUntilStart != null) {
-        items.push({
-          label: "ימים לאירוע",
-          value: this.daysUntilStart,
-        });
-      } else {
-        items.push({
-          label: "ימים לאחסון",
-          value: this.daysLeft > 0 ? this.daysLeft : "—",
-        });
-      }
-      return items;
-    },
-    effectiveHubPublished(): boolean | null {
-      return this.hubPublished;
+      if (Number.isNaN(end)) return null;
+      return Math.max(0, Math.ceil((end - this.nowMs) / 86400000));
     },
     storeAssets(): unknown[] {
       const owned = this.$store.getters["event/getOwnerVisibleAssets"];
@@ -318,71 +267,244 @@ export default defineComponent({
       const all = this.$store.getters["event/getAssets"];
       return Array.isArray(all) ? all : [];
     },
-    nextStep(): OverviewNextStep {
-      return resolveOverviewNextStep({
-        hasName: Boolean(this.displayName),
-        hasDate: Boolean(this.dateLabel || this.startsAt),
-        statusPending: this.effectiveStatus === StatusEnum.PENDING,
-        phase: this.timing.phase,
-        totalAssets: this.totalAssets,
-        pendingCount: this.pendingDisplay,
-        hubPublished: this.effectiveHubPublished,
-      });
-    },
     recentUploads(): OverviewUploadThumb[] {
       return pickOverviewRecentUploads(this.storeAssets, 8);
     },
-    quickActionItems(): OverviewQuickActionItem[] {
+    tasksDone(): number {
+      if (this.taskStats) return this.taskStats.done;
+      return this.tasks.filter((t) => t.status === "done").length;
+    },
+    tasksTotal(): number {
+      if (this.taskStats) return this.taskStats.total;
+      return this.tasks.length;
+    },
+    invitationsSent(): boolean | null {
+      if (!isWhatsAppMessagingEnabled()) return null;
+      if (!this.messaging && !this.messagingHistory.length && !this.automations.length) return null;
+      const sentInvite = this.messagingHistory.some(
+        (s) =>
+          (s.template_key === "rsvp_invite" || s.automation_id != null && s.template_key === "rsvp_invite") &&
+          ["sent", "partial", "sending"].includes(s.status)
+      );
+      if (sentInvite) return true;
+      const anySent = this.messagingHistory.some((s) => ["sent", "partial"].includes(s.status));
+      const funnelSent = (this.messaging?.funnel?.sent || 0) > 0;
+      const responded =
+        (this.messaging?.guests?.responded_whatsapp || 0) + (this.messaging?.guests?.responded_web || 0) > 0;
+      return anySent || funnelSent || responded;
+    },
+    saveTheDateDesigned(): boolean {
+      const std = this.hubConfig?.save_the_date as Record<string, unknown> | undefined;
+      return Boolean(std && typeof std === "object" && (std.style || std.content));
+    },
+    qrDesigned(): boolean {
+      const cfg = this.event?.config as Record<string, unknown> | undefined;
+      return Boolean(cfg && cfg.qr_card_design);
+    },
+    heroChips(): OverviewHeroChip[] {
+      const chips: OverviewHeroChip[] = [];
+      if (this.phase === "live") {
+        chips.push({ text: "חי", tone: "live" });
+        chips.push({ text: "העלאות פתוחות", tone: "ok" });
+        return chips;
+      }
+      if (this.phase === "past") {
+        chips.push({ text: "הסתיים", tone: "neutral", dot: false });
+        chips.push({ text: "האלבום זמין", tone: "ok" });
+        return chips;
+      }
+      chips.push({ text: this.statusLabel, tone: "ok" });
+      if (this.hubPublished === true) chips.push({ text: "דף האירוע פורסם", tone: "ok", to: "/event/page" });
+      if (this.hubPublished === false) chips.push({ text: "דף האירוע לא פורסם", tone: "warn", to: "/event/page" });
+      if (this.invitationsSent === false) {
+        chips.push({ text: "ההזמנות עוד לא נשלחו", tone: "warn", to: "/event/messages" });
+      } else if (this.invitationsSent === true) {
+        chips.push({ text: "ההזמנות נשלחו", tone: "ok", to: "/event/messages" });
+      }
+      return chips;
+    },
+    heroActions(): OverviewHeroAction[] {
+      if (this.phase === "live") {
+        const a: OverviewHeroAction[] = [{ label: "פתיחת המסך החי", to: "/event/gallery/full-screen" }];
+        if (this.pendingDisplay > 0) {
+          a.push({ label: `בדיקת קבצים (${this.pendingDisplay})`, to: "/event/assets?filter=pending" });
+        }
+        return a;
+      }
+      if (this.phase === "past") {
+        return [
+          { label: "לכל הקבצים", to: "/event/assets" },
+          { label: "שיתוף הגלריה", to: "/event/gallery" },
+        ];
+      }
       return [
-        {
-          title: "המסך החי",
-          hint: "הצגה באולם או במחשב",
-          to: "/event/gallery/full-screen",
-          icon: ACTION_ICONS.live,
-        },
-        {
-          title: "דף האירוע",
-          hint: "העמוד שתשלחו לאורחים",
-          to: "/event/page",
-          icon: ACTION_ICONS.page,
-        },
-        {
-          title: "כרטיס QR",
-          hint: "הורדה והדפסה לשולחנות",
-          to: "/event/qr",
-          icon: ACTION_ICONS.qr,
-        },
-        {
-          title: "עמוד העלאה",
-          hint: "איך האורחים מעלים",
-          to: "/event/upload",
-          icon: ACTION_ICONS.upload,
-        },
-        {
-          title: "אלבום חי",
-          hint: "גלריה והגדרות תצוגה",
-          to: "/event/gallery",
-          icon: ACTION_ICONS.gallery,
-        },
-        {
-          title: "טריוויה",
-          hint: "משחק אינטראקטיבי לאורחים",
-          to: "/event/trivia",
-          icon: ACTION_ICONS.trivia,
-        },
-        {
-          title: "ממתינים לבדיקה",
-          hint: `${this.pendingDisplay} ממתינים`,
+        { label: "צפייה בדף האירוע", to: "/event/page" },
+        { label: "עריכת פרטים", to: "/event/details" },
+      ];
+    },
+    tiles(): OverviewTile[] {
+      const g = this.guestStats;
+      const out: OverviewTile[] = [];
+      if (this.phase === "past") {
+        out.push(this.rsvpTile(true));
+        out.push(this.budgetTile(true));
+        const a = this.analytics;
+        out.push({
+          id: "analytics",
+          label: "צפיות ומעורבות",
+          icon: "analytics",
+          to: "/event/assets",
+          value: a && !this.analyticsUnavailable ? a.landing_visitors : "—",
+          valueLabel: "כניסות לדף האירוע",
+          legend:
+            a && !this.analyticsUnavailable
+              ? [{ text: `${a.gallery_visitors} לגלריה` }, { text: `${a.gallery_download_items} הורדות` }]
+              : undefined,
+          empty: !a || this.analyticsUnavailable ? "נתוני הצפיות יופיעו כאן כשיהיו זמינים." : undefined,
+        });
+        return out;
+      }
+      out.push(this.rsvpTile(false));
+      if (isSeatingEnabled()) out.push(this.seatingTile());
+      out.push(this.budgetTile(false));
+      void g;
+      return out;
+    },
+    readinessItems(): OverviewReadyItem[] {
+      const items: OverviewReadyItem[] = [];
+      const published = this.hubPublished === true;
+      items.push({
+        id: "page",
+        name: "דף האירוע",
+        desc: this.hubPublished == null ? "דף האירוע שתשלחו לאורחים" : published ? "פורסם ונראה לאורחים" : "עוד לא פורסם",
+        done: published,
+        action: published ? "צפייה" : "פרסום",
+        to: "/event/page",
+      });
+      items.push({
+        id: "std",
+        name: "Save the Date",
+        desc: this.saveTheDateDesigned ? "עוצב · מוכן לשליחה" : "עוד לא עוצב",
+        done: this.saveTheDateDesigned,
+        action: this.saveTheDateDesigned ? "פתיחה" : "עיצוב",
+        to: "/event/save-the-date",
+      });
+      if (isWhatsAppMessagingEnabled()) {
+        const sent = this.invitationsSent === true;
+        items.push({
+          id: "invites",
+          name: "הזמנות לאורחים",
+          desc: this.invitationsSent == null ? "שליחת הזמנות ותזכורות לאורחים" : sent ? "נשלחו לאורחים" : "עוד לא נשלחה הזמנה",
+          done: sent,
+          action: sent ? "צפייה" : "שליחה",
+          to: "/event/messages",
+        });
+      }
+      items.push({
+        id: "qr",
+        name: "כרטיסי QR לשולחנות",
+        desc: this.qrDesigned ? "עוצבו · מוכנים להדפסה" : "עוד לא עוצבו",
+        done: this.qrDesigned,
+        action: "עיצוב",
+        to: "/event/qr",
+      });
+      return items;
+    },
+    albumStats(): Array<{ label: string; value: string | number }> {
+      if (this.phase === "past") {
+        return [
+          { label: "קבצים", value: this.totalAssets },
+          { label: "הורדות", value: this.analyticsDownloads ?? "—" },
+          { label: "ממתינים לבדיקה", value: this.pendingDisplay },
+        ];
+      }
+      return [
+        { label: "קבצים", value: this.totalAssets },
+        { label: "אורחים העלו", value: this.phase === "upcoming" && this.totalAssets === 0 ? 0 : this.uploadersCount },
+        { label: "ממתינים לבדיקה", value: this.pendingDisplay },
+      ];
+    },
+    showGifts(): boolean {
+      // Shown after the event whenever the gifts API answered with a summary.
+      return this.phase === "past" && this.giftsSummary != null;
+    },
+    attentionItems(): OverviewAttentionItem[] {
+      const items: OverviewAttentionItem[] = [];
+      const unread = this.messaging?.inbox?.attention ?? this.messaging?.inbox?.unread ?? this.messagingAttention ?? 0;
+      if (isWhatsAppMessagingEnabled() && unread > 0) {
+        items.push({
+          id: "msg",
+          icon: "msg",
+          alert: true,
+          title: unread === 1 ? "תשובה אחת מאורח מחכה לכם" : `${unread} תשובות מאורחים מחכות לכם`,
+          detail: "שאלות בהודעות לאורחים",
+          to: "/event/messages",
+        });
+      }
+      if (this.pendingDisplay > 0) {
+        items.push({
+          id: "pending",
+          icon: "album",
+          alert: this.phase === "live",
+          title: this.pendingDisplay === 1 ? "קובץ אחד ממתין לבדיקה" : `${this.pendingDisplay} קבצים ממתינים לבדיקה`,
+          detail: this.phase === "live" ? "לפני שהם עולים למסך החי" : "אישור לפני שהם מופיעים באלבום",
           to: "/event/assets?filter=pending",
-          icon: ACTION_ICONS.mod,
-          hidden: this.pendingDisplay <= 0,
-        },
+        });
+      }
+      const overdue = this.budgetStats?.overdue_payments || 0;
+      if (overdue > 0 && this.phase !== "past") {
+        items.push({
+          id: "budget",
+          icon: "budget",
+          alert: true,
+          title: overdue === 1 ? "תשלום אחד לספק באיחור" : `${overdue} תשלומים לספקים באיחור`,
+          detail: "בדקו את לוח התשלומים בתקציב",
+          to: "/event/budget",
+        });
+      }
+      const noPhone = this.guestStats?.without_phone || 0;
+      if (noPhone > 0 && this.phase === "upcoming") {
+        items.push({
+          id: "phone",
+          icon: "guests",
+          title: noPhone === 1 ? "אורח אחד בלי מספר טלפון" : `${noPhone} אורחים בלי מספר טלפון`,
+          detail: "לא יקבלו הזמנה בוואטסאפ",
+          to: "/event/guests",
+        });
+      }
+      if (this.phase === "past" && this.showGifts && (this.giftsSummary?.pending_thank_you || 0) > 0) {
+        const n = this.giftsSummary?.pending_thank_you || 0;
+        items.push({
+          id: "gifts",
+          icon: "gift",
+          title: n === 1 ? "מתנה אחת ממתינה לתודה" : `${n} מתנות ממתינות לתודה`,
+          detail: "סמנו תודה ברשימת המתנות",
+          to: this.giftsRouteExists ? "/event/gifts" : "",
+        });
+      }
+      if (this.phase === "past" && this.storageDays != null && this.storageDays <= 30) {
+        items.push({
+          id: "storage",
+          icon: "plan",
+          title: `האחסון מסתיים בעוד ${this.storageDays} ימים`,
+          detail: "כדאי להוריד את כל הקבצים",
+          to: "/event/assets",
+        });
+      }
+      return items.slice(0, 4);
+    },
+    quickItems(): OverviewQuickItem[] {
+      return [
+        { title: "המסך החי", to: "/event/gallery/full-screen", icon: QA_ICONS.live },
+        { title: "דף האירוע", to: "/event/page", icon: QA_ICONS.page },
+        { title: "כרטיס QR", to: "/event/qr", icon: QA_ICONS.qr },
+        { title: "עמוד העלאה", to: "/event/upload", icon: QA_ICONS.upload },
+        { title: "Save the Date", to: "/event/save-the-date", icon: QA_ICONS.std },
         {
-          title: "WhatsApp",
-          hint: "הזמנות וקמפיינים",
-          to: "/event/whatsapp",
-          icon: ACTION_ICONS.whatsapp,
-          hidden: !isWhatsAppEnabled(),
+          title: "הודעות לאורחים",
+          to: "/event/messages",
+          icon: QA_ICONS.msg,
+          hidden: !isWhatsAppMessagingEnabled() && !isWhatsAppEnabled(),
         },
       ];
     },
@@ -403,74 +525,227 @@ export default defineComponent({
     eventId: {
       immediate: true,
       handler(id: number) {
-        if (id && !this.isSetupEmpty) {
-          this.loadAnalytics(id);
-          this.loadHubMeta(id);
-        }
-      },
-    },
-    "timing.phase": {
-      immediate: true,
-      handler() {
-        this.syncTimingTimer();
+        if (id && !this.isSetupEmpty) this.loadAll(id);
       },
     },
   },
 
   mounted() {
-    this.syncTimingTimer();
+    this.clock = setInterval(() => {
+      this.nowMs = Date.now();
+    }, 30000);
+    this.giftsRouteExists = this.$router.getRoutes().some((r) => r.path === "/event/gifts" || r.name === "eventGifts");
   },
 
   beforeUnmount() {
-    this.clearTimingTimer();
+    if (this.clock) clearInterval(this.clock);
   },
 
   methods: {
-    formatRate(value: number): string {
-      if (!this.analyticsAvailable || !value) return "";
-      return `${value}% מהשלב הקודם`;
-    },
-    syncTimingTimer() {
-      this.clearTimingTimer();
-      if (this.timing.phase !== "upcoming") return;
-      this.timingTimer = setInterval(() => {
-        this.timingTick += 1;
-      }, 30000);
-    },
-    clearTimingTimer() {
-      if (this.timingTimer) {
-        clearInterval(this.timingTimer);
-        this.timingTimer = null;
+    rsvpTile(past: boolean): OverviewTile {
+      const g = this.guestStats;
+      if (!g) {
+        return { id: "rsvp", label: past ? "אישורי הגעה · סופי" : "אישורי הגעה", icon: "guests", to: "/event/guests", empty: "נתוני האורחים יופיעו כאן." };
       }
+      const invited = g.people_invited || 0;
+      if (!g.invitations) {
+        return { id: "rsvp", label: "אישורי הגעה", icon: "guests", to: "/event/guests", empty: "עוד לא נוספו אורחים. הוסיפו או ייבאו רשימת מוזמנים." };
+      }
+      return {
+        id: "rsvp",
+        label: past ? "אישורי הגעה · סופי" : "אישורי הגעה",
+        icon: "guests",
+        to: "/event/guests",
+        value: g.confirmed,
+        valueLabel: `אישרו מתוך ${invited} מוזמנים`,
+        segments: [
+          { pct: pct(g.confirmed, invited), color: "#3f8f5f" },
+          { pct: pct(g.maybe, invited), color: "#d9b98a" },
+          { pct: pct(g.declined, invited), color: "#c9bfb2" },
+        ],
+        legend: [
+          { text: `אישרו ${g.confirmed}`, color: "#3f8f5f" },
+          { text: `אולי ${g.maybe}`, color: "#d9b98a" },
+          { text: `לא מגיעים ${g.declined}`, color: "#c9bfb2" },
+          { text: `טרם ענו ${g.pending}` },
+        ],
+      };
+    },
+    seatingTile(): OverviewTile {
+      const g = this.guestStats;
+      if (!g || !g.invitations) {
+        return { id: "seating", label: "הושבה", icon: "seating", to: "/event/seating", empty: "סידור ההושבה יתחיל כשיהיו אורחים שאישרו." };
+      }
+      const base = g.seated + g.unseated;
+      return {
+        id: "seating",
+        label: "הושבה",
+        icon: "seating",
+        to: "/event/seating",
+        value: g.seated,
+        valueLabel: `שובצו מתוך ${base} אורחים`,
+        progress: pct(g.seated, base),
+        kvs: [
+          {
+            label: this.tablesCount != null ? `${this.tablesCount} שולחנות` : "טרם שובצו",
+            value: this.tablesCount != null ? `${g.unseated} טרם שובצו` : `${g.unseated} אורחים`,
+          },
+        ],
+      };
+    },
+    budgetTile(past: boolean): OverviewTile {
+      const b = this.budgetStats;
+      if (!b) {
+        return { id: "budget", label: past ? "תקציב · סיכום" : "תקציב", icon: "budget", to: "/event/budget", empty: "נתוני התקציב יופיעו כאן." };
+      }
+      if (!b.budget_total && !b.paid) {
+        return { id: "budget", label: "תקציב", icon: "budget", to: "/event/budget", empty: "עוד לא הוגדר תקציב. הגדירו תקציב כדי לעקוב אחרי ההוצאות." };
+      }
+      const tile: OverviewTile = {
+        id: "budget",
+        label: past ? "תקציב · סיכום" : "תקציב",
+        icon: "budget",
+        to: "/event/budget",
+        value: formatIls(b.paid),
+        valueLabel: `שולם מתוך ${formatIls(b.budget_total)}`,
+        progress: pct(b.paid, b.budget_total),
+        kvs: past
+          ? [{ label: "יתרה צפויה כולל מתנות", value: formatIls(b.balance_expected) }]
+          : [{ label: "נותר לשלם", value: formatIls(b.remaining) }],
+      };
+      if (!past && b.overdue_payments > 0) {
+        tile.pill = b.overdue_payments === 1 ? "תשלום אחד באיחור" : `${b.overdue_payments} תשלומים באיחור`;
+        tile.pillTone = "bad";
+      }
+      return tile;
+    },
+    async loadAll(eventId: number) {
+      this.loadAnalytics(eventId);
+      this.loadHubMeta(eventId);
+      this.loadTasks(eventId);
+      this.loadGuests(eventId);
+      this.loadBudget(eventId);
+      if (isSeatingEnabled()) this.loadSeating(eventId);
+      if (isWhatsAppMessagingEnabled()) this.loadMessaging(eventId);
+      this.loadGifts(eventId);
     },
     async loadAnalytics(eventId: number) {
-      this.analyticsLoading = true;
       this.analyticsUnavailable = false;
       try {
-        // Keep calling Gal's endpoint; 404 → quiet empty, no toast.
         this.analytics = await fetchEventAnalyticsOverview(eventId);
-        if (!this.analytics) {
-          this.analyticsUnavailable = true;
-        }
+        if (!this.analytics) this.analyticsUnavailable = true;
       } catch {
         this.analyticsUnavailable = true;
         this.analytics = null;
-      } finally {
-        this.analyticsLoading = false;
       }
     },
     async loadHubMeta(eventId: number) {
       try {
         const hub = await getAdminHub(eventId);
         this.hubPublished = Boolean(hub?.is_published);
-        this.hubConfig =
-          hub?.hub_config && typeof hub.hub_config === "object"
-            ? (hub.hub_config as Record<string, unknown>)
-            : null;
+        this.hubConfig = hub?.hub_config && typeof hub.hub_config === "object" ? (hub.hub_config as Record<string, unknown>) : null;
       } catch {
-        // Hub optional for overview; venue/next-step degrade gracefully.
         this.hubPublished = null;
         this.hubConfig = null;
+      }
+    },
+    async loadTasks(eventId: number) {
+      this.tasksLoading = true;
+      try {
+        const state = await tasksApi.list(eventId);
+        this.tasks = Array.isArray(state?.tasks) ? state.tasks : [];
+        this.taskStats = state?.stats || null;
+        this.tasksLoaded = true;
+      } catch {
+        this.tasksLoaded = false;
+      } finally {
+        this.tasksLoading = false;
+      }
+    },
+    async loadGuests(eventId: number) {
+      try {
+        const data = await loadGuestsShared(eventId);
+        this.guestStats = data?.stats || null;
+      } catch {
+        this.guestStats = null;
+      }
+    },
+    async loadSeating(eventId: number) {
+      try {
+        const state = await seatingApi.state(eventId);
+        this.tablesCount = Array.isArray(state?.tables) ? state.tables.length : null;
+        if (!this.guestStats && state?.stats) this.guestStats = state.stats;
+      } catch {
+        this.tablesCount = null;
+      }
+    },
+    async loadBudget(eventId: number) {
+      try {
+        const state = await budgetApi.state(eventId);
+        this.budgetStats = state?.stats || null;
+      } catch {
+        this.budgetStats = null;
+      }
+    },
+    async loadMessaging(eventId: number) {
+      try {
+        this.messaging = await messagingApi.overview(eventId);
+      } catch {
+        this.messaging = null;
+      }
+      try {
+        this.messagingHistory = await messagingApi.queue(eventId, "history");
+      } catch {
+        this.messagingHistory = [];
+      }
+      try {
+        const r = await messagingApi.automations(eventId);
+        this.automations = r?.automations || [];
+      } catch {
+        this.automations = [];
+      }
+    },
+    /**
+     * Gifts live only on a separate local branch. Detect the endpoint quietly:
+     * any error (404 on servers without gifts) simply hides the card, with no toast.
+     */
+    async loadGifts(eventId: number) {
+      this.giftsSummary = null;
+      // The gifts screen exists only when the gifts feature is part of this build.
+      this.giftsRouteExists = this.$router.getRoutes().some((r) => r.path === "/event/gifts" || r.name === "eventGifts");
+      try {
+        const res = await axios.get(`events/${eventId}/gifts`);
+        const data = (res.data?.data ?? res.data) as { summary?: Partial<GiftsSummaryLite> } | null;
+        const s = data?.summary;
+        if (s && typeof s === "object") {
+          this.giftsSummary = {
+            total_amount: Number(s.total_amount) || 0,
+            count: Number(s.count) || 0,
+            pending_thank_you: Number(s.pending_thank_you) || 0,
+          };
+        }
+      } catch {
+        this.giftsSummary = null;
+      }
+    },
+    async completeTask(task: EventTask) {
+      if (!this.eventId || this.savingTaskId != null) return;
+      this.savingTaskId = task.id;
+      this.taskError = "";
+      const prevStatus = task.status;
+      task.status = "done";
+      if (this.taskStats) {
+        this.taskStats = { ...this.taskStats, done: this.taskStats.done + 1, open: Math.max(0, this.taskStats.open - 1) };
+      }
+      try {
+        await tasksApi.setStatus(this.eventId, task.id, "done");
+        await this.loadTasks(this.eventId);
+      } catch {
+        task.status = prevStatus;
+        this.taskError = "לא הצלחנו לסמן את המשימה כהושלמה. נסו שוב.";
+        await this.loadTasks(this.eventId);
+      } finally {
+        this.savingTaskId = null;
       }
     },
   },
@@ -478,18 +753,73 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
-.ov-page {
+.ov2-page {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  /* Fill the content column beside the sidebar, like the other dashboard views. */
   min-width: 0;
   width: 100%;
   padding-bottom: 28px;
   overflow-x: hidden;
 }
 
-.ov-setup {
+.ov2-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 2px 14px;
+}
+
+.ov2-title h1 {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: #161310;
+}
+
+.ov2-title__sub {
+  color: #5e564e;
+  font-size: 0.9rem;
+}
+
+.ov2-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 16px;
+  margin-top: 16px;
+  align-items: start;
+}
+
+.ov2-main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.ov2-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  position: sticky;
+  top: 80px;
+}
+
+.ov2-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.ov2-error {
+  margin: 12px 2px 0;
+  color: #8e2430;
+  font-weight: 700;
+}
+
+.ov2-setup {
   background: #fff;
   border-radius: 22px;
   padding: 36px 24px;
@@ -498,24 +828,24 @@ export default defineComponent({
   border: 1px solid rgba(22, 19, 16, 0.05);
 }
 
-.ov-setup__eyebrow {
+.ov2-setup__eyebrow {
   margin: 0 0 6px;
-  color: #8a8278;
+  color: #6f675e;
   font-weight: 700;
 }
 
-.ov-setup h1 {
+.ov2-setup h1 {
   margin: 0 0 8px;
   font-size: clamp(1.4rem, 3vw, 1.8rem);
   font-weight: 900;
 }
 
-.ov-setup p {
+.ov2-setup p {
   margin: 0 0 18px;
   color: #5e564e;
 }
 
-.ov-setup__cta {
+.ov2-setup__cta {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -528,9 +858,35 @@ export default defineComponent({
   font-weight: 800;
 }
 
+@media (max-width: 1180px) {
+  .ov2-grid {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+}
+
+@media (max-width: 980px) {
+  .ov2-grid {
+    display: flex;
+    flex-direction: column;
+  }
+  .ov2-grid > * {
+    width: 100%;
+  }
+  .ov2-side {
+    position: static;
+    order: -1;
+  }
+  .ov2-two {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 600px) {
-  .ov-page {
-    gap: 14px;
+  .ov2-title h1 {
+    font-size: 1.35rem;
+  }
+  .ov2-title__sub {
+    display: none;
   }
 }
 </style>
