@@ -1083,6 +1083,21 @@ class EventService
             );
         }
 
+        // v3 setup choices: only touched when the request actually sends them,
+        // so other event/update saves keep the stored values (merge, not overwrite).
+        if (array_key_exists('chosen_tools', $config) && $config['chosen_tools'] !== null) {
+            $tools = $this->normalizeChosenTools($config['chosen_tools']);
+            if ($tools !== null) {
+                $event_config->chosen_tools = $tools;
+            }
+        }
+        foreach (['guest_estimate', 'planning_stage'] as $key) {
+            if (array_key_exists($key, $config)) {
+                $value = trim((string) ($config[$key] ?? ''));
+                $event_config->{$key} = $value !== '' ? mb_substr($value, 0, 64) : null;
+            }
+        }
+
         $event_config->save();
     }
 
@@ -1112,7 +1127,7 @@ class EventService
      */
     private function eventConfigSelectColumns(): string
     {
-        return 'id,event_id,preview_site_display_image,preview_site_display_name,preview_site_display_date,preview_guests_assets_in_gallery,preview_owners_assets_in_gallery,preview_qr_in_gallery,displayed_gallery,video_upload_enabled,qr_card_design,qr_card_text,preview_link_to_album_page_from_upload_page,welcome_text,couple_names,venue_name,venue_address,waze_link,gift_link,image_display_time,video_display_time,live_screen_options,photo_editor_options,upload_page_options,manual_photo_approval';
+        return 'id,event_id,preview_site_display_image,preview_site_display_name,preview_site_display_date,preview_guests_assets_in_gallery,preview_owners_assets_in_gallery,preview_qr_in_gallery,displayed_gallery,video_upload_enabled,qr_card_design,qr_card_text,preview_link_to_album_page_from_upload_page,welcome_text,couple_names,venue_name,venue_address,waze_link,gift_link,image_display_time,video_display_time,live_screen_options,photo_editor_options,upload_page_options,manual_photo_approval,chosen_tools,guest_estimate,planning_stage';
     }
 
     /**
@@ -1155,6 +1170,31 @@ class EventService
 
     /** Tool ids the guest photo editor knows (apps/web photo-editor/editorData.ts). */
     private const PHOTO_EDITOR_TOOLS = ['crop', 'rotate', 'filters', 'adjust', 'text', 'draw', 'stickers', 'frames'];
+
+    /**
+     * v3 chosen tools: array or JSON string -> unique list of known tool keys.
+     * Returns null when the value cannot be read as a list.
+     *
+     * @param mixed $tools
+     * @return array<int, string>|null
+     */
+    private function normalizeChosenTools($tools): ?array
+    {
+        if (is_string($tools)) {
+            $tools = json_decode($tools, true);
+        }
+        if (!is_array($tools)) {
+            return null;
+        }
+        $allowed = ['guests', 'tasks', 'budget', 'vendors', 'page', 'std', 'msg', 'seat', 'album', 'live', 'qr', 'trivia'];
+        $normalized = [];
+        foreach ($tools as $tool) {
+            if (is_string($tool) && in_array($tool, $allowed, true) && !in_array($tool, $normalized, true)) {
+                $normalized[] = $tool;
+            }
+        }
+        return $normalized;
+    }
 
     /**
      * Keep only known tool ids. NULL = every tool on.

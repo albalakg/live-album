@@ -504,6 +504,58 @@ export function saveChosenTools(tools: EventToolId[], eventId?: number | null): 
   }
 }
 
+/**
+ * v3: chosen tools as stored on the server (event.config.chosen_tools).
+ * Accepts an array or a JSON string. Returns null when the server has no
+ * stored choice (legacy events), so callers can fall back to localStorage.
+ */
+export function serverChosenTools(raw: unknown): EventToolId[] | null {
+  let value: unknown = raw;
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (!trimmed) return null;
+    try {
+      value = JSON.parse(trimmed);
+    } catch {
+      return null;
+    }
+  }
+  if (!Array.isArray(value)) return null;
+  const valid = new Set<string>(ALL_EVENT_TOOLS.map((t) => t.id));
+  const out: EventToolId[] = [];
+  value.forEach((id) => {
+    if (typeof id === "string" && valid.has(id) && !out.includes(id as EventToolId)) {
+      out.push(id as EventToolId);
+    }
+  });
+  return out;
+}
+
+/**
+ * Resolve the tools to show for an event:
+ * server config first (synced into localStorage), then localStorage
+ * (including a pending choice made during setup), then null = all tools.
+ */
+export function resolveChosenTools(
+  event: { id?: number | null; config?: { chosen_tools?: unknown } | null } | null | undefined
+): EventToolId[] | null {
+  const eventId = Number(event?.id || 0) || null;
+  const fromServer = serverChosenTools(event?.config?.chosen_tools);
+  if (fromServer) {
+    if (eventId) saveChosenTools(fromServer, eventId);
+    return fromServer;
+  }
+  return loadChosenTools(eventId);
+}
+
+/**
+ * JSON string for event/update: multipart (object-to-formdata) drops empty
+ * arrays, so a string keeps "no tools selected" intact. The API accepts both.
+ */
+export function encodeChosenTools(tools: EventToolId[]): string {
+  return JSON.stringify(Array.from(new Set(tools)));
+}
+
 export function isToolVisible(
   toolId: EventToolId,
   chosenTools: EventToolId[] | null

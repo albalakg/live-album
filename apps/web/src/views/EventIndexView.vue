@@ -84,8 +84,9 @@ import { IMobileScrollBarItem } from "@/helpers/interfaces";
 import { ALBUM_TABS, isAlbumPath } from "@/helpers/eventAlbum";
 import EventToolsModal from "@/components/event/EventToolsModal.vue";
 import {
+  encodeChosenTools,
   isToolVisible,
-  loadChosenTools,
+  resolveChosenTools,
   saveChosenTools,
   type EventToolId,
 } from "@/helpers/eventTools";
@@ -146,7 +147,7 @@ export default defineComponent({
     // Single source of truth for pending = getPendingAssets (API status=PENDING).
     // Login/base-info often omits pending assets; load the full list once here.
     const evId = Number(this.$store.getters["event/getEvent"]?.id || 0);
-    this.chosenTools = loadChosenTools(evId || null);
+    this.chosenTools = resolveChosenTools(this.$store.getters["event/getEvent"]);
     if (evId) {
       this.$store.dispatch("event/getEventAssets");
     }
@@ -175,6 +176,11 @@ export default defineComponent({
   computed: {
     eventId(): number {
       return Number(this.$store.getters["event/getEvent"]?.id || 0);
+    },
+    serverChosenToolsKey(): string {
+      const raw = this.$store.getters["event/getEvent"]?.config?.chosen_tools;
+      if (raw === null || raw === undefined) return "";
+      return typeof raw === "string" ? raw : JSON.stringify(raw);
     },
     eventType(): string {
       return String(this.$store.getters["event/getEvent"]?.event_type || "");
@@ -302,7 +308,13 @@ export default defineComponent({
     },
     eventId(nextId: number) {
       if (nextId > 0) {
-        this.chosenTools = loadChosenTools(nextId);
+        this.chosenTools = resolveChosenTools(this.$store.getters["event/getEvent"]);
+      }
+    },
+    /** Server copy of the chosen tools (arrives/changes when the event is reloaded or updated). */
+    serverChosenToolsKey(nextKey: string, prevKey: string) {
+      if (nextKey !== prevKey && this.eventId > 0) {
+        this.chosenTools = resolveChosenTools(this.$store.getters["event/getEvent"]);
       }
     },
   },
@@ -311,6 +323,16 @@ export default defineComponent({
     onSaveChosenTools(nextTools: EventToolId[]) {
       this.chosenTools = nextTools;
       saveChosenTools(nextTools, this.eventId || null);
+      if (this.eventId > 0) {
+        // Only chosen_tools is sent; the API updates just the config keys it receives.
+        this.$store
+          .dispatch("event/update", {
+            config: { chosen_tools: encodeChosenTools(nextTools) },
+          })
+          .catch(() => {
+            /* localStorage already holds the choice; the next save retries the sync */
+          });
+      }
     },
     onDesktopMediaChange(e: MediaQueryListEvent) {
       this.desktopViewport = e.matches;

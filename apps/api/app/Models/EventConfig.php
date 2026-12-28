@@ -35,6 +35,9 @@ class EventConfig extends Model
         'photo_editor_options',
         'upload_page_options',
         'manual_photo_approval',
+        'chosen_tools',
+        'guest_estimate',
+        'planning_stage',
     ];
 
     protected $casts = [
@@ -52,6 +55,7 @@ class EventConfig extends Model
         'live_screen_options'                           => 'array',
         'photo_editor_options'                          => 'array',
         'upload_page_options'                           => 'array',
+        'chosen_tools'                                  => 'array',
     ];
 
     public function event()

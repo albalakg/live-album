@@ -91,15 +91,45 @@
             />
           </label>
 
-          <label class="esw-field">
-            <span>תאריך האירוע</span>
-            <input v-model="form.date" type="date" class="esw-input" :min="todayIso" />
-          </label>
+          <div class="esw-field">
+            <span id="esw-date-label">תאריך האירוע</span>
+            <VueDatePicker
+              v-model="form.date"
+              class="esw-picker esw-picker--date"
+              model-type="yyyy-MM-dd"
+              format="dd/MM/yyyy"
+              locale="he"
+              :enable-time-picker="false"
+              :min-date="minDate"
+              :day-names="dayNames"
+              :week-start="0"
+              auto-apply
+              :clearable="false"
+              placeholder="DD/MM/YYYY"
+              aria-labelledby="esw-date-label"
+              :teleport="false"
+            />
+          </div>
 
-          <label class="esw-field">
-            <span>שעת קבלת פנים</span>
-            <input v-model="form.time" type="time" class="esw-input" />
-          </label>
+          <div class="esw-field">
+            <span id="esw-time-label">שעת קבלת פנים</span>
+            <VueDatePicker
+              v-model="form.time"
+              class="esw-picker esw-picker--time"
+              time-picker
+              :is-24="true"
+              model-type="HH:mm"
+              format="HH:mm"
+              locale="he"
+              auto-apply
+              :clearable="false"
+              placeholder="HH:mm"
+              select-text="בחר"
+              cancel-text="בטל"
+              aria-labelledby="esw-time-label"
+              :teleport="false"
+            />
+          </div>
 
           <label class="esw-field">
             <span>מספר אורחים משוער</span>
@@ -265,6 +295,7 @@
 
 <script lang="ts">
 import { defineComponent } from "vue";
+import VueDatePicker from "@vuepic/vue-datepicker";
 import EventVenuePicker from "@/components/event/EventVenuePicker.vue";
 import { SubscriptionTypesEnum } from "@/helpers/enums";
 import Time from "@/helpers/time";
@@ -277,6 +308,7 @@ import {
   getAvailableEventTools,
   getRecommendedTools,
   loadSetupDraft,
+  encodeChosenTools,
   saveChosenTools,
   saveSetupDraft,
   type EventToolDefinition,
@@ -304,7 +336,7 @@ const TYPE_ICONS: Record<string, string> = {
 export default defineComponent({
   name: "EventSetupView",
 
-  components: { EventVenuePicker },
+  components: { EventVenuePicker, VueDatePicker },
 
   data() {
     const existing = this.$store.getters["event/getEvent"];
@@ -344,8 +376,8 @@ export default defineComponent({
         name: existing?.name || draft?.name || "",
         date: initialDate,
         time: initialTime,
-        guestEstimate: draft?.guestEstimate || "",
-        stage: draft?.stage || "just-started",
+        guestEstimate: draft?.guestEstimate || existing?.config?.guest_estimate || "",
+        stage: draft?.stage || existing?.config?.planning_stage || "just-started",
         venueName: existing?.config?.venue_name || draft?.venueName || "",
         venueAddress: existing?.config?.venue_address || draft?.venueAddress || "",
         chosenTools: initialTools as EventToolId[],
@@ -386,10 +418,14 @@ export default defineComponent({
       const opt = this.eventTypes.find((t) => t.id === this.form.eventType);
       return opt ? opt.suggestedName + "נועה ואיתי" : "שם האירוע";
     },
-    todayIso(): string {
+    minDate(): Date {
       const d = new Date();
       d.setDate(d.getDate() + 1);
-      return d.toISOString().slice(0, 10);
+      d.setHours(0, 0, 0, 0);
+      return d;
+    },
+    dayNames(): string[] {
+      return ["א", "ב", "ג", "ד", "ה", "ו", "ש"];
     },
   },
 
@@ -463,6 +499,10 @@ export default defineComponent({
           venue_name: this.form.venueName.trim(),
           venue_address: this.form.venueAddress.trim(),
           ...(waze ? { waze_link: waze } : {}),
+          // JSON string so an empty tool selection survives multipart encoding.
+          chosen_tools: encodeChosenTools(this.form.chosenTools),
+          guest_estimate: this.form.guestEstimate || "",
+          planning_stage: this.form.stage || "",
         },
       };
       const startsAt = this.buildStartsAtIso();
@@ -751,6 +791,43 @@ export default defineComponent({
   font-size: 0.96rem;
   color: #161310;
   background: #fff;
+}
+
+/* Israeli date (DD/MM/YYYY) and 24h time pickers, styled like .esw-input. */
+.esw-picker {
+  width: 100%;
+}
+.esw-picker :deep(.dp__input) {
+  width: 100%;
+  border: 1px solid rgba(22, 19, 16, 0.2) !important;
+  border-radius: 14px !important;
+  padding: 11px 14px;
+  padding-inline-start: 38px;
+  font-size: 0.96rem;
+  font-family: inherit;
+  color: #161310 !important;
+  background: #fff !important;
+  direction: ltr;
+  text-align: right;
+}
+.esw-picker :deep(.dp__input::placeholder) {
+  color: #6b625a;
+  opacity: 1;
+}
+/* Popup stays inside the field (not teleported) so it never spills past the viewport on mobile. */
+.esw-picker :deep(.dp__menu) {
+  color: #161310;
+  border-radius: 14px;
+  max-width: calc(100vw - 48px);
+}
+.esw-picker :deep(.dp__calendar_header_item) {
+  color: #5e564e;
+  font-weight: 700;
+}
+
+.esw-picker :deep(.dp__input_icon) {
+  color: #5e564e;
+  inset-inline-start: 12px;
 }
 
 .esw-input:focus {

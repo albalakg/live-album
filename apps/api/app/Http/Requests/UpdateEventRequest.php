@@ -55,6 +55,31 @@ class UpdateEventRequest extends FormRequest
             ],
             // JSON string ({"disabled_tools":[...]}) so an empty list survives multipart/form-data.
             'config.photo_editor_options' => ['nullable', 'string', 'max:1000'],
+            // v3 setup choices. chosen_tools arrives as an array (JSON body or
+            // multipart config[chosen_tools][0..]) or as a JSON string ("[]" keeps an
+            // empty selection, which multipart would otherwise drop).
+            'config.chosen_tools' => [
+                'nullable',
+                function (string $attribute, $value, \Closure $fail) {
+                    $tools = $value;
+                    if (is_string($tools)) {
+                        $tools = json_decode($tools, true);
+                    }
+                    if (!is_array($tools)) {
+                        $fail('The chosen tools must be a list.');
+                        return;
+                    }
+                    $allowed = ['guests', 'tasks', 'budget', 'vendors', 'page', 'std', 'msg', 'seat', 'album', 'live', 'qr', 'trivia'];
+                    foreach ($tools as $tool) {
+                        if (!is_string($tool) || !in_array($tool, $allowed, true)) {
+                            $fail('The chosen tools contain an unknown tool.');
+                            return;
+                        }
+                    }
+                },
+            ],
+            'config.guest_estimate'                                 => ['nullable', 'string', 'max:64'],
+            'config.planning_stage'                                 => ['nullable', 'string', 'max:64'],
             // JSON string: {"name":{"position":"top|bottom","color":"#rrggbb"},"date":{...}}
             'config.upload_page_options' => ['nullable', 'string', 'max:1000'],
             'config.live_screen_options' => ['nullable', 'array'],
