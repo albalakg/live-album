@@ -1,12 +1,12 @@
 <?php
 
-namespace AppHttpControllers;
+namespace App\Http\Controllers;
 
-use AppModelsVendor;
-use AppModelsVendorCategory;
-use AppServicesVendorsVendorReference;
-use IlluminateHttpJsonResponse;
-use IlluminateHttpRequest;
+use App\Models\Vendor;
+use App\Models\VendorCategory;
+use App\Services\Vendors\VendorReference;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 /**
  * Fast venue search for the event setup wizard & event details map picker.
@@ -38,7 +38,7 @@ class VenueSearchController extends Controller
         }
 
         if ($q !== '') {
-            $like = '%' . str_replace(['\', '%', '_'], ['\\', '\%', '\_'], $q) . '%';
+            $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q) . '%';
             $query->where(function ($sub) use ($like) {
                 $sub->where('name', 'like', $like)
                     ->orWhere('city', 'like', $like);
@@ -67,7 +67,7 @@ class VenueSearchController extends Controller
         );
 
         if ($q !== '') {
-            $prefix = str_replace(['\', '%', '_'], ['\\', '\%', '\_'], $q) . '%';
+            $prefix = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q) . '%';
             $query->orderByRaw('CASE WHEN name = ? THEN 0 WHEN name LIKE ? THEN 1 ELSE 2 END', [$q, $prefix]);
         }
 

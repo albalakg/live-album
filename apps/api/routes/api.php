@@ -1,10 +1,10 @@
 <?php
 
-use IlluminateSupportFacadesRoute;
-use AppHttpControllersUserController;
-use AppHttpControllersEventController;
-use AppHttpControllersContactController;
-use AppHttpControllersVenueSearchController;
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\UserController;
+use App\Http\Controllers\EventController;
+use App\Http\Controllers\ContactController;
+use App\Http\Controllers\VenueSearchController;
 
 Route::get('user/profile', [UserController::class, 'profile']);
 Route::post('contact', [ContactController::class, 'create']);

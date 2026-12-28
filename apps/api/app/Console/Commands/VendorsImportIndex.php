@@ -1,12 +1,12 @@
 <?php
 
-namespace AppConsoleCommands;
+namespace App\Console\Commands;
 
-use AppModelsVendor;
-use AppModelsVendorCategory;
-use AppServicesVendorsVendorReference;
-use AppServicesVendorsVendorWriter;
-use IlluminateConsoleCommand;
+use App\Models\Vendor;
+use App\Models\VendorCategory;
+use App\Services\Vendors\VendorReference;
+use App\Services\Vendors\VendorWriter;
+use Illuminate\Console\Command;
 
 /**
  * Bulk-add unverified index listings from a UTF-8 CSV. Facts only: no photos, no prices, no contact details, no owner.
@@ -43,7 +43,7 @@ class VendorsImportIndex extends Command
 
             return self::FAILURE;
         }
-        $header = array_map(fn ($h) => strtolower(trim(preg_replace('/^ï»¿/', '', (string) $h))), $header);
+        $header = array_map(fn ($h) => strtolower(trim(preg_replace('/^\xEF\xBB\xBF/', '', (string) $h))), $header);
         foreach (['name', 'category'] as $required) {
             if (!in_array($required, $header, true)) {
                 fclose($fh);
