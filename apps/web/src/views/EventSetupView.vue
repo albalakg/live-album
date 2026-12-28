@@ -801,8 +801,8 @@ export default defineComponent({
   width: 100%;
   border: 1px solid rgba(22, 19, 16, 0.2) !important;
   border-radius: 14px !important;
-  padding: 11px 14px;
-  padding-inline-start: 38px;
+  /* Input text is LTR (digits) but right-aligned in RTL: use physical sides so the icon never overlaps the value. */
+  padding: 11px 16px 11px 46px !important;
   font-size: 0.96rem;
   font-family: inherit;
   color: #161310 !important;
@@ -827,7 +827,12 @@ export default defineComponent({
 
 .esw-picker :deep(.dp__input_icon) {
   color: #5e564e;
-  inset-inline-start: 12px;
+  inset-inline-start: auto;
+  right: auto;
+  left: 16px;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
 }
 
 .esw-input:focus {
