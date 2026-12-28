@@ -172,6 +172,12 @@ const routes: Array<RouteRecordRaw> = [
     component: () => import("@/views/EventGuestGalleryView.vue"),
   },
   {
+    path: "/event/setup",
+    name: "eventSetup",
+    beforeEnter: Guard.user,
+    component: () => import("@/views/EventSetupView.vue"),
+  },
+  {
     path: "/event",
     name: "event",
     beforeEnter: Guard.user,

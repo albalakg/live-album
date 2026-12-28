@@ -59,6 +59,26 @@
       </router-link>
     </nav>
 
+    <div class="sidebar-footer">
+      <button
+        type="button"
+        class="sidebar-edit-tools"
+        :class="{ 'sidebar-edit-tools--collapsed': collapsed }"
+        :title="collapsed ? 'עריכת כלים' : undefined"
+        :aria-label="'עריכת כלים'"
+        @click="$emit('edit-tools')"
+        @mouseenter="collapsed && showRailTip($event, 'עריכת כלים')"
+        @mouseleave="hideRailTip"
+        @focus="collapsed && showRailTip($event, 'עריכת כלים')"
+        @blur="hideRailTip"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18" aria-hidden="true">
+          <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4" />
+        </svg>
+        <span v-if="!collapsed">עריכת כלים</span>
+      </button>
+    </div>
+
     <Teleport to="body">
       <div
         v-if="collapsed && tip.visible"
@@ -96,7 +116,7 @@ export default defineComponent({
     },
   },
 
-  emits: ["toggle"],
+  emits: ["toggle", "edit-tools"],
 
   data() {
     return {
@@ -356,6 +376,53 @@ export default defineComponent({
   .sidebar-toggle-ico {
     transition: none;
   }
+}
+.sidebar-footer {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid rgba(22, 19, 16, 0.1);
+}
+
+.sidebar-edit-tools {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid rgba(22, 19, 16, 0.18);
+  background: #fffcfa;
+  color: #161310;
+  border-radius: 999px;
+  padding: 9px 12px;
+  font-size: 0.86rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.sidebar-edit-tools:hover,
+.sidebar-edit-tools:focus-visible {
+  background: #161310;
+  color: #f7f1e8;
+  border-color: #161310;
+}
+
+.sidebar-edit-tools svg {
+  color: inherit;
+  flex: none;
+}
+
+.sidebar-edit-tools > span {
+  color: inherit;
+}
+
+.sidebar-edit-tools--collapsed {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  margin: 0 auto;
+  display: grid;
+  place-items: center;
 }
 </style>
 

@@ -17,6 +17,13 @@
         >{{ item.badge }}</span
       >
     </router-link>
+    <button
+      type="button"
+      class="mobile-scroll-bar-item mobile-scroll-bar-edit"
+      @click="$emit('edit-tools')"
+    >
+      <span>עריכת כלים</span>
+    </button>
   </div>
 </template>
 
@@ -26,6 +33,8 @@ import { IMobileScrollBarItem } from "@/helpers/interfaces";
 
 export default defineComponent({
   name: "MobileScrollBar",
+
+  emits: ["edit-tools"],
 
   props: {
     items: {
@@ -134,5 +143,18 @@ export default defineComponent({
   display: grid;
   place-items: center;
   line-height: 1;
+}
+.mobile-scroll-bar-edit {
+  border: 1px dashed rgba(22, 19, 16, 0.35);
+  background: #fffcfa;
+  color: #161310;
+  cursor: pointer;
+}
+
+.mobile-scroll-bar-edit:hover,
+.mobile-scroll-bar-edit:focus-visible {
+  background: #161310;
+  color: #f7f1e8;
+  border-color: #161310;
 }
 </style>

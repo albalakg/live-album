@@ -176,7 +176,7 @@ export default defineComponent({
   computed: {
     googleRedirect(): string {
       const redirect = this.$route.query.redirect;
-      return typeof redirect === "string" ? redirect : "";
+      return typeof redirect === "string" && redirect ? redirect : "/event/setup";
     },
   },
 
@@ -197,18 +197,23 @@ export default defineComponent({
       }
 
       this.isLoading = true;
-      const isSuccess = await this.$store.dispatch("user/signup", this.form);
+      const signupResult = await this.$store.dispatch("user/signup", this.form);
       this.isLoading = false;
 
-      if (!isSuccess) {
+      if (!signupResult) {
         return;
       }
 
-      this.$router.push(
-        this.googleRedirect
-          ? { path: "/login", query: { redirect: this.googleRedirect } }
-          : "/login"
-      );
+      if (signupResult === "authenticated") {
+        await this.$store.dispatch("user/getProfile").catch(() => null);
+        this.$router.push(this.googleRedirect || "/event/setup");
+        return;
+      }
+
+      this.$router.push({
+        path: "/login",
+        query: { redirect: this.googleRedirect || "/event/setup" },
+      });
     },
 
     validateForm() {

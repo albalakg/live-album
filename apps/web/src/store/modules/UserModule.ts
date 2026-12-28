@@ -303,7 +303,8 @@ const UserModule = {
 
     signup(
       context: {
-        commit: (arg0: string, arg1: IUserInfo) => void;
+        commit: (arg0: string, arg1: IUserInfo | boolean) => void;
+        dispatch: (type: string, payload: unknown, options: { root: boolean }) => unknown;
       },
       payload: ISignupRequest
     ) {
@@ -311,12 +312,19 @@ const UserModule = {
         axios
           .post("auth/signup", payload)
           .then((res) => {
+            const raw = res.data?.data;
+            const userWithToken = raw?.user?.token ? raw.user : raw?.token ? raw : null;
+            if (userWithToken) {
+              completeLogin(context, userWithToken);
+              resolve("authenticated");
+              return;
+            }
             notify({
-              text: "נרשמת בהצלחה, ברוכים הבאים! נשלח מייל לאימות",
+              text: "נרשמת בהצלחה, ברוכים הבאים! נשלח מייל לאימות — לאחר האימות תועברו ישר להקמת האירוע",
               type: "success",
               duration: 10000,
             });
-            resolve(true);
+            resolve("verify_email");
           })
           .catch((err) => {
             notify({

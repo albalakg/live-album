@@ -107,16 +107,13 @@
 
     <div class="card venue-card">
       <h2 class="card-title">מקום וקישורים</h2>
-      <p class="card-lede">פרטים אלה מופיעים בהודעות לאורחים כברירת מחדל. אפשר לעקוף אותם בעמוד ההודעות.</p>
+      <p class="card-lede">בחרו מקום מהמפה או הקלידו ידנית. פרטים אלה מופיעים בהודעות לאורחים כברירת מחדל.</p>
+      <EventVenuePicker
+        v-model:venue-name="form.venue_name"
+        v-model:venue-address="form.venue_address"
+        @select-venue="onVenuePicked"
+      />
       <div class="venue-grid">
-        <label class="field">
-          <span>שם המקום</span>
-          <input v-model="form.venue_name" class="txt" type="text" maxlength="255" placeholder="אולם האירועים" />
-        </label>
-        <label class="field">
-          <span>כתובת</span>
-          <input v-model="form.venue_address" class="txt" type="text" maxlength="255" placeholder="רחוב, עיר" />
-        </label>
         <label class="field">
           <span>קישור Waze</span>
           <input
@@ -154,6 +151,7 @@
 
 <script lang="ts">
 import EventDetailsSaveBar from "@/components/event/EventDetailsSaveBar.vue";
+import EventVenuePicker from "@/components/event/EventVenuePicker.vue";
 import { defineComponent } from "vue";
 import { IEvent } from "@/helpers/interfaces";
 import Time from "@/helpers/time";
@@ -165,6 +163,7 @@ export default defineComponent({
 
   components: {
     EventDetailsSaveBar,
+    EventVenuePicker,
   },
 
   data() {
@@ -303,6 +302,12 @@ export default defineComponent({
       if (this.localPreviewUrl) {
         URL.revokeObjectURL(this.localPreviewUrl);
         this.localPreviewUrl = "";
+      }
+    },
+
+    onVenuePicked(picked: { name: string; address: string; wazeUrl?: string }) {
+      if (picked.wazeUrl && !this.form.waze_link) {
+        this.form.waze_link = picked.wazeUrl;
       }
     },
 

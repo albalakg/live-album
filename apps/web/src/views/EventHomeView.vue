@@ -5,7 +5,7 @@
         <p class="ov2-setup__eyebrow">סקירה</p>
         <h1>האירוע עדיין בהקמה</h1>
         <p>הוסיפו שם ותמונת כיסוי כדי להתחיל.</p>
-        <router-link class="ov2-setup__cta" to="/event/details">פרטי האירוע</router-link>
+        <router-link class="ov2-setup__cta" to="/event/setup">התחלת הקמת האירוע</router-link>
       </header>
     </template>
 

@@ -30,7 +30,7 @@
           </h3>
           <br>
           <div class="width--fifth margin--auto">
-            <router-link to="/login?redirect=/order">
+            <router-link to="/login?redirect=/event/setup">
               <MainButton text="התחבר" animation />
             </router-link>
           </div>

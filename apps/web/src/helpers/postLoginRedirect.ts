@@ -38,9 +38,13 @@ export function resolvePostLoginRoute(
   const subscriptionName =
     user.subscription_name ?? user.order?.subscription?.name;
 
-  if (subscriptionName && hasEvent) {
+  if (hasEvent) {
     return "/event";
   }
 
-  return "/event";
+  if (subscriptionName) {
+    return "/event";
+  }
+
+  return "/event/setup";
 }

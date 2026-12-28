@@ -2,8 +2,8 @@
   <div v-if="!hasEvent" class="host-empty">
     <p class="kicker">האירועים שלי</p>
     <h1>עוד אין אירוע.</h1>
-    <p>הרשימה ריקה. פותחים ניסיון חינם, בלי כרטיס אשראי, או בוחרים מסלול בתשלום אחד.</p>
-    <router-link class="host-empty-cta" to="/order">נסו בחינם</router-link>
+    <p>מתחילים בהקמה מהירה של האירוע — סוג האירוע, פרטים ומיקום, וכלים מומלצים — וממשיכים בחינם בלי כרטיס אשראי.</p>
+    <router-link class="host-empty-cta" to="/event/setup">התחלת הקמת האירוע</router-link>
   </div>
   <template v-else-if="$store.getters['event/getEvent']">
     <template v-if="isFullScreen">
@@ -26,10 +26,11 @@
           :items="items"
           :collapsed="sidebarCollapsed"
           @toggle="toggleSidebar"
+          @edit-tools="toolsModalOpen = true"
         />
       </aside>
       <nav class="event-mobile-nav" aria-label="ניווט האירוע">
-        <MobileScrollBar :items="items" />
+        <MobileScrollBar :items="items" @edit-tools="toolsModalOpen = true" />
       </nav>
       <div class="event-content">
         <!-- Desktop (≥ 901px): the trigger is teleported into the top bar's left corner
@@ -60,6 +61,13 @@
       :seating="seatingOn"
       :messaging="messagingOn"
     />
+    <EventToolsModal
+      :open="toolsModalOpen"
+      :event-type="eventType"
+      :selected-tools="chosenTools"
+      @close="toolsModalOpen = false"
+      @save="onSaveChosenTools"
+    />
   </template>
 </template>
 
@@ -74,6 +82,13 @@ import SearchCommandPalette from "@/components/search/SearchCommandPalette.vue";
 import SearchTriggerButton from "@/components/search/SearchTriggerButton.vue";
 import { IMobileScrollBarItem } from "@/helpers/interfaces";
 import { ALBUM_TABS, isAlbumPath } from "@/helpers/eventAlbum";
+import EventToolsModal from "@/components/event/EventToolsModal.vue";
+import {
+  isToolVisible,
+  loadChosenTools,
+  saveChosenTools,
+  type EventToolId,
+} from "@/helpers/eventTools";
 
 const DESKTOP_MEDIA = "(min-width: 901px)";
 const SIDEBAR_STORAGE_KEY = "snapshare.sidebarCollapsed";
@@ -110,6 +125,7 @@ export default defineComponent({
     SearchTriggerButton,
     EventAssistantFab,
     EventAssistantDrawer,
+    EventToolsModal,
   },
 
   data() {
@@ -119,6 +135,8 @@ export default defineComponent({
       desktopViewport: false as boolean,
       topbarSearchTarget: null as HTMLElement | null,
       desktopMedia: null as MediaQueryList | null,
+      chosenTools: null as EventToolId[] | null,
+      toolsModalOpen: false as boolean,
     };
   },
 
@@ -127,7 +145,9 @@ export default defineComponent({
     this.syncHostSidebarCssVar();
     // Single source of truth for pending = getPendingAssets (API status=PENDING).
     // Login/base-info often omits pending assets; load the full list once here.
-    if (this.$store.getters["event/getEvent"]?.id) {
+    const evId = Number(this.$store.getters["event/getEvent"]?.id || 0);
+    this.chosenTools = loadChosenTools(evId || null);
+    if (evId) {
       this.$store.dispatch("event/getEventAssets");
     }
   },
@@ -155,6 +175,9 @@ export default defineComponent({
   computed: {
     eventId(): number {
       return Number(this.$store.getters["event/getEvent"]?.id || 0);
+    },
+    eventType(): string {
+      return String(this.$store.getters["event/getEvent"]?.event_type || "");
     },
     /** Desktop + the top-bar slot exists (App hides the desktop bar in full-screen modes). */
     searchInTopbar(): boolean {
@@ -222,28 +245,34 @@ export default defineComponent({
 
     items(): IMobileScrollBarItem[] {
       const pending = this.pendingCount;
-      const items = [
+      const show = (id: EventToolId) => isToolVisible(id, this.chosenTools);
+      const albumVisible = show("album") || show("live") || show("qr");
+      const items: IMobileScrollBarItem[] = [
         { text: "סקירה", path: "/event", isActive: false },
         { text: "פרטי האירוע", path: "/event/details", isActive: false },
-        {
-          text: "אלבום האירוע",
-          path: "/event/assets",
-          isActive: false,
-          badge: pending > 0 ? pending : undefined,
-        },
-        { text: "דף אירוע", path: "/event/page", isActive: false },
-        { text: "Save the Date", path: "/event/save-the-date", isActive: false },
-        { text: "טריוויה", path: "/event/trivia", isActive: false },
-        { text: "אורחים", path: "/event/guests", isActive: false },
-        { text: "משימות", path: "/event/tasks", isActive: false },
-        { text: "תקציב", path: "/event/budget", isActive: false },
-        { text: "ספקים", path: "/event/vendors", isActive: false },
-        ...(isSeatingEnabled()
-          ? [{ text: "הושבה", path: "/event/seating", isActive: false }]
-          : []),
-        ...(isWhatsAppMessagingEnabled()
+        ...(show("guests") ? [{ text: "אורחים", path: "/event/guests", isActive: false }] : []),
+        ...(show("tasks") ? [{ text: "משימות", path: "/event/tasks", isActive: false }] : []),
+        ...(show("budget") ? [{ text: "תקציב", path: "/event/budget", isActive: false }] : []),
+        ...(show("vendors") ? [{ text: "ספקים", path: "/event/vendors", isActive: false }] : []),
+        ...(show("page") ? [{ text: "דף אירוע", path: "/event/page", isActive: false }] : []),
+        ...(show("std") ? [{ text: "Save the Date", path: "/event/save-the-date", isActive: false }] : []),
+        ...(isWhatsAppMessagingEnabled() && show("msg")
           ? [{ text: "הודעות לאורחים", path: "/event/messages", isActive: false }]
           : []),
+        ...(isSeatingEnabled() && show("seat")
+          ? [{ text: "הושבה", path: "/event/seating", isActive: false }]
+          : []),
+        ...(albumVisible
+          ? [
+              {
+                text: "אלבום האירוע",
+                path: "/event/assets",
+                isActive: false,
+                badge: pending > 0 ? pending : undefined,
+              },
+            ]
+          : []),
+        ...(show("trivia") ? [{ text: "טריוויה", path: "/event/trivia", isActive: false }] : []),
         { text: "חבילה", path: "/event/plan", isActive: false },
       ];
 
@@ -271,9 +300,18 @@ export default defineComponent({
         this.syncHostSidebarCssVar();
       },
     },
+    eventId(nextId: number) {
+      if (nextId > 0) {
+        this.chosenTools = loadChosenTools(nextId);
+      }
+    },
   },
 
   methods: {
+    onSaveChosenTools(nextTools: EventToolId[]) {
+      this.chosenTools = nextTools;
+      saveChosenTools(nextTools, this.eventId || null);
+    },
     onDesktopMediaChange(e: MediaQueryListEvent) {
       this.desktopViewport = e.matches;
       // The desktop bar is v-if'd by App on $bp.isMobile (< 600px); re-check the slot.

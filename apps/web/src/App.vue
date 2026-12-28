@@ -87,6 +87,7 @@ export default defineComponent({
       // Event page builder: focus mode, its own full-height workspace (no app bars, footer or side menu).
       if (path === "/event/page" || path.startsWith("/event/page/")) return true;
       if (path === "/event/save-the-date" || path.startsWith("/event/save-the-date/")) return true;
+      if (path === "/event/setup" || path.startsWith("/event/setup/")) return true;
       if (path.includes("open-album") || path.includes("open-gallery")) return true;
       if (path.startsWith("/preview/")) return true;
       for (let index = 0; index < this.links.length; index++) {
@@ -108,7 +109,9 @@ export default defineComponent({
         path === "/event/page" ||
         path.startsWith("/event/page/") ||
         path === "/event/save-the-date" ||
-        path.startsWith("/event/save-the-date/")
+        path.startsWith("/event/save-the-date/") ||
+        path === "/event/setup" ||
+        path.startsWith("/event/setup/")
       );
     },
 

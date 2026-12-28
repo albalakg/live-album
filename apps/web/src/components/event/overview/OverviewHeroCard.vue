@@ -42,10 +42,22 @@
     <div v-if="phase === 'upcoming'" class="ov2-timer">
       <p class="ov2-timer__cap">הספירה לאחור לאירוע</p>
       <div v-if="startMs != null" class="ov2-units" role="timer" aria-live="off" :aria-label="timerAria">
-        <div class="ov2-unit"><b>{{ pad(parts.days) }}</b><span>ימים</span></div>
-        <div class="ov2-unit"><b>{{ pad(parts.hours) }}</b><span>שעות</span></div>
-        <div class="ov2-unit"><b>{{ pad(parts.minutes) }}</b><span>דקות</span></div>
-        <div class="ov2-unit"><b>{{ pad(parts.seconds) }}</b><span>שניות</span></div>
+        <div class="ov2-unit" :class="{ 'is-tick': ticks.days }">
+          <div class="ov2-unit__box"><b>{{ pad(parts.days) }}</b></div>
+          <span>ימים</span>
+        </div>
+        <div class="ov2-unit" :class="{ 'is-tick': ticks.hours }">
+          <div class="ov2-unit__box"><b>{{ pad(parts.hours) }}</b></div>
+          <span>שעות</span>
+        </div>
+        <div class="ov2-unit" :class="{ 'is-tick': ticks.minutes }">
+          <div class="ov2-unit__box"><b>{{ pad(parts.minutes) }}</b></div>
+          <span>דקות</span>
+        </div>
+        <div class="ov2-unit ov2-unit--sec" :class="{ 'is-tick': ticks.seconds }">
+          <div class="ov2-unit__box"><b>{{ pad(parts.seconds) }}</b></div>
+          <span>שניות</span>
+        </div>
       </div>
       <p v-else class="ov2-timer__missing">הוסיפו תאריך ושעה לאירוע כדי לראות את הספירה לאחור.</p>
       <p v-if="startMs != null && timeLabel" class="ov2-timer__foot">עד תחילת האירוע · {{ timeLabel }}</p>
@@ -119,7 +131,38 @@ export default defineComponent({
     return {
       nowMs: Date.now(),
       timer: null as ReturnType<typeof setInterval> | null,
+      prevParts: null as CountdownParts | null,
+      ticks: {
+        days: false,
+        hours: false,
+        minutes: false,
+        seconds: false,
+      },
+      tickClearTimer: null as ReturnType<typeof setTimeout> | null,
     };
+  },
+
+  watch: {
+    parts(next: CountdownParts) {
+      if (!this.prevParts) {
+        this.prevParts = { ...next };
+        return;
+      }
+      const changed = {
+        days: next.days !== this.prevParts.days,
+        hours: next.hours !== this.prevParts.hours,
+        minutes: next.minutes !== this.prevParts.minutes,
+        seconds: next.seconds !== this.prevParts.seconds,
+      };
+      this.prevParts = { ...next };
+      if (changed.days || changed.hours || changed.minutes || changed.seconds) {
+        this.ticks = changed;
+        if (this.tickClearTimer) clearTimeout(this.tickClearTimer);
+        this.tickClearTimer = setTimeout(() => {
+          this.ticks = { days: false, hours: false, minutes: false, seconds: false };
+        }, 280);
+      }
+    },
   },
 
   computed: {
@@ -140,6 +183,7 @@ export default defineComponent({
 
   beforeUnmount() {
     if (this.timer) clearInterval(this.timer);
+    if (this.tickClearTimer) clearTimeout(this.tickClearTimer);
   },
 
   methods: {
@@ -341,8 +385,29 @@ a.ov2-hchip:focus-visible {
   min-width: 86px;
   padding: 12px 10px 10px;
   border-radius: 18px;
-  background: rgba(246, 240, 230, 0.07);
-  border: 1px solid rgba(246, 240, 230, 0.14);
+  background: linear-gradient(180deg, rgba(246, 240, 230, 0.11), rgba(246, 240, 230, 0.05));
+  border: 1px solid rgba(246, 240, 230, 0.16);
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.25s ease;
+}
+
+.ov2-unit::before {
+  content: "";
+  position: absolute;
+  inset-inline: 10px;
+  top: 50%;
+  height: 1px;
+  background: rgba(246, 240, 230, 0.08);
+  pointer-events: none;
+}
+
+.ov2-unit--sec {
+  border-color: rgba(217, 185, 138, 0.32);
+}
+
+.ov2-unit__box {
+  overflow: hidden;
 }
 
 .ov2-unit b {
@@ -354,6 +419,27 @@ a.ov2-hchip:focus-visible {
   color: #fff;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
+}
+
+.ov2-unit.is-tick b {
+  animation: ov2DigitTick 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes ov2DigitTick {
+  0% {
+    transform: translateY(-14%);
+    opacity: 0.65;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ov2-unit.is-tick b {
+    animation: none;
+  }
 }
 
 .ov2-unit span {
