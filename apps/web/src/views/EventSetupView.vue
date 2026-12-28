@@ -128,6 +128,7 @@
           <EventVenuePicker
             v-model:venue-name="form.venueName"
             v-model:venue-address="form.venueAddress"
+            :guest-estimate="form.guestEstimate"
           />
         </div>
 
