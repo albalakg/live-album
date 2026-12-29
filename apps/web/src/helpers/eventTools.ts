@@ -1,3 +1,5 @@
+import Time from "@/helpers/time";
+import { reactive } from "vue";
 import {
   isSeatingEnabled,
   isWhatsAppMessagingEnabled,
@@ -556,6 +558,53 @@ export function encodeChosenTools(tools: EventToolId[]): string {
   return JSON.stringify(Array.from(new Set(tools)));
 }
 
+/**
+ * Reactive copy of the chosen tools for the current event, shared by the
+ * sidebar (EventIndexView) and the overview so both update at the same moment.
+ * tools === null means "no choice" (legacy event: show every tool).
+ */
+export const chosenToolsState = reactive({
+  eventId: 0 as number,
+  tools: null as EventToolId[] | null,
+  loaded: false as boolean,
+});
+
+export function setChosenToolsState(eventId: number, tools: EventToolId[] | null): void {
+  chosenToolsState.eventId = eventId;
+  chosenToolsState.tools = tools ? [...tools] : null;
+  chosenToolsState.loaded = true;
+}
+
+const PAID_PENDING_KEY = "snapshare.eventSetupDraft.v1.paidPending";
+
+export interface PaidSetupPending {
+  userId: number;
+  plan: string;
+  markedAt: number;
+}
+
+/** Marks the saved setup draft as waiting for a paid order of this user. */
+export function markSetupDraftPendingPaid(userId: number, plan: string): void {
+  if (!userId) return;
+  safeSet(PAID_PENDING_KEY, JSON.stringify({ userId, plan, markedAt: Date.now() } as PaidSetupPending));
+}
+
+export function loadPaidSetupPending(): PaidSetupPending | null {
+  const raw = safeGet(PAID_PENDING_KEY);
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as PaidSetupPending;
+    if (!parsed || typeof parsed.userId !== "number") return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function clearPaidSetupPending(): void {
+  safeRemove(PAID_PENDING_KEY);
+}
+
 export function isToolVisible(
   toolId: EventToolId,
   chosenTools: EventToolId[] | null
@@ -592,4 +641,89 @@ export function buildGoogleMapsSearchUrl(venueName: string, venueAddress: string
   const q = [venueName, venueAddress].filter(Boolean).join(", ").trim();
   if (!q) return "";
   return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
+}
+
+/**
+ * Applies a setup draft that was left pending for a paid order, once the
+ * payment created the event. Runs in the event shell, so it works no matter
+ * where the host lands after /order/success.
+ *
+ * Rules: only when the draft was explicitly marked pending for a paid order by
+ * the same user; only once; never overwrites an event that already has
+ * details; keeps the draft (and the marker) if the save fails so a later
+ * visit retries.
+ */
+let paidDraftApplyInFlight = false;
+
+function eventHasDetails(event: Record<string, any>): boolean {
+  const cfg = (event?.config || {}) as Record<string, unknown>;
+  const filled = (v: unknown) => typeof v === "string" ? v.trim() !== "" : v != null;
+  return (
+    filled(event?.name) ||
+    filled(event?.event_type) ||
+    filled(cfg.venue_name) ||
+    filled(cfg.venue_address) ||
+    filled(cfg.guest_estimate) ||
+    filled(cfg.planning_stage) ||
+    serverChosenTools(cfg.chosen_tools) !== null
+  );
+}
+
+export async function applyPendingPaidSetupDraft(store: {
+  getters: Record<string, any>;
+  dispatch: (type: string, payload?: unknown) => Promise<any>;
+}): Promise<"applied" | "skipped" | "failed" | "none"> {
+  const pending = loadPaidSetupPending();
+  if (!pending) return "none";
+  if (paidDraftApplyInFlight) return "skipped";
+  const userId = Number(store.getters["user/getUser"]?.id || 0);
+  if (!userId || userId !== pending.userId) return "skipped";
+  const event = store.getters["event/getEvent"];
+  if (!event?.id) return "skipped";
+  const draft = loadSetupDraft();
+  if (!draft) {
+    clearPaidSetupPending();
+    return "none";
+  }
+  if (eventHasDetails(event)) {
+    // The event already has details (e.g. filled elsewhere): do not overwrite.
+    clearPaidSetupPending();
+    clearSetupDraft();
+    return "skipped";
+  }
+
+  paidDraftApplyInFlight = true;
+  try {
+    const venueName = (draft.venueName || "").trim();
+    const venueAddress = (draft.venueAddress || "").trim();
+    const waze = buildWazeSearchUrl(venueName, venueAddress);
+    const payload: Record<string, unknown> = {
+      name: (draft.name || "").trim() || "האירוע שלי",
+      event_type: draft.eventType,
+      config: {
+        venue_name: venueName,
+        venue_address: venueAddress,
+        ...(waze ? { waze_link: waze } : {}),
+        chosen_tools: encodeChosenTools(draft.chosenTools || []),
+        guest_estimate: draft.guestEstimate || "",
+        planning_stage: draft.stage || "",
+      },
+    };
+    if (draft.date) {
+      const local = new Date(draft.date + "T" + (draft.time || "19:30") + ":00");
+      if (!Number.isNaN(local.getTime()) && local.getTime() > Date.now()) {
+        payload.starts_at = Time.toUTC(local);
+      }
+    }
+    const res = await store.dispatch("event/update", payload);
+    if (!res) return "failed";
+    saveChosenTools(draft.chosenTools || [], Number(event.id));
+    clearPaidSetupPending();
+    clearSetupDraft();
+    return "applied";
+  } catch {
+    return "failed";
+  } finally {
+    paidDraftApplyInFlight = false;
+  }
 }

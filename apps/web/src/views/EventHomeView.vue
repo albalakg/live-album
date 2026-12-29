@@ -31,13 +31,17 @@
         :downloads="analyticsDownloads"
       />
 
-      <div class="ov2-grid">
+      <div class="ov2-grid" :class="{ 'ov2-grid--single': !showSide }">
         <div class="ov2-main">
-          <OverviewStatusTiles :tiles="tiles" />
+          <OverviewStatusTiles v-if="tiles.length" :tiles="tiles" />
 
-          <div class="ov2-two">
-            <OverviewReadinessCard :items="readinessItems" />
-            <OverviewAlbumCard :stats="albumStats" :thumbs="recentUploads" :phase="phase" />
+          <div
+            v-if="readinessItems.length || showAlbum"
+            class="ov2-two"
+            :class="{ 'ov2-two--single': !(readinessItems.length && showAlbum) }"
+          >
+            <OverviewReadinessCard v-if="readinessItems.length" :items="readinessItems" />
+            <OverviewAlbumCard v-if="showAlbum" :stats="albumStats" :thumbs="recentUploads" :phase="phase" />
           </div>
 
           <OverviewGiftsCard
@@ -48,13 +52,14 @@
             :link-enabled="giftsRouteExists"
           />
 
-          <OverviewQuickLinks :items="quickItems" />
+          <OverviewQuickLinks v-if="quickItems.length" :items="quickItems" />
 
-          <OverviewSharePanel :origin="origin" :links="shareLinks" />
+          <OverviewSharePanel v-if="shareLinks.length" :origin="origin" :links="shareLinks" />
         </div>
 
-        <aside class="ov2-side" aria-label="משימות ודורש טיפול">
+        <aside v-if="showSide" class="ov2-side" aria-label="משימות ודורש טיפול">
           <OverviewTasksPanel
+            v-if="showTasks"
             :tasks="tasks"
             :done="tasksDone"
             :total="tasksTotal"
@@ -64,7 +69,7 @@
             :now-ms="nowMs"
             @complete="completeTask"
           />
-          <OverviewAttentionList :items="attentionItems" />
+          <OverviewAttentionList v-if="attentionItems.length" :items="attentionItems" />
         </aside>
       </div>
 
@@ -125,6 +130,12 @@ import { loadGuestsShared } from "@/helpers/cache/guests";
 import { seatingApi } from "@/helpers/seating/api";
 import type { GuestStats } from "@/helpers/seating/types";
 import { budgetApi } from "@/helpers/budget/api";
+import {
+  chosenToolsState,
+  isToolVisible,
+  resolveChosenTools,
+  type EventToolId,
+} from "@/helpers/eventTools";
 import type { BudgetStats } from "@/helpers/budget/types";
 import { messagingApi } from "@/helpers/messaging/api";
 import type { Automation, MessagingSend, Overview as MessagingOverview } from "@/helpers/messaging/types";
@@ -301,6 +312,32 @@ export default defineComponent({
       const cfg = this.event?.config as Record<string, unknown> | undefined;
       return Boolean(cfg && cfg.qr_card_design);
     },
+    /**
+     * Same source of truth as the sidebar: the shared chosen-tools state that
+     * EventIndexView publishes (updated immediately when the edit-tools modal
+     * saves). Falls back to resolving from the event when the shell has not
+     * published yet. null = legacy event, every tool is shown.
+     */
+    chosenTools(): EventToolId[] | null {
+      if (chosenToolsState.loaded && chosenToolsState.eventId === this.eventId) {
+        return chosenToolsState.tools;
+      }
+      return resolveChosenTools(
+        this.$store.getters["event/getEvent"] as {
+          id?: number | null;
+          config?: { chosen_tools?: unknown } | null;
+        } | null
+      );
+    },
+    showAlbum(): boolean {
+      return this.toolOn("album");
+    },
+    showTasks(): boolean {
+      return this.toolOn("tasks");
+    },
+    showSide(): boolean {
+      return this.showTasks || this.attentionItems.length > 0;
+    },
     heroChips(): OverviewHeroChip[] {
       const chips: OverviewHeroChip[] = [];
       if (this.phase === "live") {
@@ -314,9 +351,11 @@ export default defineComponent({
         return chips;
       }
       chips.push({ text: this.statusLabel, tone: "ok" });
-      if (this.hubPublished === true) chips.push({ text: "דף האירוע פורסם", tone: "ok", to: "/event/page" });
-      if (this.hubPublished === false) chips.push({ text: "דף האירוע לא פורסם", tone: "warn", to: "/event/page" });
-      if (this.invitationsSent === false) {
+      if (this.toolOn("page") && this.hubPublished === true) chips.push({ text: "דף האירוע פורסם", tone: "ok", to: "/event/page" });
+      if (this.toolOn("page") && this.hubPublished === false) chips.push({ text: "דף האירוע לא פורסם", tone: "warn", to: "/event/page" });
+      if (!this.toolOn("msg")) {
+        // invitations chip belongs to the messages tool
+      } else if (this.invitationsSent === false) {
         chips.push({ text: "ההזמנות עוד לא נשלחו", tone: "warn", to: "/event/messages" });
       } else if (this.invitationsSent === true) {
         chips.push({ text: "ההזמנות נשלחו", tone: "ok", to: "/event/messages" });
@@ -325,35 +364,38 @@ export default defineComponent({
     },
     heroActions(): OverviewHeroAction[] {
       if (this.phase === "live") {
-        const a: OverviewHeroAction[] = [{ label: "פתיחת המסך החי", to: "/event/gallery/full-screen" }];
-        if (this.pendingDisplay > 0) {
+        const a: OverviewHeroAction[] = [];
+        if (this.toolOn("live")) a.push({ label: "פתיחת המסך החי", to: "/event/gallery/full-screen" });
+        if (this.toolOn("album") && this.pendingDisplay > 0) {
           a.push({ label: `בדיקת קבצים (${this.pendingDisplay})`, to: "/event/assets?filter=pending" });
         }
         return a;
       }
       if (this.phase === "past") {
-        return [
-          { label: "לכל הקבצים", to: "/event/assets" },
-          { label: "שיתוף הגלריה", to: "/event/gallery" },
-        ];
+        const a: OverviewHeroAction[] = [];
+        if (this.toolOn("album")) {
+          a.push({ label: "לכל הקבצים", to: "/event/assets" });
+          a.push({ label: "שיתוף הגלריה", to: "/event/gallery" });
+        }
+        return a;
       }
-      return [
-        { label: "צפייה בדף האירוע", to: "/event/page" },
-        { label: "עריכת פרטים", to: "/event/details" },
-      ];
+      const a: OverviewHeroAction[] = [];
+      if (this.toolOn("page")) a.push({ label: "צפייה בדף האירוע", to: "/event/page" });
+      a.push({ label: "עריכת פרטים", to: "/event/details" });
+      return a;
     },
     tiles(): OverviewTile[] {
       const g = this.guestStats;
       const out: OverviewTile[] = [];
       if (this.phase === "past") {
-        out.push(this.rsvpTile(true));
-        out.push(this.budgetTile(true));
+        if (this.toolOn("guests")) out.push(this.rsvpTile(true));
+        if (this.toolOn("budget")) out.push(this.budgetTile(true));
         const a = this.analytics;
         out.push({
           id: "analytics",
           label: "צפיות ומעורבות",
           icon: "analytics",
-          to: "/event/assets",
+          to: this.toolOn("album") ? "/event/assets" : "/event/page",
           value: a && !this.analyticsUnavailable ? a.landing_visitors : "—",
           valueLabel: "כניסות לדף האירוע",
           legend:
@@ -364,16 +406,16 @@ export default defineComponent({
         });
         return out;
       }
-      out.push(this.rsvpTile(false));
-      if (isSeatingEnabled()) out.push(this.seatingTile());
-      out.push(this.budgetTile(false));
+      if (this.toolOn("guests")) out.push(this.rsvpTile(false));
+      if (isSeatingEnabled() && this.toolOn("seat")) out.push(this.seatingTile());
+      if (this.toolOn("budget")) out.push(this.budgetTile(false));
       void g;
       return out;
     },
     readinessItems(): OverviewReadyItem[] {
       const items: OverviewReadyItem[] = [];
       const published = this.hubPublished === true;
-      items.push({
+      if (this.toolOn("page")) items.push({
         id: "page",
         name: "דף האירוע",
         desc: this.hubPublished == null ? "דף האירוע שתשלחו לאורחים" : published ? "פורסם ונראה לאורחים" : "עוד לא פורסם",
@@ -381,7 +423,7 @@ export default defineComponent({
         action: published ? "צפייה" : "פרסום",
         to: "/event/page",
       });
-      items.push({
+      if (this.toolOn("std")) items.push({
         id: "std",
         name: "Save the Date",
         desc: this.saveTheDateDesigned ? "עוצב · מוכן לשליחה" : "עוד לא עוצב",
@@ -389,7 +431,7 @@ export default defineComponent({
         action: this.saveTheDateDesigned ? "פתיחה" : "עיצוב",
         to: "/event/save-the-date",
       });
-      if (isWhatsAppMessagingEnabled()) {
+      if (isWhatsAppMessagingEnabled() && this.toolOn("msg")) {
         const sent = this.invitationsSent === true;
         items.push({
           id: "invites",
@@ -400,7 +442,7 @@ export default defineComponent({
           to: "/event/messages",
         });
       }
-      items.push({
+      if (this.toolOn("qr")) items.push({
         id: "qr",
         name: "כרטיסי QR לשולחנות",
         desc: this.qrDesigned ? "עוצבו · מוכנים להדפסה" : "עוד לא עוצבו",
@@ -431,7 +473,7 @@ export default defineComponent({
     attentionItems(): OverviewAttentionItem[] {
       const items: OverviewAttentionItem[] = [];
       const unread = this.messaging?.inbox?.attention ?? this.messaging?.inbox?.unread ?? this.messagingAttention ?? 0;
-      if (isWhatsAppMessagingEnabled() && unread > 0) {
+      if (isWhatsAppMessagingEnabled() && this.toolOn("msg") && unread > 0) {
         items.push({
           id: "msg",
           icon: "msg",
@@ -441,7 +483,7 @@ export default defineComponent({
           to: "/event/messages",
         });
       }
-      if (this.pendingDisplay > 0) {
+      if (this.toolOn("album") && this.pendingDisplay > 0) {
         items.push({
           id: "pending",
           icon: "album",
@@ -452,7 +494,7 @@ export default defineComponent({
         });
       }
       const overdue = this.budgetStats?.overdue_payments || 0;
-      if (overdue > 0 && this.phase !== "past") {
+      if (this.toolOn("budget") && overdue > 0 && this.phase !== "past") {
         items.push({
           id: "budget",
           icon: "budget",
@@ -463,7 +505,7 @@ export default defineComponent({
         });
       }
       const noPhone = this.guestStats?.without_phone || 0;
-      if (noPhone > 0 && this.phase === "upcoming") {
+      if (this.toolOn("guests") && noPhone > 0 && this.phase === "upcoming") {
         items.push({
           id: "phone",
           icon: "guests",
@@ -482,7 +524,7 @@ export default defineComponent({
           to: this.giftsRouteExists ? "/event/gifts" : "",
         });
       }
-      if (this.phase === "past" && this.storageDays != null && this.storageDays <= 30) {
+      if (this.toolOn("album") && this.phase === "past" && this.storageDays != null && this.storageDays <= 30) {
         items.push({
           id: "storage",
           icon: "plan",
@@ -494,30 +536,32 @@ export default defineComponent({
       return items.slice(0, 4);
     },
     quickItems(): OverviewQuickItem[] {
-      return [
-        { title: "המסך החי", to: "/event/gallery/full-screen", icon: QA_ICONS.live },
-        { title: "דף האירוע", to: "/event/page", icon: QA_ICONS.page },
-        { title: "כרטיס QR", to: "/event/qr", icon: QA_ICONS.qr },
-        { title: "עמוד העלאה", to: "/event/upload", icon: QA_ICONS.upload },
-        { title: "Save the Date", to: "/event/save-the-date", icon: QA_ICONS.std },
+      const all: Array<OverviewQuickItem & { tool: EventToolId }> = [
+        { title: "המסך החי", to: "/event/gallery/full-screen", icon: QA_ICONS.live, tool: "live" },
+        { title: "דף האירוע", to: "/event/page", icon: QA_ICONS.page, tool: "page" },
+        { title: "כרטיס QR", to: "/event/qr", icon: QA_ICONS.qr, tool: "qr" },
+        { title: "עמוד העלאה", to: "/event/upload", icon: QA_ICONS.upload, tool: "album" },
+        { title: "Save the Date", to: "/event/save-the-date", icon: QA_ICONS.std, tool: "std" },
         {
           title: "הודעות לאורחים",
           to: "/event/messages",
           icon: QA_ICONS.msg,
+          tool: "msg",
           hidden: !isWhatsAppMessagingEnabled() && !isWhatsAppEnabled(),
         },
       ];
+      return all.filter((item) => this.toolOn(item.tool));
     },
     origin(): string {
       return typeof window !== "undefined" ? window.location.origin : "";
     },
     shareLinks(): Array<{ label: string; path: string }> {
       const p = String(this.eventPath || "");
-      return [
-        { label: "עמוד העלאה לאורחים", path: `/event/uploads/${p}` },
-        { label: "האלבום החי למסך", path: `/event/open-album/${p}` },
-        { label: "הגלריה לאורחים", path: `/event/open-gallery/${p}` },
-      ];
+      const links: Array<{ label: string; path: string }> = [];
+      if (this.toolOn("album")) links.push({ label: "עמוד העלאה לאורחים", path: `/event/uploads/${p}` });
+      if (this.toolOn("live")) links.push({ label: "האלבום החי למסך", path: `/event/open-album/${p}` });
+      if (this.toolOn("album")) links.push({ label: "הגלריה לאורחים", path: `/event/open-gallery/${p}` });
+      return links;
     },
   },
 
@@ -542,6 +586,9 @@ export default defineComponent({
   },
 
   methods: {
+    toolOn(id: EventToolId): boolean {
+      return isToolVisible(id, this.chosenTools);
+    },
     rsvpTile(past: boolean): OverviewTile {
       const g = this.guestStats;
       if (!g) {
@@ -811,6 +858,14 @@ export default defineComponent({
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
+}
+
+.ov2-two--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ov2-grid--single {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .ov2-error {

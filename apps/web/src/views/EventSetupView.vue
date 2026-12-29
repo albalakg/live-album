@@ -305,6 +305,8 @@ import {
   SETUP_PLAN_CARDS,
   buildWazeSearchUrl,
   clearSetupDraft,
+  clearPaidSetupPending,
+  markSetupDraftPendingPaid,
   getAvailableEventTools,
   getRecommendedTools,
   loadSetupDraft,
@@ -532,6 +534,7 @@ export default defineComponent({
           }
           await this.applyDetailsToCurrentEvent();
           clearSetupDraft();
+          clearPaidSetupPending();
           this.$router.push("/event");
           return;
         }
@@ -539,7 +542,14 @@ export default defineComponent({
         if (this.hasExistingEvent) {
           await this.applyDetailsToCurrentEvent();
         }
-        this.$router.push({ path: "/order", query: { plan: planId } });
+        if (!this.hasExistingEvent) {
+          // New user paying straight from the wizard: the details stay in the
+          // draft, marked as pending for this user's paid order, and the event
+          // shell applies them once the payment has created the event.
+          const userId = Number(this.$store.getters["user/getUser"]?.id || 0);
+          markSetupDraftPendingPaid(userId, planId);
+        }
+        this.$router.push({ path: "/order", query: { subscription: planId } });
       } finally {
         this.submitting = false;
         this.pendingPlan = "";

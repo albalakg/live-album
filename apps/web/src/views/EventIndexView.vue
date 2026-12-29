@@ -84,10 +84,12 @@ import { IMobileScrollBarItem } from "@/helpers/interfaces";
 import { ALBUM_TABS, isAlbumPath } from "@/helpers/eventAlbum";
 import EventToolsModal from "@/components/event/EventToolsModal.vue";
 import {
+  applyPendingPaidSetupDraft,
   encodeChosenTools,
   isToolVisible,
   resolveChosenTools,
   saveChosenTools,
+  setChosenToolsState,
   type EventToolId,
 } from "@/helpers/eventTools";
 
@@ -148,7 +150,9 @@ export default defineComponent({
     // Login/base-info often omits pending assets; load the full list once here.
     const evId = Number(this.$store.getters["event/getEvent"]?.id || 0);
     this.chosenTools = resolveChosenTools(this.$store.getters["event/getEvent"]);
+    this.publishChosenTools();
     if (evId) {
+      this.applyPaidSetupDraft();
       this.$store.dispatch("event/getEventAssets");
     }
   },
@@ -309,19 +313,33 @@ export default defineComponent({
     eventId(nextId: number) {
       if (nextId > 0) {
         this.chosenTools = resolveChosenTools(this.$store.getters["event/getEvent"]);
+        this.publishChosenTools();
+        this.applyPaidSetupDraft();
       }
     },
     /** Server copy of the chosen tools (arrives/changes when the event is reloaded or updated). */
     serverChosenToolsKey(nextKey: string, prevKey: string) {
       if (nextKey !== prevKey && this.eventId > 0) {
         this.chosenTools = resolveChosenTools(this.$store.getters["event/getEvent"]);
+        this.publishChosenTools();
       }
     },
   },
 
   methods: {
+    publishChosenTools() {
+      setChosenToolsState(this.eventId, this.chosenTools);
+    },
+    async applyPaidSetupDraft() {
+      const result = await applyPendingPaidSetupDraft(this.$store);
+      if (result === "applied") {
+        this.chosenTools = resolveChosenTools(this.$store.getters["event/getEvent"]);
+        this.publishChosenTools();
+      }
+    },
     onSaveChosenTools(nextTools: EventToolId[]) {
       this.chosenTools = nextTools;
+      this.publishChosenTools();
       saveChosenTools(nextTools, this.eventId || null);
       if (this.eventId > 0) {
         // Only chosen_tools is sent; the API updates just the config keys it receives.
