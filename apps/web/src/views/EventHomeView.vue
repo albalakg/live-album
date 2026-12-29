@@ -29,10 +29,15 @@
         :pending="pendingDisplay"
         :storage-days="storageDays"
         :downloads="analyticsDownloads"
+        :show-album="showAlbum"
       />
 
-      <div class="ov2-grid" :class="{ 'ov2-grid--single': !showSide }">
-        <div class="ov2-main">
+      <div
+        v-if="hasMainContent || showSide"
+        class="ov2-grid"
+        :class="{ 'ov2-grid--single': !showSide, 'ov2-grid--side-only': !hasMainContent }"
+      >
+        <div v-if="hasMainContent" class="ov2-main">
           <OverviewStatusTiles v-if="tiles.length" :tiles="tiles" />
 
           <div
@@ -41,8 +46,14 @@
             :class="{ 'ov2-two--single': !(readinessItems.length && showAlbum) }"
           >
             <OverviewReadinessCard v-if="readinessItems.length" :items="readinessItems" />
-            <OverviewAlbumCard v-if="showAlbum" :stats="albumStats" :thumbs="recentUploads" :phase="phase" />
-          </div>
+            <OverviewAlbumCard
+              v-if="showAlbum"
+              :stats="albumStats"
+              :thumbs="recentUploads"
+              :phase="phase"
+              :show-qr="toolOn('qr')"
+            />
+        </div>
 
           <OverviewGiftsCard
             v-if="showGifts"
@@ -52,7 +63,7 @@
             :link-enabled="giftsRouteExists"
           />
 
-          <OverviewQuickLinks v-if="quickItems.length" :items="quickItems" />
+          <OverviewQuickLinks v-if="visibleQuickItems.length" :items="visibleQuickItems" />
 
           <OverviewSharePanel v-if="shareLinks.length" :origin="origin" :links="shareLinks" />
         </div>
@@ -338,16 +349,29 @@ export default defineComponent({
     showSide(): boolean {
       return this.showTasks || this.attentionItems.length > 0;
     },
+    visibleQuickItems(): OverviewQuickItem[] {
+      return this.quickItems.filter((item) => !item.hidden);
+    },
+    hasMainContent(): boolean {
+      return Boolean(
+        this.tiles.length ||
+        this.readinessItems.length ||
+        this.showAlbum ||
+        this.showGifts ||
+        this.visibleQuickItems.length ||
+        this.shareLinks.length
+      );
+    },
     heroChips(): OverviewHeroChip[] {
       const chips: OverviewHeroChip[] = [];
       if (this.phase === "live") {
         chips.push({ text: "חי", tone: "live" });
-        chips.push({ text: "העלאות פתוחות", tone: "ok" });
+        if (this.showAlbum) chips.push({ text: "העלאות פתוחות", tone: "ok" });
         return chips;
       }
       if (this.phase === "past") {
         chips.push({ text: "הסתיים", tone: "neutral", dot: false });
-        chips.push({ text: "האלבום זמין", tone: "ok" });
+        if (this.showAlbum) chips.push({ text: "האלבום זמין", tone: "ok" });
         return chips;
       }
       chips.push({ text: this.statusLabel, tone: "ok" });
@@ -391,7 +415,7 @@ export default defineComponent({
         if (this.toolOn("guests")) out.push(this.rsvpTile(true));
         if (this.toolOn("budget")) out.push(this.budgetTile(true));
         const a = this.analytics;
-        out.push({
+        if (this.toolOn("album") || this.toolOn("page")) out.push({
           id: "analytics",
           label: "צפיות ומעורבות",
           icon: "analytics",
@@ -399,7 +423,7 @@ export default defineComponent({
           value: a && !this.analyticsUnavailable ? a.landing_visitors : "—",
           valueLabel: "כניסות לדף האירוע",
           legend:
-            a && !this.analyticsUnavailable
+            a && !this.analyticsUnavailable && this.toolOn("album")
               ? [{ text: `${a.gallery_visitors} לגלריה` }, { text: `${a.gallery_download_items} הורדות` }]
               : undefined,
           empty: !a || this.analyticsUnavailable ? "נתוני הצפיות יופיעו כאן כשיהיו זמינים." : undefined,
@@ -489,7 +513,7 @@ export default defineComponent({
           icon: "album",
           alert: this.phase === "live",
           title: this.pendingDisplay === 1 ? "קובץ אחד ממתין לבדיקה" : `${this.pendingDisplay} קבצים ממתינים לבדיקה`,
-          detail: this.phase === "live" ? "לפני שהם עולים למסך החי" : "אישור לפני שהם מופיעים באלבום",
+          detail: this.phase === "live" && this.toolOn("live") ? "לפני שהם עולים למסך החי" : "אישור לפני שהם מופיעים באלבום",
           to: "/event/assets?filter=pending",
         });
       }
@@ -864,8 +888,16 @@ export default defineComponent({
   grid-template-columns: minmax(0, 1fr);
 }
 
-.ov2-grid--single {
+.ov2-grid--single,
+.ov2-grid--side-only {
   grid-template-columns: minmax(0, 1fr);
+}
+
+.ov2-grid--side-only .ov2-side {
+  position: static;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  align-items: start;
 }
 
 .ov2-error {

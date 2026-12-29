@@ -16,7 +16,7 @@
     <div v-else class="ov2-album__empty">
       <strong>{{ emptyTitle }}</strong>
       <span>{{ emptyText }}</span>
-      <router-link v-if="phase === 'upcoming'" class="ov2-more" to="/event/qr">לכרטיסי QR ←</router-link>
+      <router-link v-if="phase === 'upcoming' && showQr" class="ov2-more" to="/event/qr">לכרטיסי QR ←</router-link>
     </div>
   </section>
 </template>
@@ -32,13 +32,14 @@ export default defineComponent({
     stats: { type: Array as PropType<Array<{ label: string; value: string | number }>>, default: () => [] },
     thumbs: { type: Array as PropType<OverviewUploadThumb[]>, default: () => [] },
     phase: { type: String as PropType<OverviewPhase>, default: "upcoming" },
+    showQr: { type: Boolean, default: true },
   },
   computed: {
     emptyTitle(): string {
       return this.phase === "upcoming" ? "ההעלאות ייפתחו לפני האירוע" : "עדיין אין העלאות";
     },
     emptyText(): string {
-      return this.phase === "upcoming"
+      return this.phase === "upcoming" && this.showQr
         ? "כדאי להכין כרטיסי QR לשולחנות כדי שהאורחים יוכלו להעלות."
         : "כשאורחים יעלו תמונות, הן יופיעו כאן.";
     },

@@ -67,8 +67,8 @@
       <p class="ov2-timer__cap ov2-timer__cap--live">● האירוע קורה עכשיו</p>
       <div class="ov2-timer__live">
         <div class="ov2-timer__big">מזל טוב!</div>
-        <div class="ov2-timer__sub">האלבום החי מתעדכן בזמן אמת</div>
-        <div class="ov2-timer__stats">
+        <div v-if="showAlbum" class="ov2-timer__sub">האלבום החי מתעדכן בזמן אמת</div>
+        <div v-if="showAlbum" class="ov2-timer__stats">
           <div><b>{{ liveFiles }}</b><span>קבצים עלו</span></div>
           <div><b>{{ liveUploaders }}</b><span>אורחים העלו</span></div>
           <div><b>{{ pending }}</b><span>ממתינים לבדיקה</span></div>
@@ -80,8 +80,8 @@
       <p class="ov2-timer__cap">האירוע הסתיים</p>
       <div class="ov2-timer__live">
         <div class="ov2-timer__big">תודה שחגגתם איתנו</div>
-        <div class="ov2-timer__sub">האלבום זמין להורדה ולשיתוף</div>
-        <div class="ov2-timer__stats">
+        <div v-if="showAlbum" class="ov2-timer__sub">האלבום זמין להורדה ולשיתוף</div>
+        <div v-if="showAlbum" class="ov2-timer__stats">
           <div><b>{{ storageDays != null ? storageDays : "—" }}</b><span>ימים לאחסון</span></div>
           <div><b>{{ liveFiles }}</b><span>קבצים</span></div>
           <div><b>{{ downloads != null ? downloads : "—" }}</b><span>הורדות</span></div>
@@ -125,6 +125,7 @@ export default defineComponent({
     pending: { type: Number, default: 0 },
     storageDays: { type: Number as PropType<number | null>, default: null },
     downloads: { type: Number as PropType<number | null>, default: null },
+    showAlbum: { type: Boolean, default: true },
   },
 
   data() {

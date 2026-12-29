@@ -1,5 +1,8 @@
 <template>
-  <div class="ov2-tiles">
+  <div
+    class="ov2-tiles"
+    :class="{ 'ov2-tiles--two': tiles.length === 2, 'ov2-tiles--one': tiles.length === 1 }"
+  >
     <router-link v-for="tile in tiles" :key="tile.id" class="ov2-card ov2-tile" :to="tile.to">
       <div class="ov2-tile__head">
         <span class="ov2-tile__lbl"><span class="ov2-tile__ico" aria-hidden="true" v-html="icon(tile.icon)" />{{ tile.label }}</span>
@@ -240,6 +243,15 @@ export default defineComponent({
   color: #5e564e;
   font-weight: 600;
   font-size: 0.9rem;
+}
+
+@media (min-width: 981px) {
+  .ov2-tiles--two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ov2-tiles--one {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 980px) {
