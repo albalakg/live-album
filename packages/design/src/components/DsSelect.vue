@@ -1,5 +1,6 @@
 <template>
   <div
+    ref="rootRef"
     class="ds-select"
     :class="{
       'is-open': open,
@@ -131,6 +132,7 @@ export default defineComponent({
   emits: ["update:modelValue", "change", "blur", "focus"],
   setup(props, { emit }) {
     const slots = useSlots();
+    const rootRef = ref<HTMLElement | null>(null);
     const triggerRef = ref<HTMLButtonElement | null>(null);
     const listRef = ref<HTMLElement | null>(null);
     const open = ref(false);
@@ -187,7 +189,8 @@ export default defineComponent({
     }
 
     function placeMenu() {
-      const trigger = triggerRef.value;
+      const trigger = rootRef.value || triggerRef.value;
+      const menu = listRef.value;
       if (!trigger) return;
       const rect = trigger.getBoundingClientRect();
       const gap = 6;
@@ -195,21 +198,33 @@ export default defineComponent({
       const spaceBelow = window.innerHeight - rect.bottom - gap;
       const spaceAbove = rect.top - gap;
       const openUp = spaceBelow < 160 && spaceAbove > spaceBelow;
-      const width = Math.max(rect.width, 140);
-      let left = rect.left;
+      const viewportMax = Math.max(140, window.innerWidth - 16);
+      const triggerWidth = Math.max(rect.width, 140);
+      const maxWidth = Math.min(viewportMax, Math.max(triggerWidth, 420));
+      let contentWidth = triggerWidth;
+      if (menu) {
+        const previous = menu.style.width;
+        menu.style.width = "max-content";
+        contentWidth = Math.ceil(menu.getBoundingClientRect().width);
+        menu.style.width = previous;
+      }
+      const width = Math.min(maxWidth, Math.max(triggerWidth, contentWidth));
+      const dir = getComputedStyle(trigger).direction || document.documentElement.dir || "rtl";
+      let left = dir === "rtl" ? rect.right - width : rect.left;
       if (left + width > window.innerWidth - 8) left = window.innerWidth - width - 8;
       if (left < 8) left = 8;
       const style: Record<string, string> = {
         position: "fixed",
         left: `${left}px`,
+        minWidth: `${Math.min(triggerWidth, viewportMax)}px`,
         width: `${width}px`,
+        maxWidth: `${viewportMax}px`,
         maxHeight: `${Math.max(120, openUp ? Math.min(maxH, spaceAbove) : Math.min(maxH, spaceBelow))}px`,
         zIndex: "5201",
+        direction: dir,
       };
       if (openUp) style.bottom = `${window.innerHeight - rect.top + gap}px`;
       else style.top = `${rect.bottom + gap}px`;
-      const dir = getComputedStyle(trigger).direction || document.documentElement.dir || "rtl";
-      style.direction = dir;
       menuStyle.value = style;
     }
 
@@ -220,8 +235,11 @@ export default defineComponent({
       activeIndex.value = selectedIndex >= 0 ? selectedIndex : enabledIndexes()[0] ?? -1;
       nextTick(() => {
         placeMenu();
-        scrollActiveIntoView();
-        listRef.value?.focus({ preventScroll: true });
+        nextTick(() => {
+          placeMenu();
+          scrollActiveIntoView();
+          listRef.value?.focus({ preventScroll: true });
+        });
       });
     }
 
@@ -352,6 +370,7 @@ export default defineComponent({
     });
 
     return {
+      rootRef,
       triggerRef,
       listRef,
       open,
@@ -486,6 +505,7 @@ export default defineComponent({
   cursor: pointer;
   font-size: 14px;
   line-height: 1.35;
+  white-space: nowrap;
 }
 .ds-select__option.is-active,
 .ds-select__option:hover {
