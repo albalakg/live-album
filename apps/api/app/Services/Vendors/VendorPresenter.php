@@ -4,6 +4,7 @@ namespace App\Services\Vendors;
 
 use App\Models\EventVendor;
 use App\Models\Vendor;
+use App\Models\VendorCategory;
 use App\Models\VendorPackage;
 use App\Models\VendorReview;
 
@@ -69,16 +70,64 @@ class VendorPresenter
         ];
     }
 
-    public static function mine(EventVendor $ev, array $ctx, VendorMatchService $match): array
-    {
+    public static function mine(
+        EventVendor $ev,
+        array $ctx,
+        VendorMatchService $match,
+        ?array $taskCounts = null,
+        ?array $categoriesByKey = null
+    ): array {
         $v = $ev->vendor;
         $estimate = $ev->agreed_price ?? $ev->est_price;
         if ($estimate === null && $v) {
             $estimate = $match->estimate($v, $ctx, $ev->package?->price_on_request ? null : $ev->package?->price);
         }
 
+        $vendorData = null;
+        if ($ev->is_private) {
+            $catObj = null;
+            if ($ev->custom_category_key) {
+                $c = $categoriesByKey[$ev->custom_category_key]
+                    ?? VendorCategory::where('key', $ev->custom_category_key)->first();
+                if ($c) {
+                    $catObj = ['key' => $c->key, 'name' => $c->name_he, 'icon' => $c->icon, 'color' => $c->color];
+                }
+            }
+            $vendorData = [
+                'id' => null,
+                'name' => (string) $ev->custom_name,
+                'city' => $ev->custom_city,
+                'phone' => $ev->custom_phone,
+                'status' => 'private',
+                'price_on_request' => false,
+                'is_demo' => false,
+                'is_private' => true,
+                'listing_source' => 'private',
+                'is_index_listing' => false,
+                'category' => $catObj,
+            ];
+        } elseif ($v) {
+            $vendorData = [
+                'id' => $v->id,
+                'name' => $v->name,
+                'city' => $v->city,
+                'phone' => $v->phone,
+                'status' => $v->status,
+                'price_on_request' => (bool) $v->price_on_request,
+                'is_demo' => (bool) $v->is_demo,
+                'is_private' => false,
+                'listing_source' => $v->listing_source ?: Vendor::LISTING_SELF_REGISTERED,
+                'is_index_listing' => $v->isIndexListing(),
+                'category' => $v->category
+                    ? ['key' => $v->category->key, 'name' => $v->category->name_he, 'icon' => $v->category->icon, 'color' => $v->category->color]
+                    : null,
+            ];
+        }
+
         return [
             'id' => $ev->id,
+            'is_private' => (bool) $ev->is_private,
+            'name' => $ev->displayName(),
             'status' => $ev->status,
             'est_price' => $ev->est_price,
             'agreed_price' => $ev->agreed_price,
@@ -88,19 +137,8 @@ class VendorPresenter
             'budget_expense_id' => $ev->budget_expense_id,
             'booked_at' => optional($ev->booked_at)->toIso8601String(),
             'updated_at' => optional($ev->updated_at)->toIso8601String(),
-            'vendor' => $v ? [
-                'id' => $v->id,
-                'name' => $v->name,
-                'city' => $v->city,
-                'status' => $v->status,
-                'price_on_request' => (bool) $v->price_on_request,
-                'is_demo' => (bool) $v->is_demo,
-                'listing_source' => $v->listing_source ?: Vendor::LISTING_SELF_REGISTERED,
-                'is_index_listing' => $v->isIndexListing(),
-                'category' => $v->category
-                    ? ['key' => $v->category->key, 'name' => $v->category->name_he, 'icon' => $v->category->icon, 'color' => $v->category->color]
-                    : null,
-            ] : null,
+            'task_counts' => $taskCounts ?? ['total' => 0, 'done' => 0, 'open' => 0, 'late' => 0],
+            'vendor' => $vendorData,
         ];
     }
 }

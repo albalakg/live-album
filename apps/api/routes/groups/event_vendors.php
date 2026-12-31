@@ -20,10 +20,19 @@ Route::group(['middleware' => 'auth:api'], function () {
 
     Route::get('{event_id}/vendors/mine', [EventVendorController::class, 'mineIndex'])->whereNumber('event_id');
     Route::post('{event_id}/vendors/mine', [EventVendorController::class, 'mineStore'])->whereNumber('event_id');
+    Route::post('{event_id}/vendors/mine/custom', [EventVendorController::class, 'mineCustomStore'])->whereNumber('event_id');
     Route::patch('{event_id}/vendors/mine/{id}', [EventVendorController::class, 'mineUpdate'])
         ->whereNumber('event_id')->whereNumber('id');
     Route::delete('{event_id}/vendors/mine/{id}', [EventVendorController::class, 'mineDestroy'])
         ->whereNumber('event_id')->whereNumber('id');
     Route::post('{event_id}/vendors/mine/{id}/budget', [EventVendorController::class, 'mineBudget'])
+        ->whereNumber('event_id')->whereNumber('id');
+    Route::get('{event_id}/vendors/mine/{id}/tasks', [EventVendorController::class, 'mineTasks'])
+        ->whereNumber('event_id')->whereNumber('id');
+    Route::post('{event_id}/vendors/mine/{id}/link-tasks', [EventVendorController::class, 'mineLinkTasks'])
+        ->whereNumber('event_id')->whereNumber('id');
+    Route::get('{event_id}/vendors/mine/{id}/task-suggestions', [EventVendorController::class, 'mineTaskSuggestions'])
+        ->whereNumber('event_id')->whereNumber('id');
+    Route::post('{event_id}/vendors/mine/{id}/task-suggestions', [EventVendorController::class, 'mineApplyTaskSuggestions'])
         ->whereNumber('event_id')->whereNumber('id');
 });

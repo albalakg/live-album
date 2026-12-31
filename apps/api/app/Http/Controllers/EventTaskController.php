@@ -83,6 +83,11 @@ class EventTaskController extends Controller
         );
     }
 
+    public function vendorSummary(int $event_id)
+    {
+        return $this->respond('Vendor summary fetched', fn () => $this->service()->vendorSummary($event_id, Auth::id()));
+    }
+
     public function aiSuggest(int $event_id, Request $request)
     {
         return $this->respond('Suggestions ready', function () use ($event_id, $request) {

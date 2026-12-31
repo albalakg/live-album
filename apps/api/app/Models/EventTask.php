@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class EventTask extends Model
 {
@@ -17,11 +18,20 @@ class EventTask extends Model
     public const SOURCE_AI = 'ai';
     public const SOURCE_MANUAL = 'manual';
 
+    public const KIND_TASK = 'task';
+    public const KIND_MEETING = 'meeting';
+
+    public const LINK_LINKED = 'linked';
+    public const LINK_FREE = 'free';
+    public const LINK_UNLINKED = 'unlinked';
+    public const LINK_REMOVED = 'removed';
+
     protected $fillable = [
         'event_id',
         'template_item_id',
         'title',
         'category',
+        'kind',
         'status',
         'priority',
         'owner_user_id',
@@ -31,15 +41,21 @@ class EventTask extends Model
         'offset_dir',
         'pinned_due_date',
         'due_date',
+        'due_time',
+        'duration_minutes',
+        'location',
         'est_cost',
         'actual_cost',
         'vendor_category',
         'vendor_name',
+        'event_vendor_id',
+        'vendor_link_state',
         'notes',
         'reminder_days',
         'source',
         'ai_reason',
         'template_key',
+        'vendor_template_key',
         'completed_at',
         'last_reminded_on',
         'sort',
@@ -51,8 +67,10 @@ class EventTask extends Model
         'last_reminded_on' => 'date',
         'completed_at' => 'datetime',
         'offset_value' => 'integer',
+        'duration_minutes' => 'integer',
         'est_cost' => 'integer',
         'actual_cost' => 'integer',
+        'event_vendor_id' => 'integer',
         'reminder_days' => 'integer',
         'sort' => 'integer',
     ];
@@ -70,6 +88,16 @@ class EventTask extends Model
     public function owner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'owner_user_id');
+    }
+
+    public function eventVendor(): BelongsTo
+    {
+        return $this->belongsTo(EventVendor::class, 'event_vendor_id');
+    }
+
+    public function budgetPayment(): HasOne
+    {
+        return $this->hasOne(EventBudgetPayment::class, 'task_id');
     }
 
     public function checklistItems(): HasMany

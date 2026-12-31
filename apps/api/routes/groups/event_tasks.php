@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Route;
 Route::group(['middleware' => 'auth:api'], function () {
     Route::get('{event_id}/tasks', [EventTaskController::class, 'index'])->whereNumber('event_id');
     Route::post('{event_id}/tasks', [EventTaskController::class, 'store'])->whereNumber('event_id');
+    Route::get('{event_id}/tasks/vendor-summary', [EventTaskController::class, 'vendorSummary'])->whereNumber('event_id');
     Route::put('{event_id}/tasks/{task_id}', [EventTaskController::class, 'update'])
         ->whereNumber('event_id')->whereNumber('task_id');
     Route::patch('{event_id}/tasks/{task_id}', [EventTaskController::class, 'update'])
