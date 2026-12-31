@@ -152,5 +152,18 @@ export function toLocalInput(iso: string | null | undefined): string {
 }
 
 export function renderVars(text: string | null | undefined, vars: Record<string, string>): string {
-  return String(text || "").replace(/\{\{\s*([a-z_]+)\s*\}\}/g, (_m, k: string) => (vars[k] ? vars[k] : "—"));
+  let body = String(text || "");
+  if (!vars.gift_link) {
+    body = body
+      .split(/\r\n|\n|\r/)
+      .filter((line) => {
+        if (!/\{\{\s*gift_link\s*\}\}/.test(line)) return true;
+        return line.replace(/\{\{\s*gift_link\s*\}\}/g, "").trim() !== "";
+      })
+      .join("\n");
+  }
+  return body.replace(/\{\{\s*([a-z_]+)\s*\}\}/g, (_m, k: string) => {
+    if (k === "gift_link" && !vars[k]) return "";
+    return vars[k] ? vars[k] : "—";
+  });
 }

@@ -6,6 +6,8 @@ export interface PublicHubIntegrations {
   gallery_path?: string | null;
   gallery_url?: string | null;
   icebreaker_enabled?: boolean;
+  gifts_enabled?: boolean;
+  gift_link?: string | null;
 }
 
 export interface PublicHubPayload {
