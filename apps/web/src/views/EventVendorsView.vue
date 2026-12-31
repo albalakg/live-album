@@ -60,7 +60,7 @@
             </div>
           </div>
           <div class="row wrap gap6">
-            <select
+            <DsSelect
               class="sel sel-sm"
               :value="selectedMineItem.status"
               :disabled="mineBusyId === selectedMineItem.id"
@@ -68,7 +68,7 @@
               @change="setStatus(selectedMineItem, ($event.target as HTMLSelectElement).value as VendorEventStatus)"
             >
               <option v-for="s in STATUS_ORDER" :key="s" :value="s">{{ STATUS_META[s].label }}</option>
-            </select>
+            </DsSelect>
             <button type="button" class="btn btn-line btn-sm" @click="openEdit(selectedMineItem)">עריכה</button>
             <button
               v-if="mine?.budget?.has_budget_feature"
@@ -253,6 +253,7 @@ import {
 import { ICONS } from "@/helpers/vendors/icons";
 import { STATUS_META, STATUS_ORDER } from "@/helpers/vendors/format";
 import { notify } from "@/helpers/notify";
+import DsSelect from "@snapshare/design/components/DsSelect.vue";
 import type {
   CreateCustomVendorPayload,
   InquiryResponse,
@@ -280,7 +281,7 @@ function errMsg(e: unknown, fallback: string): string {
 
 export default defineComponent({
   name: "EventVendorsView",
-  components: {
+  components: { DsSelect,
     VendorContextBar,
     VendorRecsPanel,
     VendorCatalogPanel,

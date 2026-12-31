@@ -13,7 +13,9 @@
     "./mock.css": "./src/mock.css",
     "./EventTypeSwitcher.vue": "./src/components/EventTypeSwitcher.vue",
     "./HowItWorksDemo.vue": "./src/components/HowItWorksDemo.vue",
-    "./LiveAlbumDemo.vue": "./src/components/LiveAlbumDemo.vue"
+    "./LiveAlbumDemo.vue": "./src/components/LiveAlbumDemo.vue",
+    "./DsSelect.vue": "./src/components/DsSelect.vue",
+    "./DsCombobox.vue": "./src/components/DsCombobox.vue"
   },
   "peerDependencies": {
     "vue": "^3.2.0"

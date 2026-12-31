@@ -154,18 +154,18 @@
         </div>
         <div class="fld half">
           <label for="f-cat">קטגוריה</label>
-          <select id="f-cat" v-model.number="expenseForm.category_id">
+          <DsSelect id="f-cat" v-model.number="expenseForm.category_id">
             <option :value="0">ללא</option>
             <option v-for="c in state?.categories || []" :key="c.id" :value="c.id">{{
               c.name
             }}</option>
-          </select>
+          </DsSelect>
         </div>
         <div class="fld half">
           <label for="f-status">סטטוס</label>
-          <select id="f-status" v-model="expenseForm.status">
+          <DsSelect id="f-status" v-model="expenseForm.status">
             <option v-for="(label, key) in STATUS_LABELS" :key="key" :value="key">{{ label }}</option>
-          </select>
+          </DsSelect>
         </div>
         <div class="fld">
           <label for="f-vendor">שם ספק</label>
@@ -173,10 +173,10 @@
         </div>
         <div class="fld half">
           <label for="f-mode">אופן התמחור</label>
-          <select id="f-mode" v-model="expenseForm.mode">
+          <DsSelect id="f-mode" v-model="expenseForm.mode">
             <option value="fixed">סכום קבוע</option>
             <option value="per_head">לפי מספר אורחים (מנה)</option>
-          </select>
+          </DsSelect>
         </div>
         <div v-if="expenseForm.mode === 'per_head'" class="fld half">
           <label for="f-unit">מחיר לאורח (₪)</label>
@@ -262,9 +262,9 @@
         </div>
         <div class="fld half">
           <label for="p-method">אמצעי תשלום</label>
-          <select id="p-method" v-model="paymentForm.method">
+          <DsSelect id="p-method" v-model="paymentForm.method">
             <option v-for="(label, key) in KIND_LABELS" :key="key" :value="key">{{ label }}</option>
-          </select>
+          </DsSelect>
         </div>
         <div class="fld half">
           <label for="p-paid">שולם בתאריך (ריק = טרם שולם)</label>
@@ -286,12 +286,12 @@
       <div class="fgrid">
         <div class="fld">
           <label for="g-guest">אורח או זוג</label>
-          <select id="g-guest" v-model.number="giftForm.event_guest_id">
+          <DsSelect id="g-guest" v-model.number="giftForm.event_guest_id">
             <option :value="0">בחרו אורח</option>
             <option v-for="g in guests" :key="g.id" :value="g.id">
               {{ g.full_name }}{{ groupName(g.group_id) ? " · " + groupName(g.group_id) : "" }}
             </option>
-          </select>
+          </DsSelect>
         </div>
         <div class="fld half">
           <label for="g-amt">סכום (₪)</label>
@@ -299,17 +299,17 @@
         </div>
         <div class="fld half">
           <label for="g-kind">אמצעי</label>
-          <select id="g-kind" v-model="giftForm.kind">
+          <DsSelect id="g-kind" v-model="giftForm.kind">
             <option v-for="(label, key) in giftKinds" :key="key" :value="key">{{ label }}</option>
-          </select>
+          </DsSelect>
         </div>
         <div class="fld half">
           <label for="g-status">סטטוס</label>
-          <select id="g-status" v-model="giftForm.status">
+          <DsSelect id="g-status" v-model="giftForm.status">
             <option v-for="(label, key) in GIFT_STATUS_LABELS" :key="key" :value="key">{{
               label
             }}</option>
-          </select>
+          </DsSelect>
         </div>
         <div class="fld half">
           <label for="g-date">תאריך</label>
@@ -464,6 +464,7 @@ import { GIFT_STATUS_LABELS, KIND_LABELS, STATUS_LABELS } from "@/helpers/budget
 import { useGuestsResource } from "@/helpers/cache/guests";
 import { refreshBudget, seedBudget, useBudgetResource } from "@/helpers/cache/budget";
 import { notify } from "@/helpers/notify";
+import DsSelect from "@snapshare/design/components/DsSelect.vue";
 
 type ModalKind =
   | ""
@@ -483,7 +484,7 @@ type PendingApply =
 
 export default defineComponent({
   name: "EventBudgetView",
-  components: {
+  components: { DsSelect,
     BudgetOverview,
     BudgetExpenses,
     BudgetPayments,

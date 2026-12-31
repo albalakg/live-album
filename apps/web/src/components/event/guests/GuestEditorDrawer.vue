@@ -56,10 +56,10 @@
         </div>
         <div class="gs-field">
           <label class="gs-label" for="ge-side">צד</label>
-          <select id="ge-side" v-model="form.side" class="gs-select">
+          <DsSelect id="ge-side" v-model="form.side" class="gs-select">
             <option :value="null">ללא</option>
             <option v-for="(label, key) in sides" :key="key" :value="key">{{ label }}</option>
-          </select>
+          </DsSelect>
         </div>
       </div>
 
@@ -89,11 +89,11 @@
       <div class="gs-field">
         <label class="gs-label" for="ge-group">קבוצה</label>
         <div class="group-row">
-          <select id="ge-group" v-model="groupChoice" class="gs-select">
+          <DsSelect id="ge-group" v-model="groupChoice" class="gs-select">
             <option :value="0">ללא קבוצה</option>
             <option v-for="g in groups" :key="g.id" :value="g.id">{{ g.name }}</option>
             <option :value="-1">+ קבוצה חדשה…</option>
-          </select>
+          </DsSelect>
           <input
             v-if="groupChoice === -1"
             v-model="newGroupName"
@@ -128,6 +128,7 @@ import { apiError, SIDE_LABELS, STATUS_LABELS, STATUS_ORDER } from "@/helpers/se
 import { CrmGuest, GuestGroup, GuestStatus, Side } from "@/helpers/seating/types";
 import { notify } from "@/helpers/notify";
 import GuestMenuFields, { MenuValue } from "@/components/event/guests/GuestMenuFields.vue";
+import DsSelect from "@snapshare/design/components/DsSelect.vue";
 
 interface FormState {
   full_name: string;
@@ -142,7 +143,7 @@ interface FormState {
 export default defineComponent({
   name: "GuestEditorDrawer",
 
-  components: { GuestMenuFields },
+  components: { DsSelect, GuestMenuFields },
 
   props: {
     eventId: { type: Number, required: true },

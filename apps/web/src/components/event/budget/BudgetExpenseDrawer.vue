@@ -10,19 +10,19 @@
           <input v-model="form.title" class="gs-input" required />
         </label>
         <label>קטגוריה
-          <select v-model.number="form.category_id" class="gs-select">
+          <DsSelect v-model.number="form.category_id" class="gs-select">
             <option :value="0">ללא</option>
             <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option>
-          </select>
+          </DsSelect>
         </label>
         <label>ספק
           <input v-model="form.vendor_name" class="gs-input" />
         </label>
         <label>מצב
-          <select v-model="form.mode" class="gs-select">
+          <DsSelect v-model="form.mode" class="gs-select">
             <option value="fixed">סכום קבוע</option>
             <option value="per_head">לאורח</option>
-          </select>
+          </DsSelect>
         </label>
         <div class="row2">
           <label v-if="form.mode === 'per_head'">מחיר יחידה
@@ -44,9 +44,9 @@
           </label>
         </div>
         <label>סטטוס
-          <select v-model="form.status" class="gs-select">
+          <DsSelect v-model="form.status" class="gs-select">
             <option v-for="(label, key) in STATUS_LABELS" :key="key" :value="key">{{ label }}</option>
-          </select>
+          </DsSelect>
         </label>
         <label>הערה
           <textarea v-model="form.note" class="gs-input" rows="3" />
@@ -99,8 +99,10 @@ import { defineComponent, PropType, reactive, watch } from "vue";
 import type { BudgetCategory, BudgetExpense, ExpenseMode, ExpenseStatus } from "@/helpers/budget/types";
 import { STATUS_LABELS } from "@/helpers/budget/types";
 import { ils } from "@/helpers/budget/money";
+import DsSelect from "@snapshare/design/components/DsSelect.vue";
 
 export default defineComponent({
+  components: { DsSelect },
   name: "BudgetExpenseDrawer",
   props: {
     open: { type: Boolean, default: false },

@@ -27,10 +27,10 @@
                 <output :id="fid(f.key)" aria-live="polite">{{ edits[f.key] }}</output>
                 <button type="button" aria-label="יותר" :disabled="Number(edits[f.key]) >= 30" @click="step(f.key, 1)">+</button>
               </div>
-              <select v-else-if="f.input === 'select'" :id="fid(f.key)" v-model="edits[f.key]" class="ea-input">
+              <DsSelect v-else-if="f.input === 'select'" :id="fid(f.key)" v-model="edits[f.key]" class="ea-input">
                 <option v-if="f.key === 'side'" :value="''">לא צוין</option>
                 <option v-for="o in f.options || []" :key="o.value" :value="o.value">{{ o.label }}</option>
-              </select>
+              </DsSelect>
               <input v-else-if="f.input === 'number'" :id="fid(f.key)" v-model.number="edits[f.key]" class="ea-input ea-num" type="number" min="0" inputmode="numeric" />
               <input v-else-if="f.input === 'date'" :id="fid(f.key)" v-model="edits[f.key]" class="ea-input" type="date" />
               <input v-else :id="fid(f.key)" v-model="edits[f.key]" class="ea-input" type="text" maxlength="120" />
@@ -69,6 +69,7 @@ import { ASSISTANT_COMPOSE_ROUTE, setAssistantDraft } from "@/helpers/assistant/
 import { fromFriendly, toFriendly } from "@/helpers/messaging/journey";
 import { isSeatingEnabled, isWhatsAppMessagingEnabled } from "@/helpers/features";
 import { notify } from "@/helpers/notify";
+import DsSelect from "@snapshare/design/components/DsSelect.vue";
 
 const HEADS: Record<string, string> = {
   add_guest: "אורחים",
@@ -88,7 +89,7 @@ const LINKS: Record<string, { to: string; label: string }> = {
 /** A change the assistant proposes. Nothing happens until the host taps the confirm button (server re-checks everything). */
 export default defineComponent({
   name: "EventAssistantActionCard",
-  components: { EventAssistantIcon },
+  components: { DsSelect, EventAssistantIcon },
   props: {
     action: { type: Object as PropType<ActionBlock>, required: true },
     eventId: { type: Number, required: true },

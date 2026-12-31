@@ -123,19 +123,19 @@
         </div>
         <div class="sel">
           <label class="sr" for="inc-k">אמצעי</label>
-          <select id="inc-k" v-model="kind">
+          <DsSelect id="inc-k" v-model="kind">
             <option value="all">כל האמצעים</option>
             <option v-for="(label, key) in kindOptions" :key="key" :value="key">{{ label }}</option>
-          </select>
+          </DsSelect>
         </div>
         <div class="sel">
           <label class="sr" for="inc-s">סטטוס</label>
-          <select id="inc-s" v-model="status">
+          <DsSelect id="inc-s" v-model="status">
             <option value="all">כל הסטטוסים</option>
             <option v-for="(label, key) in GIFT_STATUS_LABELS" :key="key" :value="key">{{
               label
             }}</option>
-          </select>
+          </DsSelect>
         </div>
         <button type="button" class="btn btn-dark" @click="$emit('add-gift')">
           <span v-html="ICONS.plus" />רישום מתנה
@@ -254,6 +254,7 @@ import {
 } from "@/helpers/budget/incomeModel";
 import IlsText from "@/helpers/budget/IlsText.vue";
 import BudgetKindStack from "./charts/BudgetKindStack.vue";
+import DsSelect from "@snapshare/design/components/DsSelect.vue";
 
 const ISTAT: Record<string, [string, string]> = {
   received: ["paid", "התקבל"],
@@ -264,7 +265,7 @@ const ISTAT: Record<string, [string, string]> = {
 
 export default defineComponent({
   name: "BudgetIncome",
-  components: { IlsText, BudgetKindStack },
+  components: { DsSelect, IlsText, BudgetKindStack },
   props: {
     state: { type: Object as PropType<BudgetStateResponse>, required: true },
     guests: { type: Array as PropType<CrmGuest[]>, default: () => [] },

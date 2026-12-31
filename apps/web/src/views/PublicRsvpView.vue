@@ -50,10 +50,10 @@
             </template>
             <label v-if="data.config.ask_meal && data.config.meals.length" class="rsvp-field">
               <span>מנה</span>
-              <select v-model="meal">
+              <DsSelect v-model="meal">
                 <option value="">בחרו מנה</option>
                 <option v-for="m in data.config.meals" :key="m" :value="m">{{ m }}</option>
-              </select>
+              </DsSelect>
             </label>
             <label v-if="data.config.ask_allergies" class="rsvp-field">
               <span>אלרגיות / רגישויות</span>
@@ -79,8 +79,10 @@
 import { defineComponent } from "vue";
 import { PublicRsvp, publicRsvpApi } from "@/helpers/messaging/api";
 import { msgError } from "@/helpers/messaging/labels";
+import DsSelect from "@snapshare/design/components/DsSelect.vue";
 
 export default defineComponent({
+  components: { DsSelect },
   name: "PublicRsvpView",
   data() {
     return {
@@ -194,7 +196,7 @@ h2 { margin: 0 0 6px; font-size: 20px; }
 .rsvp-opt:focus-visible, .rsvp-btn:focus-visible { outline: 2px solid #c9a36a; outline-offset: 2px; }
 .rsvp-field { display: block; margin-bottom: 12px; font-size: 13px; font-weight: 700; color: #5e564e; }
 .rsvp-field span { display: block; margin-bottom: 6px; }
-.rsvp-field input, .rsvp-field select { width: 100%; height: 44px; border-radius: 12px; border: 1px solid rgba(22, 19, 16, 0.18); background: #fffcfa; color: #161310; font: inherit; font-size: 15px; padding: 0 12px; box-sizing: border-box; }
+.rsvp-field input, .rsvp-field select, .rsvp-field .ds-select { width: 100%; height: 44px; border-radius: 12px; border: 1px solid rgba(22, 19, 16, 0.18); background: #fffcfa; color: #161310; font: inherit; font-size: 15px; padding: 0 12px; box-sizing: border-box; }
 .rsvp-check { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; font-size: 14px; }
 .rsvp-btn { width: 100%; height: 50px; border-radius: 999px; border: 0; background: #0f5a35; color: #f3eee6; font: inherit; font-weight: 800; font-size: 16px; cursor: pointer; margin-top: 4px; }
 .rsvp-btn:disabled { opacity: 0.5; cursor: not-allowed; }

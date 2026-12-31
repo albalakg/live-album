@@ -55,9 +55,9 @@
             <span role="cell" class="col-name">{{ h }}</span>
             <span role="cell" class="sample">{{ samples[i] || "—" }}</span>
             <span role="cell">
-              <select v-model="mapping[i]" class="gs-select" :aria-label="'שדה עבור ' + h">
+              <DsSelect v-model="mapping[i]" class="gs-select" :aria-label="'שדה עבור ' + h">
                 <option v-for="(label, key) in fieldLabels" :key="key" :value="key">{{ label }}</option>
-              </select>
+              </DsSelect>
             </span>
           </div>
         </div>
@@ -162,11 +162,13 @@ import {
 } from "@/helpers/seating/spreadsheet";
 import { ImportCommitResponse, ImportField, ImportPreviewResponse, ImportPreviewRow, ImportRow } from "@/helpers/seating/types";
 import { notify } from "@/helpers/notify";
+import DsSelect from "@snapshare/design/components/DsSelect.vue";
 
 type Mapping = (ImportField | "ignore")[];
 type ReviewFilter = "all" | "new" | "update" | "skip" | "error" | "warn";
 
 export default defineComponent({
+  components: { DsSelect },
   name: "GuestImportWizard",
 
   props: {

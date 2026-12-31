@@ -36,7 +36,7 @@
           <span v-if="t.owner_label" class="owner">{{ t.owner_label }}</span>
         </div>
       </div>
-      <select
+      <DsSelect
         class="gs-select st"
         :value="t.status"
         aria-label="סטטוס"
@@ -46,7 +46,7 @@
         <option value="todo">לביצוע</option>
         <option value="in_progress">בביצוע</option>
         <option value="done">הושלם</option>
-      </select>
+      </DsSelect>
     </article>
     <p v-if="!tasks.length" class="empty">אין משימות בהתאמה לסינון</p>
   </div>
@@ -56,8 +56,10 @@
 import { defineComponent, PropType } from "vue";
 import { CATEGORY_LABELS, EventTask } from "@/helpers/tasks/types";
 import { formatDueHe } from "@/helpers/tasks/dueDate";
+import DsSelect from "@snapshare/design/components/DsSelect.vue";
 
 export default defineComponent({
+  components: { DsSelect },
   name: "TaskList",
   props: {
     tasks: { type: Array as PropType<EventTask[]>, default: () => [] },

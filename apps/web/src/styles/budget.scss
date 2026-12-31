@@ -994,7 +994,8 @@
     min-width: 0;
   }
   .search input,
-  .sel select {
+  .sel select,
+  .sel .ds-select {
     width: 100%;
     background: #fff;
     border: 1.5px solid var(--line);
@@ -1005,7 +1006,9 @@
     font-weight: 600;
   }
   .search input:focus,
-  .sel select:focus {
+  .sel select:focus,
+  .sel .ds-select:focus,
+  .sel .ds-select:focus-within {
     outline: 2px solid var(--ink);
     outline-offset: 1px;
     border-color: var(--ink);
@@ -1781,7 +1784,8 @@
     color: var(--muted);
   }
   .mini input,
-  .mini select {
+  .mini select,
+  .mini .ds-select {
     padding: 8px 12px;
     border: 1.5px solid var(--line);
     border-radius: 12px;
@@ -1792,7 +1796,9 @@
     min-width: 110px;
   }
   .mini input:focus,
-  .mini select:focus {
+  .mini select:focus,
+  .mini .ds-select:focus,
+  .mini .ds-select:focus-within {
     outline: 2px solid var(--ink);
     outline-offset: 1px;
   }
@@ -1929,6 +1935,7 @@
   }
   .fld input,
   .fld select,
+  .fld .ds-select,
   .fld textarea {
     width: 100%;
     padding: 10px 12px;
@@ -1941,6 +1948,8 @@
   }
   .fld input:focus,
   .fld select:focus,
+  .fld .ds-select:focus,
+  .fld .ds-select:focus-within,
   .fld textarea:focus {
     outline: 2px solid var(--ink);
     outline-offset: 1px;
