@@ -127,19 +127,60 @@
           <small class="hint">אם ריק — ייווצר אוטומטית משם המקום והכתובת.</small>
           <small v-if="errors.waze_link" class="hint hint--error">{{ errors.waze_link }}</small>
         </label>
-        <label class="field">
-          <span>קישור למתנה (Bit / PayBox)</span>
-          <input
-            v-model="form.gift_link"
-            class="txt"
-            type="url"
-            maxlength="500"
-            placeholder="https://"
-            dir="ltr"
-          />
-          <small v-if="errors.gift_link" class="hint hint--error">{{ errors.gift_link }}</small>
-        </label>
       </div>
+    </div>
+
+    <div class="card gifts-card">
+      <h2 class="card-title">מתנות</h2>
+      <p class="card-lede">קישור חיצוני לאורחים שרוצים להעביר מתנה. כבוי כברירת מחדל.</p>
+      <p v-if="giftPaymentsOn" class="card-lede">
+        תשלומי מתנה באתר זמינים בעמוד
+        <router-link to="/event/gifts">מתנות</router-link>.
+      </p>
+
+      <div class="gift-toggle-row">
+        <div>
+          <strong>הצגת מתנה לאורחים</strong>
+          <small class="hint">כשכבוי, אזור המתנה מוסתר בדף האירוע וקישור המתנה לא זמין בהודעות.</small>
+        </div>
+        <MainCheckbox :value="form.gift_enabled" @onClick="form.gift_enabled = !form.gift_enabled" />
+      </div>
+
+      <div class="field">
+        <span>אופן קבלת המתנה</span>
+        <div class="type-pills">
+          <button
+            v-for="opt in giftModeOptions"
+            :key="opt.value"
+            type="button"
+            class="pill"
+            :class="{ on: form.gift_mode === opt.value }"
+            @click="form.gift_mode = opt.value"
+          >
+            {{ opt.label }}
+          </button>
+        </div>
+      </div>
+
+      <label class="field">
+        <span>קישור למתנה (Bit / PayBox / העברה בנקאית)</span>
+        <input
+          v-model="form.gift_link"
+          class="txt"
+          type="url"
+          maxlength="500"
+          placeholder="https://"
+          dir="ltr"
+        />
+        <small class="hint">רק קישורי https, עד 500 תווים. דוגמאות:</small>
+        <ul class="gift-examples">
+          <li>Bit: <span dir="ltr">https://www.bitpay.co.il/app/me/XXXXXXXX</span></li>
+          <li>PayBox: <span dir="ltr">https://payboxapp.page.link/XXXXXXXX</span></li>
+          <li>דף העברה בנקאית: <span dir="ltr">https://www.example-bank.co.il/transfer</span></li>
+        </ul>
+        <small v-if="errors.gift_link" class="hint hint--error">{{ errors.gift_link }}</small>
+        <small v-if="giftWarning" class="hint hint--warn">{{ giftWarning }}</small>
+      </label>
     </div>
 
     <div class="details-save-dock">
@@ -152,11 +193,14 @@
 <script lang="ts">
 import EventDetailsSaveBar from "@/components/event/EventDetailsSaveBar.vue";
 import EventVenuePicker from "@/components/event/EventVenuePicker.vue";
+import MainCheckbox from "@/components/library/inputs/MainCheckbox.vue";
 import { defineComponent } from "vue";
 import { IEvent } from "@/helpers/interfaces";
 import Time from "@/helpers/time";
 import { notify } from "@/helpers/notify";
 import { QR_EVENT_TYPES } from "@/helpers/qrCardCatalog";
+import { GIFT_MODE_EXTERNAL, giftLinkError, giftsAreActive } from "@/helpers/gifts";
+import { isGiftPaymentsEnabled } from "@/helpers/features";
 
 export default defineComponent({
   name: "EventDetailsForm",
@@ -164,6 +208,7 @@ export default defineComponent({
   components: {
     EventDetailsSaveBar,
     EventVenuePicker,
+    MainCheckbox,
   },
 
   data() {
@@ -179,7 +224,10 @@ export default defineComponent({
         venue_address: "" as string,
         waze_link: "" as string,
         gift_link: "" as string,
+        gift_enabled: false as boolean,
+        gift_mode: GIFT_MODE_EXTERNAL as string,
       },
+      giftModeOptions: [{ label: "קישור חיצוני", value: GIFT_MODE_EXTERNAL }],
       errors: {
         name: "" as string,
         starts_at: "" as string,
@@ -248,7 +296,19 @@ export default defineComponent({
         venue_address: this.form.venue_address || "",
         waze_link: this.form.waze_link || "",
         gift_link: this.form.gift_link || "",
+        gift_enabled: this.form.gift_enabled,
+        gift_mode: this.form.gift_mode || GIFT_MODE_EXTERNAL,
       });
+    },
+    giftPaymentsOn(): boolean {
+      return isGiftPaymentsEnabled();
+    },
+    giftWarning(): string {
+      if (!this.form.gift_enabled) return "";
+      if (giftsAreActive({ gift_enabled: true, gift_mode: this.form.gift_mode, gift_link: this.form.gift_link })) {
+        return "";
+      }
+      return "המתנות מופעלות, אבל אין קישור תקין. עד שיוגדר קישור https האורחים לא יראו את המתנה.";
     },
   },
 
@@ -263,6 +323,8 @@ export default defineComponent({
       this.form.venue_address = this.event?.config?.venue_address || "";
       this.form.waze_link = this.event?.config?.waze_link || "";
       this.form.gift_link = this.event?.config?.gift_link || "";
+      this.form.gift_enabled = Boolean(this.event?.config?.gift_enabled);
+      this.form.gift_mode = this.event?.config?.gift_mode || GIFT_MODE_EXTERNAL;
       this.imageExists = Boolean(this.event?.image);
       if (!this.form.image) this.revokeLocalPreview();
       this.$nextTick(() => {
@@ -320,8 +382,9 @@ export default defineComponent({
       if (!this.isHttpsLink(this.form.waze_link)) {
         this.errors.waze_link = "קישור Waze חייב להתחיל ב-https://";
       }
-      if (!this.isHttpsLink(this.form.gift_link)) {
-        this.errors.gift_link = "קישור המתנה חייב להתחיל ב-https://";
+      const giftError = giftLinkError(this.form.gift_link);
+      if (giftError) {
+        this.errors.gift_link = giftError;
       }
       if (Object.values(this.errors).some(Boolean)) {
         Object.values(this.errors).forEach((error) => {
@@ -342,6 +405,8 @@ export default defineComponent({
           venue_address: this.form.venue_address || "",
           waze_link: this.form.waze_link || "",
           gift_link: this.form.gift_link || "",
+          gift_enabled: this.form.gift_enabled ? "true" : "false",
+          gift_mode: this.form.gift_mode || GIFT_MODE_EXTERNAL,
         },
       };
       if (this.isPending) payload.starts_at = Time.toUTC(this.form.starts_at);
@@ -408,8 +473,39 @@ export default defineComponent({
 }
 .venue-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: 1fr;
   gap: 16px;
+}
+.gift-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.gift-toggle-row strong {
+  display: block;
+  font-size: 1rem;
+}
+.gift-toggle-row .hint {
+  display: block;
+  margin-top: 4px;
+}
+.gifts-card .field {
+  margin-top: 14px;
+}
+.hint--warn {
+  color: #9a5b12;
+  font-weight: 700;
+}
+.gift-examples {
+  margin: 0;
+  padding-inline-start: 1.1em;
+  color: #5e564e;
+  font-size: 0.9rem;
+}
+.gift-examples li {
+  margin: 2px 0;
 }
 .fields {
   display: flex;

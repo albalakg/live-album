@@ -66,7 +66,7 @@
             </div>
           </div>
         </div>
-        <div class="cl">
+        <div v-if="giftLinkAvailable" class="cl">
           <span class="num" aria-hidden="true">🎁</span>
           <div class="grow">
             <b>קישור למתנה למי שלא הגיע</b>
@@ -120,6 +120,9 @@ export default defineComponent({
     },
     items(): JourneyItem[] {
       return journeyItems();
+    },
+    giftLinkAvailable(): boolean {
+      return Boolean(gm.overview?.event.vars?.gift_link);
     },
     rsvpDone(): boolean {
       const d = daysUntil(eventIso());

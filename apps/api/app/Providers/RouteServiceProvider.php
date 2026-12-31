@@ -79,6 +79,9 @@ class RouteServiceProvider extends ServiceProvider
                 ->group(base_path('routes/groups/event_vendors.php'));
 
             Route::prefix('api/events')
+                ->group(base_path('routes/groups/event_gifts.php'));
+
+            Route::prefix('api/events')
                 ->group(base_path('routes/groups/event_assistant.php'));
 
             Route::prefix('api/vendors')
@@ -89,6 +92,9 @@ class RouteServiceProvider extends ServiceProvider
 
             Route::prefix('api/public')
                 ->group(base_path('routes/groups/messaging_public.php'));
+
+            Route::prefix('api/public')
+                ->group(base_path('routes/groups/gifts_public.php'));
 
             Route::prefix('api/store')
                 ->group(base_path('routes/groups/store.php'));
@@ -144,5 +150,14 @@ class RouteServiceProvider extends ServiceProvider
         RateLimiter::for('addon-checkout', fn (Request $request) => Limit::perMinute(10)->by('addon-checkout|' . ($request->user()?->id ?: $request->ip())));
         RateLimiter::for('addon-callback', fn (Request $request) => Limit::perMinute(120)->by('addon-callback|' . $request->ip()));
         RateLimiter::for('rsvp-hub-submit', fn (Request $request) => Limit::perMinute(10)->by('rsvp-hub|' . $request->ip()));
+        RateLimiter::for('gift-create', function (Request $request) {
+            $event = (string) $request->route('slug');
+
+            return [
+                Limit::perMinute((int) config('gifts.rate_limit.per_ip_per_minute', 10))->by('gift-create-ip|' . $request->ip()),
+                Limit::perMinute((int) config('gifts.rate_limit.per_event_per_minute', 30))->by('gift-create-event|' . $event),
+            ];
+        });
+        RateLimiter::for('gift-callback', fn (Request $request) => Limit::perMinute(120)->by('gift-callback|' . $request->ip()));
     }
 }

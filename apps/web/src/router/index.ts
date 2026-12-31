@@ -1,7 +1,7 @@
 import { installReveal } from "@snapshare/design/reveal";
 import { createRouter, createWebHistory, RouteRecordRaw } from "vue-router";
 import Guard from "@/helpers/guard";
-import { isSeatingEnabled, isWhatsAppEnabled, isWhatsAppMessagingEnabled } from "@/helpers/features";
+import { isGiftPaymentsEnabled, isSeatingEnabled, isWhatsAppEnabled, isWhatsAppMessagingEnabled } from "@/helpers/features";
 
 const routes: Array<RouteRecordRaw> = [
   {
@@ -151,6 +151,25 @@ const routes: Array<RouteRecordRaw> = [
     // Public for logged-out AND logged-in visitors (no Guard.guest)
     component: () => import("@/views/EventHubPublicView.vue"),
   },
+  ...(isGiftPaymentsEnabled()
+    ? [
+        {
+          path: "/h/:slug/gift",
+          name: "publicGift",
+          component: () => import("@/views/PublicGiftView.vue"),
+        },
+        {
+          path: "/gifts/thanks/:publicId",
+          name: "publicGiftThanks",
+          component: () => import("@/views/PublicGiftThanksView.vue"),
+        },
+        {
+          path: "/gifts/mock-checkout",
+          name: "giftMockCheckout",
+          component: () => import("@/views/GiftMockCheckoutView.vue"),
+        },
+      ]
+    : []),
   {
     path: "/event/trivia/:event_path",
     name: "eventTriviaPlay",
@@ -274,6 +293,15 @@ const routes: Array<RouteRecordRaw> = [
         name: "eventBudget",
         component: () => import("../views/EventBudgetView.vue"),
       },
+      ...(isGiftPaymentsEnabled()
+        ? [
+            {
+              path: "gifts",
+              name: "eventGifts",
+              component: () => import("../views/EventGiftsView.vue"),
+            },
+          ]
+        : []),
       {
         path: "vendors",
         name: "eventVendors",

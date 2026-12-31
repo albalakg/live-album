@@ -188,6 +188,7 @@ export function groupName(id: number | null): string {
 export function sampleVars(firstName?: string): Record<string, string> {
   const v: Record<string, string> = { ...(gm.overview?.event.vars || {}) };
   Object.entries(gm.overview?.settings.variables || {}).forEach(([k, val]) => {
+    if (k === "gift_link" && !gm.overview?.event.vars?.gift_link) return;
     if (val) v[k] = val;
   });
   if (firstName) {

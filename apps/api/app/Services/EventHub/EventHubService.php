@@ -179,7 +179,7 @@ class EventHubService
                 throw new Exception(MessagesEnum::EVENT_HUB_NOT_FOUND, Response::HTTP_NOT_FOUND);
             }
 
-            $event = Event::with('icebreakerConfig')
+            $event = Event::with(['icebreakerConfig', 'config'])
                 ->select('id', 'name', 'path')
                 ->find($hub->event_id);
 
@@ -258,6 +258,13 @@ class EventHubService
         $is_template = is_string($template_id) && $template_id !== '';
 
         $theme = $config['theme'] ?? [];
+        $giftUrl = \App\Services\Gifts\GiftLink::publicUrl($event->config);
+        $giftMode = \App\Services\Gifts\GiftLink::mode($event->config);
+        $giftsActive = \App\Services\Gifts\GiftLink::isActive($event->config);
+        if ($giftsActive && $giftMode === \App\Services\Gifts\GiftLink::MODE_PAYMENTS) {
+            $giftUrl = rtrim((string) config('app.client_url'), '/') . '/h/' . $hub->slug . '/gift';
+        }
+
         $blocks = collect($config['blocks'] ?? [])
             ->filter(fn ($block) => is_array($block) && !empty($block['enabled']))
             ->sortBy('order')
@@ -268,6 +275,8 @@ class EventHubService
                 return $block;
             })
             ->all();
+
+        $blocks = $this->applyGiftVisibility($blocks, $giftsActive, $giftUrl);
 
         $presentation = ($config['presentation'] ?? 'landing') === 'save_the_date'
             ? 'save_the_date'
@@ -294,6 +303,8 @@ class EventHubService
                 'gallery_path'       => $event->path,
                 'gallery_url'        => '/' . $event->path,
                 'icebreaker_enabled' => $this->isIcebreakerActive($event),
+                'gifts_enabled'      => $giftsActive,
+                'gift_link'          => $giftsActive ? $giftUrl : null,
             ],
         ];
         if ($is_template) {
@@ -306,6 +317,50 @@ class EventHubService
         }
 
         return $payload;
+    }
+
+    /**
+     * Hide gift UI when the couple gift toggle is off (or the stored link is invalid).
+     * When gifts are on, empty hub gift URLs fall back to event_configs.gift_link.
+     *
+     * @param  array<int, array<string, mixed>>  $blocks
+     * @return array<int, array<string, mixed>>
+     */
+    private function applyGiftVisibility(array $blocks, bool $giftsActive, string $giftUrl): array
+    {
+        $out = [];
+        foreach ($blocks as $block) {
+            $type = (string) ($block['type'] ?? '');
+            $data = is_array($block['data'] ?? null) ? $block['data'] : [];
+
+            if ($type === 'GIFT') {
+                if (!$giftsActive) {
+                    continue;
+                }
+                $url = trim((string) ($data['url'] ?? ''));
+                $paymentsUrl = str_contains($giftUrl, '/gift');
+                if ($paymentsUrl || $url === '' || !\App\Services\Gifts\GiftLink::isValid($url)) {
+                    $data['url'] = $giftUrl;
+                }
+                $block['data'] = $data;
+            }
+
+            if ($type === 'WISHING_WELL') {
+                if (!$giftsActive) {
+                    unset($data['payment_link'], $data['gift_label'], $data['gift_note']);
+                } else {
+                    $pay = trim((string) ($data['payment_link'] ?? ''));
+                    if ($pay === '' || !\App\Services\Gifts\GiftLink::isValid($pay)) {
+                        $data['payment_link'] = $giftUrl;
+                    }
+                }
+                $block['data'] = $data;
+            }
+
+            $out[] = $block;
+        }
+
+        return $out;
     }
 
     /**

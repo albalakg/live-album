@@ -75,7 +75,7 @@
 import Sidebar from "@/components/library/app/SideBar.vue";
 import MobileScrollBar from "@/components/library/app/MobileScrollBar.vue";
 import { defineComponent } from "vue";
-import { isAssistantEnabled, isSearchEnabled, isSeatingEnabled, isWhatsAppMessagingEnabled } from "@/helpers/features";
+import { isAssistantEnabled, isGiftPaymentsEnabled, isSearchEnabled, isSeatingEnabled, isWhatsAppMessagingEnabled } from "@/helpers/features";
 import EventAssistantFab from "@/components/assistant/EventAssistantFab.vue";
 import EventAssistantDrawer from "@/components/assistant/EventAssistantDrawer.vue";
 import SearchCommandPalette from "@/components/search/SearchCommandPalette.vue";
@@ -263,6 +263,7 @@ export default defineComponent({
         ...(show("guests") ? [{ text: "אורחים", path: "/event/guests", isActive: false }] : []),
         ...(show("tasks") ? [{ text: "משימות", path: "/event/tasks", isActive: false }] : []),
         ...(show("budget") ? [{ text: "תקציב", path: "/event/budget", isActive: false }] : []),
+        ...(isGiftPaymentsEnabled() ? [{ text: "מתנות", path: "/event/gifts", isActive: false }] : []),
         ...(show("vendors") ? [{ text: "ספקים", path: "/event/vendors", isActive: false }] : []),
         ...(show("page") ? [{ text: "דף אירוע", path: "/event/page", isActive: false }] : []),
         ...(show("std") ? [{ text: "Save the Date", path: "/event/save-the-date", isActive: false }] : []),
