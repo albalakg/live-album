@@ -139,10 +139,12 @@ class EventService
      * @param int $user_id
      * @return ?Event
      */
-    public function getEventByUser(int $user_id): ?Event
+    public function getEventByUser(int $user_id, bool $includeInactive = false): ?Event
     {
         return Event::where('user_id', $user_id)
-            ->where('status', '!=', StatusEnum::INACTIVE)
+            ->when(!$includeInactive, function ($query) {
+                $query->where('status', '!=', StatusEnum::INACTIVE);
+            })
             ->select('id', 'order_id', 'path', 'image', 'name', 'event_type', 'status', 'starts_at', 'finished_at')
             ->with('assets:id,event_id,asset_type,path,is_displayed',
                 'activeDownloadProcess:id,path,status,event_id',

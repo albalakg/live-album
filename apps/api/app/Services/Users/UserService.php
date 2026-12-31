@@ -37,7 +37,8 @@ class UserService
      */
     public function getProfile(User $user): ?User
     {
-        $user->event = $this->event_service->getEventByUser($user->id);
+        // Profile needs the finished/inactive event too, so the ticket can show status.
+        $user->event = $this->event_service->getEventByUser($user->id, true);
         $user->order = null;
         
         if($user->event) {
