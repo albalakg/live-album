@@ -44,10 +44,10 @@
         </div>
       </div>
 
-      <footer>
+      <div class="modal-foot">
         <button class="gs-btn" type="button" @click="$emit('close')">ביטול</button>
         <button class="gs-btn gs-btn-deep" type="button" :disabled="!localDate" @click="$emit('apply', localDate)">החל</button>
-      </footer>
+      </div>
     </div>
   </Teleport>
 </template>
@@ -118,12 +118,12 @@ export default defineComponent({
   position: fixed;
   inset: 0;
   background: rgba(20, 18, 16, 0.35);
-  z-index: 80;
+  z-index: 1200;
 }
 .tasks-modal {
   position: fixed;
-  z-index: 82;
-  inset-inline-start: 50%;
+  z-index: 1202;
+  left: 50%;
   top: 8vh;
   transform: translateX(-50%);
   width: min(500px, calc(100vw - 24px));
@@ -210,7 +210,7 @@ header {
   b { font-size: 0.85rem; }
   small { font-size: 0.76rem; color: #5e564e; }
 }
-footer {
+.modal-foot {
   display: flex;
   justify-content: flex-end;
   gap: 8px;

@@ -49,12 +49,12 @@
           </label>
         </div>
         <p class="vcm-note">משימות קיימות עם שם ספק זהה יקושרו אוטומטית (עם אפשרות לביטול).</p>
-        <footer class="vcm-foot">
+        <div class="vcm-foot">
           <button class="vcm-btn" type="button" @click="$emit('close')">ביטול</button>
           <button class="vcm-btn vcm-btn-primary" type="submit" :disabled="!name.trim() || saving" data-testid="custom-vendor-submit">
             {{ saving ? "שומר…" : "הוספה לאירוע" }}
           </button>
-        </footer>
+        </div>
       </form>
     </div>
   </Teleport>
@@ -136,12 +136,12 @@ export default defineComponent({
   position: fixed;
   inset: 0;
   background: rgba(20, 18, 16, 0.45);
-  z-index: 90;
+  z-index: 1210;
 }
 .vcm-modal {
   position: fixed;
-  z-index: 92;
-  inset-inline-start: 50%;
+  z-index: 1212;
+  left: 50%;
   top: 12vh;
   transform: translateX(-50%);
   width: min(460px, calc(100vw - 24px));

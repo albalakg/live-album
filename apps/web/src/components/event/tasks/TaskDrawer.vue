@@ -148,12 +148,12 @@
         </div>
         <p v-if="model.ai_reason" class="ai-reason">הצעת AI: {{ model.ai_reason }}</p>
       </div>
-      <footer class="dr-foot">
+      <div class="dr-foot">
         <button v-if="model.id" class="gs-btn" type="button" @click="$emit('delete')">מחיקה</button>
         <span class="sp" />
         <button class="gs-btn" type="button" @click="$emit('close')">ביטול</button>
         <button class="gs-btn gs-btn-deep" type="button" :disabled="!model.title.trim()" data-testid="drawer-save" @click="$emit('save', payload())">שמירה</button>
-      </footer>
+      </div>
     </aside>
   </Teleport>
 </template>
@@ -384,7 +384,7 @@ export default defineComponent({
   position: fixed;
   inset: 0;
   background: rgba(20, 18, 16, 0.35);
-  z-index: 80;
+  z-index: 1200;
 }
 .tasks-drawer {
   position: fixed;
@@ -393,7 +393,7 @@ export default defineComponent({
   inset-inline-end: 0;
   width: min(450px, 100vw);
   background: #faf7f2;
-  z-index: 81;
+  z-index: 1201;
   display: flex;
   flex-direction: column;
   box-shadow: -8px 0 32px rgba(0, 0, 0, 0.14);
