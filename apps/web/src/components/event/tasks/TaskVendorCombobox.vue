@@ -349,9 +349,14 @@ export default defineComponent({
   color: #5e564e;
   flex: none;
 }
-.tv-combo-input {
-  border: 0;
-  background: transparent;
+.tv-combo-box .tv-combo-input {
+  /* Parent drawer styles every input; keep this one borderless inside the box. */
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
   width: 100%;
   min-width: 0;
   height: 38px;
