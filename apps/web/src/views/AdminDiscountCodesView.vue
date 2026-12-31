@@ -25,10 +25,10 @@
           max="100"
         />
         <label class="discount-admin__label" for="new-status">סטטוס</label>
-        <select id="new-status" v-model.number="form.status" class="discount-admin__input">
+        <DsSelect id="new-status" v-model.number="form.status" class="discount-admin__input">
           <option :value="statusActive">פעיל</option>
           <option :value="statusInactive">לא פעיל</option>
-        </select>
+        </DsSelect>
         <p v-if="formError" class="discount-admin__error">{{ formError }}</p>
         <div class="discount-admin__submit">
           <MainButton color="green" text="הוספת קוד" :loading="creating" @onClick="createCode" />
@@ -66,6 +66,7 @@ import { StatusEnum } from "@/helpers/enums";
 import ErrorsHandler from "@/helpers/errorsHandler";
 import axios from "axios";
 import { defineComponent } from "vue";
+import DsSelect from "@snapshare/design/components/DsSelect.vue";
 
 type DiscountCodeRow = {
   id: number;
@@ -77,7 +78,7 @@ type DiscountCodeRow = {
 export default defineComponent({
   name: "AdminDiscountCodesView",
 
-  components: {
+  components: { DsSelect,
     MainButton,
   },
 

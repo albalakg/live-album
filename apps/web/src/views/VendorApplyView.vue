@@ -51,26 +51,23 @@
             </div>
             <div class="field">
               <label for="va-cat">קטגוריה *</label>
-              <select id="va-cat" v-model="form.category" class="sel" required>
+              <DsSelect id="va-cat" v-model="form.category" class="sel" required>
                 <option disabled value="">בחירת קטגוריה</option>
                 <option v-for="c in dash.categories" :key="c.key" :value="c.key">{{ c.name }}</option>
-              </select>
+              </DsSelect>
             </div>
           </div>
           <div class="two">
             <div class="field">
               <label for="va-city">עיר *</label>
-              <input id="va-city" v-model="form.city" class="inp" required maxlength="80" list="va-cities" />
-              <datalist id="va-cities">
-                <option v-for="c in cities" :key="c" :value="c" />
-              </datalist>
+              <DsCombobox id="va-city" v-model="form.city" input-class="inp" required maxlength="80" :suggestions="cities" />
             </div>
             <div class="field">
               <label for="va-region">אזור (ריק = לפי העיר)</label>
-              <select id="va-region" v-model="form.region" class="sel">
+              <DsSelect id="va-region" v-model="form.region" class="sel">
                 <option value="">לפי העיר</option>
                 <option v-for="r in dash.regions" :key="r.key" :value="r.key">{{ r.name }}</option>
-              </select>
+              </DsSelect>
             </div>
           </div>
           <div class="field">
@@ -162,6 +159,8 @@ import { computed, defineComponent, reactive, ref, watch } from "vue";
 import { useStore } from "vuex";
 import { vendorApplicationsApi, type VendorApplicationStatus, type VendorApplyMeta } from "@/helpers/vendors/applications";
 import { notify } from "@/helpers/notify";
+import DsSelect from "@snapshare/design/components/DsSelect.vue";
+import DsCombobox from "@snapshare/design/components/DsCombobox.vue";
 
 const APPLY_PATH = "/vendors/apply";
 
@@ -186,6 +185,7 @@ function errMsg(e: unknown, fallback: string): string {
 }
 
 export default defineComponent({
+  components: { DsSelect, DsCombobox },
   name: "VendorApplyView",
   setup() {
     const store = useStore();

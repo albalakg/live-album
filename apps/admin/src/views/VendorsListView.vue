@@ -11,6 +11,7 @@ import { formatNumber, formatShortDate } from "@/helpers/format-date";
 import { useSessionStore } from "@/stores/session-store";
 import { useClaimQueueStore } from "@/stores/claim-queue-store";
 import type { AdminVendorList, AdminVendorMeta, VendorListingSource, VendorStatus } from "@/types/admin-vendors";
+import DsSelect from "@snapshare/design/components/DsSelect.vue";
 
 const router = useRouter();
 const session = useSessionStore();
@@ -90,26 +91,26 @@ function openVendor(id: number) {
       <SearchField v-model="query" placeholder="חיפוש לפי שם, עיר, טלפון, אימייל או מספר" />
       <label>
         <span class="field-label">קטגוריה</span>
-        <select v-model="categoryFilter" class="field-control">
+        <DsSelect v-model="categoryFilter" class="field-control">
           <option value="">כל הקטגוריות</option>
           <option v-for="c in meta?.categories ?? []" :key="c.key" :value="c.key">{{ c.name }}</option>
-        </select>
+        </DsSelect>
       </label>
       <label>
         <span class="field-label">מקור הפרופיל</span>
-        <select v-model="listingFilter" class="field-control" data-filter="listing_source">
+        <DsSelect v-model="listingFilter" class="field-control" data-filter="listing_source">
           <option value="">כל המקורות</option>
           <option value="self_registered">רישום עצמי</option>
           <option value="public_index">פרופיל אינדקס (לא מאומת)</option>
-        </select>
+        </DsSelect>
       </label>
       <label>
         <span class="field-label">ספקי דוגמה</span>
-        <select v-model="demoFilter" class="field-control">
+        <DsSelect v-model="demoFilter" class="field-control">
           <option value="">הכל</option>
           <option value="0">אמיתיים בלבד</option>
           <option value="1">דוגמה בלבד</option>
-        </select>
+        </DsSelect>
       </label>
     </div>
 

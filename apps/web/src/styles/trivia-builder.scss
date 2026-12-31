@@ -1647,7 +1647,8 @@
   grid-template-columns: 1fr 1fr;
 }
 .trivia-builder .tb-field input[type="date"],
-.trivia-builder .tb-field select {
+.trivia-builder .tb-field select,
+.trivia-builder .tb-field .ds-select {
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
@@ -1761,7 +1762,8 @@
     grid-column: 2 / -1;
     grid-row: 2;
   }
-  .trivia-builder .tb-match-row select {
+  .trivia-builder .tb-match-row select,
+  .trivia-builder .tb-match-row .ds-select {
     grid-column: 2 / -1;
     grid-row: 3;
   }

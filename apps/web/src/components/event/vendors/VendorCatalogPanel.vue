@@ -47,10 +47,10 @@
         </div>
         <h3>אזור</h3>
         <label class="sr" for="flt-region">אזור</label>
-        <select id="flt-region" v-model="f.region" class="sel" @change="reload(true)">
+        <DsSelect id="flt-region" v-model="f.region" class="sel" @change="reload(true)">
           <option value="all">כל הארץ</option>
           <option v-for="r in regions" :key="r.key" :value="r.key">{{ r.name }}</option>
-        </select>
+        </DsSelect>
         <h3>טווח מחיר</h3>
         <div class="chips">
           <button
@@ -86,10 +86,10 @@
         </div>
         <h3>סגנון</h3>
         <label class="sr" for="flt-style">סגנון</label>
-        <select id="flt-style" v-model="f.style" class="sel" @change="reload(true)">
+        <DsSelect id="flt-style" v-model="f.style" class="sel" @change="reload(true)">
           <option value="">כל הסגנונות</option>
           <option v-for="s in styles" :key="s.key" :value="s.key">{{ s.name }}</option>
-        </select>
+        </DsSelect>
         <template v-if="eventDate">
           <h3>זמינות</h3>
           <div class="row between">
@@ -135,12 +135,12 @@
           </div>
           <div class="row">
             <label class="small b" for="flt-sort">מיון:</label>
-            <select id="flt-sort" v-model="f.sort" class="sel sel-sm" @change="reload(true)">
+            <DsSelect id="flt-sort" v-model="f.sort" class="sel sel-sm" @change="reload(true)">
               <option value="match">התאמה לאירוע</option>
               <option value="rating">דירוג</option>
               <option value="price_asc">מחיר: מהנמוך</option>
               <option value="price_desc">מחיר: מהגבוה</option>
-            </select>
+            </DsSelect>
           </div>
         </div>
         <div v-if="loading" class="loading" aria-busy="true">טוען ספקים…</div>
@@ -182,6 +182,7 @@ import { catalogKey } from "@/helpers/cache/vendors";
 import { ICONS, categoryIcon } from "@/helpers/vendors/icons";
 import { hebDate, ils } from "@/helpers/vendors/format";
 import type { CatalogFilters, CatalogResponse, VendorCardData, VendorCategoryMeta } from "@/helpers/vendors/types";
+import DsSelect from "@snapshare/design/components/DsSelect.vue";
 
 const DEFAULTS: CatalogFilters = {
   category: "all",
@@ -199,7 +200,7 @@ const DEFAULTS: CatalogFilters = {
 
 export default defineComponent({
   name: "VendorCatalogPanel",
-  components: { VendorCard },
+  components: { DsSelect, VendorCard },
   props: {
     eventId: { type: Number, required: true },
     eventDate: { type: String as PropType<string | null>, default: null },

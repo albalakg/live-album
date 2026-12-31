@@ -28,10 +28,10 @@
             :aria-label="'שם הקבוצה ' + g.name"
             @change="onName(g, $event)"
           />
-          <select class="gs-select side" :value="g.side || ''" aria-label="צד" @change="onSide(g, $event)">
+          <DsSelect class="gs-select side" :value="g.side || ''" aria-label="צד" @change="onSide(g, $event)">
             <option value="">ללא צד</option>
             <option v-for="(label, key) in sides" :key="key" :value="key">{{ label }}</option>
-          </select>
+          </DsSelect>
           <span class="count">{{ g.people }} אנשים</span>
           <button class="gs-btn gs-btn-sm gs-btn-ghost gs-btn-danger" type="button" :aria-label="'מחיקת ' + g.name" @click="remove(g)">מחיקה</button>
         </li>
@@ -40,10 +40,10 @@
 
       <form class="add-row" @submit.prevent="add">
         <input v-model="newName" class="gs-input" maxlength="80" placeholder="קבוצה חדשה, למשל: חברים מהצבא" aria-label="שם קבוצה חדשה" />
-        <select v-model="newSide" class="gs-select" aria-label="צד לקבוצה החדשה">
+        <DsSelect v-model="newSide" class="gs-select" aria-label="צד לקבוצה החדשה">
           <option :value="null">ללא צד</option>
           <option v-for="(label, key) in sides" :key="key" :value="key">{{ label }}</option>
-        </select>
+        </DsSelect>
         <button class="gs-btn gs-btn-deep" type="submit" :disabled="!newName.trim() || busy">הוספה</button>
       </form>
 
@@ -61,8 +61,10 @@ import { guestsApi } from "@/helpers/seating/api";
 import { apiError, GROUP_SWATCHES, SIDE_LABELS } from "@/helpers/seating/labels";
 import { GuestGroup, Side } from "@/helpers/seating/types";
 import { notify } from "@/helpers/notify";
+import DsSelect from "@snapshare/design/components/DsSelect.vue";
 
 export default defineComponent({
+  components: { DsSelect },
   name: "GuestGroupsDialog",
 
   props: {
