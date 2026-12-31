@@ -28,19 +28,17 @@
       </div>
     </dl>
 
-    <p v-if="hasEvent" class="note">
+    <p v-if="hasEvent" class="note" :class="{ warn: showUpgradeBlocked }">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
         <circle cx="12" cy="12" r="9" />
-        <path d="M12 11v5M12 8h.01" />
+        <path v-if="showUpgradeBlocked" d="M12 8v5M12 16h.01" />
+        <path v-else d="M12 11v5M12 8h.01" />
       </svg>
-      <span><strong>שימו לב:</strong> שדרוג החבילה ניתן כאשר האירוע בסטטוס ממתין. עלות שדרוג החבילה הינו 50₪.</span>
-    </p>
-    <p v-if="showUpgradeBlocked" class="note warn">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-        <circle cx="12" cy="12" r="9" />
-        <path d="M12 8v5M12 16h.01" />
-      </svg>
-      <span>האירוע כבר לא בסטטוס ממתין, ולכן אי אפשר לשדרג את החבילה מכאן.</span>
+      <span>
+        <strong>שימו לב:</strong>
+        שדרוג החבילה ניתן כאשר האירוע בסטטוס ממתין. עלות שדרוג החבילה הינו 50₪.
+        <template v-if="showUpgradeBlocked"> האירוע כבר לא בסטטוס ממתין, ולכן אי אפשר לשדרג את החבילה מכאן.</template>
+      </span>
     </p>
 
     <div class="pkg-actions">
@@ -138,11 +136,18 @@ export default defineComponent({
   border-start-end-radius: 30px;
   border-end-end-radius: 30px;
   overflow: hidden;
-  color: #f3eee6;
+  color: #fff8ec;
   background:
     radial-gradient(circle at 100% 0%, rgba(125, 105, 211, 0.42), transparent 48%),
     radial-gradient(circle at 0% 100%, rgba(224, 100, 110, 0.25), transparent 45%),
     #19151c;
+}
+
+/* Global `* { color: #161310 }` paints every node, including bdi/span/p.
+   Inherit the stub colour, then set explicit light colours below. */
+.stub,
+.stub * {
+  color: inherit;
 }
 
 .stub::before {
@@ -179,7 +184,7 @@ export default defineComponent({
   gap: 10px;
 }
 
-.stub-lbl {
+.stub .stub-lbl {
   font-family: var(--brand, "Outfit", "Heebo", sans-serif);
   font-size: 12px;
   letter-spacing: 0.18em;
@@ -187,7 +192,7 @@ export default defineComponent({
   font-weight: 700;
 }
 
-.stub-star {
+.stub .stub-star {
   width: 26px;
   height: 26px;
   color: #ffdc70;
@@ -226,43 +231,76 @@ export default defineComponent({
   gap: 12px;
 }
 
-.stub-fields dt {
-  color: #d8d0c6;
+.stub .stub-fields dt {
+  color: #efe6da;
   font-size: 13.5px;
 }
 
-.stub-fields dd {
+.stub .stub-fields dd,
+.stub .stub-fields dd * {
   margin: 0;
   font-weight: 800;
-  color: #fff;
+  color: #fff8ec;
 }
 
-.note {
+.stub .note,
+.stub .note span,
+.stub .note strong {
+  color: #fff8ec;
+}
+
+.stub .note {
   display: flex;
   gap: 8px;
   align-items: flex-start;
   margin: 14px 0 0;
-  color: #e4dcd2;
-  font-size: 12.8px;
-  line-height: 1.5;
+  font-size: 13px;
+  line-height: 1.55;
 }
 
-.note svg {
+.stub .note svg,
+.stub .note svg * {
   flex: none;
   margin-top: 2px;
   color: #ffdc70;
 }
 
-.note strong {
-  color: #fff;
+.stub .note.warn,
+.stub .note.warn span,
+.stub .note.warn strong {
+  color: #fff4cc;
 }
 
-.note.warn {
-  background: rgba(255, 220, 112, 0.12);
-  color: #ffe8a3;
-  padding: 9px 11px;
+.stub .note.warn {
+  background: rgba(255, 220, 112, 0.18);
+  padding: 10px 12px;
   border-radius: 12px;
-  margin-top: 9px;
+}
+
+.stub :deep(.status-pill) {
+  background: rgba(255, 248, 236, 0.14);
+  color: #fff8ec;
+}
+
+.stub :deep(.status-pill--live),
+.stub :deep(.status-pill--active) {
+  background: rgba(47, 190, 106, 0.24);
+  color: #d4f8e2;
+}
+
+.stub :deep(.status-pill--ready) {
+  background: rgba(255, 220, 112, 0.2);
+  color: #ffe8a3;
+}
+
+.stub :deep(.status-pill--pending) {
+  background: rgba(255, 248, 236, 0.14);
+  color: #fff8ec;
+}
+
+.stub :deep(.status-pill--inactive) {
+  background: rgba(220, 91, 102, 0.28);
+  color: #ffd6da;
 }
 
 .pkg-actions {
@@ -291,15 +329,17 @@ export default defineComponent({
   outline-offset: 2px;
 }
 
-.btn.gold {
+.stub .btn.gold,
+.stub .btn.gold * {
   background: linear-gradient(120deg, #f4a06f, #ffdc70);
   color: #161310;
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
 }
 
-.btn.line {
+.stub .btn.line,
+.stub .btn.line * {
   color: #fff8ec;
-  border: 1px solid rgba(255, 255, 255, 0.32);
+  border: 1px solid rgba(255, 255, 255, 0.42);
 }
 
 .btn.line:hover {
@@ -353,11 +393,11 @@ export default defineComponent({
   );
 }
 
-.code {
+.stub .code {
   font-family: var(--brand, "Outfit", "Heebo", sans-serif);
   font-size: 11px;
   letter-spacing: 0.14em;
-  color: #bdb3a6;
+  color: #efe6da;
 }
 
 @media (max-width: 1100px) {

@@ -81,13 +81,6 @@
             </div>
           </dl>
 
-          <p v-if="eventChip" class="event-chip">
-            <svg viewBox="0 0 24 24" fill="#e0646e" aria-hidden="true">
-              <path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z" />
-            </svg>
-            <span>{{ eventChip }}</span>
-          </p>
-
           <div class="hero-actions">
             <router-link v-if="hasEvent" class="btn dark" to="/event">לאירוע שלי</router-link>
             <router-link v-else class="btn dark" to="/order">רכשו עכשיו</router-link>
@@ -141,13 +134,6 @@ export default defineComponent({
     },
     eventDateLabel(): string {
       return formatEventChipDate(this.$store.getters["event/getEventDate"]);
-    },
-    eventChip(): string {
-      if (!this.eventName && !this.eventDateLabel) return "";
-      if (this.eventName && this.eventDateLabel) {
-        return `${this.eventName} · ${this.eventDateLabel}`;
-      }
-      return this.eventName || this.eventDateLabel;
     },
     hasEvent(): boolean {
       return this.$store.getters["event/getEventStatus"] !== null;
@@ -415,23 +401,6 @@ export default defineComponent({
   overflow-wrap: anywhere;
 }
 
-.event-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  margin: 14px 0 0;
-  padding: 7px 13px;
-  border-radius: 999px;
-  background: #fffaf3;
-  color: #30221e;
-  font-weight: 700;
-  font-size: 13.5px;
-  box-shadow: 0 4px 10px rgba(80, 30, 30, 0.1);
-  transform: rotate(1deg);
-}
-
-.event-chip svg { width: 15px; height: 15px; flex: none; }
-
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
@@ -547,7 +516,7 @@ export default defineComponent({
   .who { width: 100%; }
   .who h1 { font-size: 38px; }
   .fields { grid-template-columns: minmax(0, 1fr); }
-  .hero-actions, .event-chip { justify-content: center; }
+  .hero-actions { justify-content: center; }
   .fun-sticker { width: 60px; height: 60px; font-size: 11px; }
 }
 
