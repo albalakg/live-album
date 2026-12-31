@@ -1,5 +1,17 @@
 <template>
   <div class="vendors-ui">
+    <!-- Auto-link undo banner -->
+    <div v-if="autoLinkBanner" class="card v-sync-banner" role="status" data-testid="vendors-autolink-banner">
+      <span>
+        קושרו אוטומטית {{ autoLinkBanner.taskIds.length }} משימות קיימות לספק <b>{{ autoLinkBanner.vendorName }}</b>.
+      </span>
+      <div class="row gap6">
+        <button type="button" class="btn btn-line btn-sm" data-testid="vendors-autolink-undo" @click="undoAutoLink">ביטול קישור</button>
+        <button type="button" class="btn btn-ghost btn-sm" @click="autoLinkBanner = null">×</button>
+      </div>
+    </div>
+
+    <!-- Catalog vendor profile -->
     <template v-if="vendorId">
       <div v-if="detailLoading && !detail" class="loading" aria-busy="true">טוען ספק…</div>
       <div v-else-if="!detail" class="empty card">
@@ -12,13 +24,76 @@
         :detail="detail"
         :toggling="togglingId === detail.vendor.id"
         :back-tab="backTab"
+        :tasks-refresh-key="tasksRefreshKey"
         @inquire="openInquiry"
         @claim="claimOpen = true"
         @toggle-save="toggleSave"
+        @open-suggestions="openSuggestionsForId"
+        @tasks-changed="onVendorTasksChanged"
         @error="onError"
       />
     </template>
 
+    <!-- Private / event-vendor detail view (?mineId=...) -->
+    <template v-else-if="selectedMineItem && eventId">
+      <div class="v-mine-detail" data-testid="private-vendor-detail">
+        <button type="button" class="btn btn-ghost btn-sm" @click="closeMineDetail">→ חזרה לספקים שלי</button>
+        <div class="card v-mine-head">
+          <div class="v-mine-title">
+            <span class="sic" :style="{ backgroundColor: selectedMineItem.vendor?.category?.color || '#3d2f2a' }" />
+            <div>
+              <div class="row wrap gap6">
+                <h1>{{ selectedMineItem.vendor?.name || selectedMineItem.name || "ספק פרטי" }}</h1>
+                <span :class="['pill', STATUS_META[selectedMineItem.status].pill]">{{ STATUS_META[selectedMineItem.status].label }}</span>
+                <span v-if="selectedMineItem.is_private" class="pill pill-mute">ספק פרטי</span>
+              </div>
+              <p class="small muted">
+                {{ selectedMineItem.vendor?.category?.name || "ספק" }}
+                <template v-if="selectedMineItem.vendor?.city"> · {{ selectedMineItem.vendor.city }}</template>
+                <template v-if="selectedMineItem.vendor?.phone"> · <a :href="'tel:' + selectedMineItem.vendor.phone" dir="ltr">{{ selectedMineItem.vendor.phone }}</a></template>
+              </p>
+              <p v-if="selectedMineItem.agreed_price || selectedMineItem.est_price" class="small">
+                <template v-if="selectedMineItem.agreed_price">מחיר שסוכם: <b>₪{{ selectedMineItem.agreed_price.toLocaleString("he-IL") }}</b></template>
+                <template v-else-if="selectedMineItem.est_price">הערכת מחיר: <b>₪{{ selectedMineItem.est_price.toLocaleString("he-IL") }}</b></template>
+              </p>
+              <p v-if="selectedMineItem.notes" class="small">{{ selectedMineItem.notes }}</p>
+            </div>
+          </div>
+          <div class="row wrap gap6">
+            <select
+              class="sel sel-sm"
+              :value="selectedMineItem.status"
+              :disabled="mineBusyId === selectedMineItem.id"
+              aria-label="סטטוס ספק"
+              @change="setStatus(selectedMineItem, ($event.target as HTMLSelectElement).value as VendorEventStatus)"
+            >
+              <option v-for="s in STATUS_ORDER" :key="s" :value="s">{{ STATUS_META[s].label }}</option>
+            </select>
+            <button type="button" class="btn btn-line btn-sm" @click="openEdit(selectedMineItem)">עריכה</button>
+            <button
+              v-if="mine?.budget?.has_budget_feature"
+              type="button"
+              class="btn btn-line btn-sm"
+              @click="linkBudget(selectedMineItem)"
+            >
+              {{ selectedMineItem.budget_expense_id ? "עדכון בתקציב" : "הוספה לתקציב" }}
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm" @click="removeMine(selectedMineItem)">הסרה</button>
+          </div>
+        </div>
+
+        <VendorTasksSection
+          :event-id="eventId"
+          :event-vendor-id="selectedMineItem.id"
+          :vendor-name="selectedMineItem.vendor?.name || selectedMineItem.name || ''"
+          :refresh-key="tasksRefreshKey"
+          @open-suggestions="openSuggestionsForId"
+          @changed="onVendorTasksChanged"
+        />
+      </div>
+    </template>
+
+    <!-- Main vendors tabs -->
     <template v-else>
       <header class="page-head">
         <div class="head-row">
@@ -27,7 +102,8 @@
             <h1>ספקים לאירוע</h1>
             <p class="lede">{{ ledeText }}</p>
           </div>
-          <div class="head-actions">
+          <div class="head-actions row wrap gap6">
+            <button type="button" class="btn btn-primary btn-sm" @click="openCustomVendorModal">+ ספק פרטי</button>
             <span class="pill pill-mute"><span v-html="ICONS.heart" />{{ meta?.saved_count || 0 }} ספקים שמורים</span>
           </div>
         </div>
@@ -41,6 +117,7 @@
           :key="t.id"
           type="button"
           role="tab"
+          :data-testid="'vendors-tab-' + t.id"
           :class="{ on: tab === t.id }"
           :aria-selected="tab === t.id"
           @click="setTab(t.id)"
@@ -87,6 +164,9 @@
             @edit="openEdit"
             @link-budget="linkBudget"
             @browse="setTab('recs')"
+            @add-custom="openCustomVendorModal"
+            @open-mine="openMineItem"
+            @quick-link="quickLinkTask"
           />
         </template>
       </template>
@@ -117,14 +197,35 @@
       @submit="sendInquiry"
     />
     <VendorClaimModal v-if="detail" :open="claimOpen" :vendor="detail.vendor" @close="claimOpen = false" />
-    <VendorMineEditModal :open="!!editing" :item="editing" :busy="editBusy" :error="editError" @close="editing = null" @save="saveEdit" />
+    <VendorMineEditModal
+      :open="!!editing"
+      :item="editing"
+      :busy="editBusy"
+      :error="editError"
+      @close="editing = null"
+      @save="saveEdit"
+    />
+    <VendorCustomModal
+      :open="customModalOpen"
+      :saving="customVendorSaving"
+      @close="customModalOpen = false"
+      @save="saveCustomVendor"
+    />
+    <VendorSuggestionsModal
+      :open="suggestionsOpen"
+      :loading="suggestionsLoading"
+      :busy="suggestionsBusy"
+      :data="suggestionsData"
+      @close="suggestionsOpen = false"
+      @apply="applySuggestions"
+    />
   </div>
 </template>
 
 <script lang="ts">
 import { computed, defineComponent, ref, watch } from "vue";
-import { useStore } from "vuex";
 import { useRoute, useRouter } from "vue-router";
+import { useStore } from "vuex";
 import VendorContextBar from "@/components/event/vendors/VendorContextBar.vue";
 import VendorRecsPanel from "@/components/event/vendors/VendorRecsPanel.vue";
 import VendorCatalogPanel from "@/components/event/vendors/VendorCatalogPanel.vue";
@@ -134,6 +235,9 @@ import VendorPrefsModal from "@/components/event/vendors/VendorPrefsModal.vue";
 import VendorInquiryModal from "@/components/event/vendors/VendorInquiryModal.vue";
 import VendorClaimModal from "@/components/event/vendors/VendorClaimModal.vue";
 import VendorMineEditModal from "@/components/event/vendors/VendorMineEditModal.vue";
+import VendorCustomModal from "@/components/event/vendors/VendorCustomModal.vue";
+import VendorSuggestionsModal from "@/components/event/vendors/VendorSuggestionsModal.vue";
+import VendorTasksSection from "@/components/event/vendors/VendorTasksSection.vue";
 import { vendorsApi } from "@/helpers/vendors/api";
 import { useCachedResource } from "@/composables/useCachedResource";
 import {
@@ -147,9 +251,10 @@ import {
   vendorsKey,
 } from "@/helpers/cache/vendors";
 import { ICONS } from "@/helpers/vendors/icons";
-import { STATUS_META } from "@/helpers/vendors/format";
+import { STATUS_META, STATUS_ORDER } from "@/helpers/vendors/format";
 import { notify } from "@/helpers/notify";
 import type {
+  CreateCustomVendorPayload,
   InquiryResponse,
   MyVendorItem,
   MyVendorsResponse,
@@ -157,6 +262,7 @@ import type {
   VendorCardData,
   VendorDetailResponse,
   VendorEventStatus,
+  VendorTaskSuggestionsResponse,
   VendorsMeta,
 } from "@/helpers/vendors/types";
 
@@ -184,6 +290,9 @@ export default defineComponent({
     VendorInquiryModal,
     VendorClaimModal,
     VendorMineEditModal,
+    VendorCustomModal,
+    VendorSuggestionsModal,
+    VendorTasksSection,
   },
   setup() {
     const store = useStore();
@@ -191,13 +300,12 @@ export default defineComponent({
     const router = useRouter();
     const eventId = computed(() => store.getters["event/getEvent"]?.id as number | undefined);
     const vendorId = computed(() => (route.params.vendorId ? Number(route.params.vendorId) : null));
+    const mineIdQuery = computed(() => (route.query.mineId ? Number(route.query.mineId) : null));
 
     const tab = ref<Tab>((["recs", "catalog", "mine"].includes(String(route.query.tab)) ? route.query.tab : "recs") as Tab);
     const presetCategory = ref(typeof route.query.category === "string" ? route.query.category : "all");
     const backTab = ref<Tab>("recs");
 
-    // Everything below lives in the in-memory Vuex cache: a revisit shows the last data at once and refreshes quietly.
-    // A resource is only active (fetched) while its tab / profile is the one on screen.
     const eid = () => eventId.value || 0;
     const metaRes = useCachedResource<VendorsMeta>({
       resource: "vendors.meta",
@@ -207,12 +315,12 @@ export default defineComponent({
     });
     const recsRes = useCachedResource<RecommendationsResponse>({
       resource: "vendors.recs",
-      key: () => (eventId.value && !vendorId.value && tab.value === "recs" ? vendorsKey("recs", eid()) : null),
+      key: () => (eventId.value && !vendorId.value && tab.value === "recs" && !mineIdQuery.value ? vendorsKey("recs", eid()) : null),
       fetcher: () => vendorsFetcher("recs", eid())(),
     });
     const mineRes = useCachedResource<MyVendorsResponse>({
       resource: "vendors.mine",
-      key: () => (eventId.value && !vendorId.value && tab.value === "mine" ? vendorsKey("mine", eid()) : null),
+      key: () => (eventId.value && !vendorId.value && (tab.value === "mine" || !!mineIdQuery.value) ? vendorsKey("mine", eid()) : null),
       fetcher: () => vendorsFetcher("mine", eid())(),
     });
     const detailRes = useCachedResource<VendorDetailResponse>({
@@ -227,12 +335,17 @@ export default defineComponent({
     const mine = mineRes.data;
     const detail = detailRes.data;
     const detailLoading = detailRes.isLoading;
-    /** The cache keeps the raw axios text; show the Hebrew fallback instead of "Request failed with status code 404". */
     const friendly = (msg: string | null, fallback: string) => (msg && !/status code|Network Error|timeout/i.test(msg) ? msg : fallback);
     const detailError = computed(() => (detailRes.error.value ? friendly(detailRes.error.value, "לא הצלחנו לטעון את הספק") : ""));
     const catalogRef = ref<{ patchSaved: (v: VendorCardData) => void; reload: (r?: boolean) => void } | null>(null);
     const togglingId = ref<number | null>(null);
     const mineBusyId = ref<number | null>(null);
+    const tasksRefreshKey = ref(0);
+
+    const selectedMineItem = computed(() => {
+      if (!mineIdQuery.value || !mine.value) return null;
+      return mine.value.items.find((x) => x.id === mineIdQuery.value) || null;
+    });
 
     const prefsOpen = ref(false);
     const prefsBusy = ref(false);
@@ -248,6 +361,16 @@ export default defineComponent({
     const editing = ref<MyVendorItem | null>(null);
     const editBusy = ref(false);
     const editError = ref("");
+
+    const customModalOpen = ref(false);
+    const customVendorSaving = ref(false);
+    const autoLinkBanner = ref<{ vendorId: number; vendorName: string; taskIds: number[] } | null>(null);
+
+    const suggestionsOpen = ref(false);
+    const suggestionsLoading = ref(false);
+    const suggestionsBusy = ref(false);
+    const suggestionsVendorId = ref<number | null>(null);
+    const suggestionsData = ref<VendorTaskSuggestionsResponse | null>(null);
 
     const ledeText = computed(() => {
       if (tab.value === "recs") return "ספקים שמתאימים לתאריך, למיקום, לתקציב ולסגנון של האירוע, ופנויים בתאריך.";
@@ -269,7 +392,6 @@ export default defineComponent({
       }
     );
 
-    /** Forced quiet refetch of whatever the visible tab / profile shows (after a change). Throws on failure. */
     async function reloadVisible() {
       if (!eventId.value) return;
       if (vendorId.value) await refreshVendors("detail", eid(), vendorId.value);
@@ -283,7 +405,9 @@ export default defineComponent({
     function setTab(t: Tab) {
       tab.value = t;
       backTab.value = t;
-      router.replace({ query: { ...route.query, tab: t } }); // the resource of the new tab loads itself (cached → instant)
+      const q: Record<string, unknown> = { ...route.query, tab: t };
+      delete q.mineId;
+      router.replace({ query: q as Record<string, string> });
     }
 
     function browse(category: string) {
@@ -291,7 +415,22 @@ export default defineComponent({
       setTab("catalog");
     }
 
-    /** Patch every list that shows this vendor so hearts and statuses stay in sync. */
+    function openMineItem(it: MyVendorItem) {
+      if (!eventId.value) return;
+      if (it.vendor && !it.is_private) {
+        router.push({ name: "eventVendor", params: { vendorId: it.vendor.id } });
+      } else {
+        router.push({ query: { ...route.query, tab: "mine", mineId: String(it.id) } });
+      }
+    }
+
+    function closeMineDetail() {
+      const q: Record<string, unknown> = { ...route.query, tab: "mine" };
+      delete q.mineId;
+      tab.value = "mine";
+      router.replace({ query: q as Record<string, string> });
+    }
+
     function applyMine(vendor: number, value: VendorCardData["mine"]) {
       if (!eventId.value) return;
       patchVendors<RecommendationsResponse>("recs", eid(), (d) =>
@@ -304,7 +443,6 @@ export default defineComponent({
       patchVendors<VendorsMeta>("meta", eid(), (d) => {
         d.saved_count = Math.max(0, d.saved_count + (value ? 1 : -1));
       });
-      // Catalog pages for other filters and other vendors' profiles still hold the old heart: refetch them when next opened.
       invalidateVendors(eid(), [], { catalog: true, details: true });
     }
 
@@ -315,18 +453,120 @@ export default defineComponent({
         if (v.mine) {
           await vendorsApi.remove(eventId.value, v.mine.id);
           applyMine(v.id, null);
-          notify({ type: "success", text: `${v.name} הוסר מהספקים שלכם` });
+          notify({ type: "success", text: v.name + " הוסר מהספקים שלכם (המשימות נשמרו)" });
         } else {
           const row = await vendorsApi.save(eventId.value, v.id);
           applyMine(v.id, { id: row.id, status: row.status });
-          notify({ type: "success", text: `${v.name} נשמר לאירוע` });
+          notify({ type: "success", text: v.name + " נשמר לאירוע" });
+          if (row.auto_linked && row.auto_linked.count > 0) {
+            autoLinkBanner.value = {
+              vendorId: row.id,
+              vendorName: v.name,
+              taskIds: row.auto_linked.task_ids,
+            };
+          }
         }
-        refreshVendorsIfCached("mine", eid()); // the saved list changed: refresh it quietly so it is right when opened
+        refreshVendorsIfCached("mine", eid());
       } catch (e) {
         onError(e);
       } finally {
         togglingId.value = null;
       }
+    }
+
+    function openCustomVendorModal() {
+      customModalOpen.value = true;
+    }
+
+    async function saveCustomVendor(payload: CreateCustomVendorPayload) {
+      if (!eventId.value) return;
+      customVendorSaving.value = true;
+      try {
+        const created = await vendorsApi.createCustom(eventId.value, payload);
+        customModalOpen.value = false;
+        patchVendors<VendorsMeta>("meta", eid(), (d) => {
+          d.saved_count += 1;
+        });
+        tab.value = "mine";
+        await loadMine();
+        if (created.auto_linked && created.auto_linked.count > 0) {
+          autoLinkBanner.value = {
+            vendorId: created.id,
+            vendorName: created.vendor?.name || created.name || payload.name,
+            taskIds: created.auto_linked.task_ids,
+          };
+        }
+        notify({ type: "success", text: "הספק הפרטי נוסף לאירוע" });
+      } catch (e) {
+        onError(e);
+      } finally {
+        customVendorSaving.value = false;
+      }
+    }
+
+    async function undoAutoLink() {
+      if (!eventId.value || !autoLinkBanner.value) return;
+      const { vendorId: evId, taskIds } = autoLinkBanner.value;
+      try {
+        await vendorsApi.linkTasks(eventId.value, evId, { unlink_task_ids: taskIds });
+        autoLinkBanner.value = null;
+        await loadMine();
+        tasksRefreshKey.value++;
+        notify({ type: "success", text: "הקישור האוטומטי בוטל" });
+      } catch (e) {
+        onError(e);
+      }
+    }
+
+    async function openSuggestionsForId(evVendorId: number) {
+      if (!eventId.value) return;
+      suggestionsVendorId.value = evVendorId;
+      suggestionsOpen.value = true;
+      suggestionsLoading.value = true;
+      suggestionsData.value = null;
+      try {
+        suggestionsData.value = await vendorsApi.taskSuggestions(eventId.value, evVendorId);
+      } catch (e) {
+        suggestionsOpen.value = false;
+        onError(e);
+      } finally {
+        suggestionsLoading.value = false;
+      }
+    }
+
+    async function applySuggestions(payload: {
+      create_keys?: string[];
+      link_task_ids?: number[];
+      detach_task_ids?: number[];
+    }) {
+      if (!eventId.value || !suggestionsVendorId.value) return;
+      suggestionsBusy.value = true;
+      try {
+        await vendorsApi.applyTaskSuggestions(eventId.value, suggestionsVendorId.value, payload);
+        suggestionsOpen.value = false;
+        tasksRefreshKey.value++;
+        refreshVendorsIfCached("mine", eid());
+        notify({ type: "success", text: "המשימות עודכנו עבור הספק" });
+      } catch (e) {
+        onError(e);
+      } finally {
+        suggestionsBusy.value = false;
+      }
+    }
+
+    async function quickLinkTask(payload: { taskId: number; eventVendorId: number }) {
+      if (!eventId.value) return;
+      try {
+        await vendorsApi.linkTasks(eventId.value, payload.eventVendorId, { task_ids: [payload.taskId] });
+        await loadMine();
+        notify({ type: "success", text: "המשימה קושרה לספק" });
+      } catch (e) {
+        onError(e);
+      }
+    }
+
+    function onVendorTasksChanged() {
+      refreshVendorsIfCached("mine", eid());
     }
 
     async function savePrefs(payload: Record<string, unknown>) {
@@ -339,7 +579,6 @@ export default defineComponent({
           d.context = ctx;
         });
         prefsOpen.value = false;
-        // Preferences change every match score: everything but the meta is out of date.
         invalidateVendors(eid(), ["recs", "mine"], { catalog: true, details: true });
         if (tab.value === "catalog" && !vendorId.value) catalogRef.value?.reload(true);
         await reloadVisible();
@@ -398,9 +637,11 @@ export default defineComponent({
       try {
         await vendorsApi.update(eventId.value, it.id, { status });
         await loadMine();
-        notify({ type: "success", text: `הסטטוס עודכן ל«${STATUS_META[status].label}»` });
+        notify({ type: "success", text: "הסטטוס עודכן ל«" + STATUS_META[status].label + "»" });
         invalidateVendors(eid(), ["recs"], { catalog: true, details: true });
         invalidateBudgetFromVendors(eid());
+        // Offer status-based task suggestions
+        await openSuggestionsForId(it.id);
       } catch (e) {
         onError(e);
       } finally {
@@ -410,11 +651,22 @@ export default defineComponent({
 
     async function removeMine(it: MyVendorItem) {
       if (!eventId.value) return;
-      if (!window.confirm(`להסיר את ${it.vendor?.name || "הספק"} מהספקים שלכם?`)) return;
+      const vName = it.vendor?.name || it.name || "הספק";
+      const linked = it.task_counts?.total || 0;
+      const confirmMsg = linked
+        ? "להסיר את " + vName + " מהספקים שלכם? " + linked + " המשימות והתשלומים המקושרים יישמרו עם שם הספק."
+        : "להסיר את " + vName + " מהספקים שלכם?";
+      if (!window.confirm(confirmMsg)) return;
       mineBusyId.value = it.id;
       try {
         await vendorsApi.remove(eventId.value, it.id);
-        if (it.vendor) applyMine(it.vendor.id, null);
+        if (it.vendor?.id && !it.is_private) applyMine(it.vendor.id, null);
+        else {
+          patchVendors<VendorsMeta>("meta", eid(), (d) => {
+            d.saved_count = Math.max(0, d.saved_count - 1);
+          });
+        }
+        if (mineIdQuery.value === it.id) closeMineDetail();
         await loadMine();
         invalidateVendors(eid(), ["recs"]);
         invalidateBudgetFromVendors(eid());
@@ -439,6 +691,13 @@ export default defineComponent({
         editing.value = null;
         await loadMine();
         invalidateBudgetFromVendors(eid());
+        if (row.auto_linked && row.auto_linked.count > 0) {
+          autoLinkBanner.value = {
+            vendorId: row.id,
+            vendorName: row.vendor?.name || row.name || "הספק",
+            taskIds: row.auto_linked.task_ids,
+          };
+        }
       } catch (e) {
         editError.value = errMsg(e, "לא הצלחנו לשמור");
       } finally {
@@ -452,7 +711,8 @@ export default defineComponent({
       try {
         const res = await vendorsApi.linkBudget(eventId.value, it.id);
         replaceMine(res.mine);
-        invalidateBudgetFromVendors(eid()); // the budget page gets the new / updated expense next time it is opened
+        invalidateBudgetFromVendors(eid());
+        tasksRefreshKey.value++;
         notify({ type: "success", text: res.created ? "נוספה הוצאה במסך התקציב" : "ההוצאה בתקציב עודכנה" });
       } catch (e) {
         onError(e);
@@ -462,10 +722,15 @@ export default defineComponent({
     }
 
     return {
-      ICONS, TABS, eventId, vendorId, tab, presetCategory, backTab, loading, meta, recs, mine, detail,
-      detailLoading, detailError, catalogRef, togglingId, mineBusyId, prefsOpen, prefsBusy, prefsError,
-      claimOpen, inquiryOpen, inquiryPackage, inquiryBusy, inquiryError, inquirySent, editing, editBusy, editError,
-      ledeText, onError, setTab, browse, toggleSave, savePrefs, openInquiry, closeInquiry, sendInquiry,
+      ICONS, TABS, STATUS_META, STATUS_ORDER,
+      eventId, vendorId, selectedMineItem, tab, presetCategory, backTab, loading, meta, recs, mine, detail,
+      detailLoading, detailError, catalogRef, togglingId, mineBusyId, tasksRefreshKey,
+      prefsOpen, prefsBusy, prefsError, claimOpen, inquiryOpen, inquiryPackage, inquiryBusy, inquiryError, inquirySent,
+      editing, editBusy, editError, customModalOpen, customVendorSaving, autoLinkBanner,
+      suggestionsOpen, suggestionsLoading, suggestionsBusy, suggestionsData,
+      ledeText, onError, setTab, browse, openMineItem, closeMineDetail, toggleSave,
+      openCustomVendorModal, saveCustomVendor, undoAutoLink, openSuggestionsForId, applySuggestions,
+      quickLinkTask, onVendorTasksChanged, savePrefs, openInquiry, closeInquiry, sendInquiry,
       setStatus, removeMine, openEdit, saveEdit, linkBudget,
     };
   },
@@ -474,4 +739,38 @@ export default defineComponent({
 
 <style lang="scss">
 @import "@/styles/vendors.scss";
+</style>
+
+<style scoped lang="scss">
+.v-sync-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  background: #f1e8da;
+  border-color: #d9c29b;
+  font-size: 0.9rem;
+}
+.v-mine-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.v-mine-head {
+  padding: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  flex-wrap: wrap;
+  h1 { margin: 0; font-size: 1.35rem; }
+}
+.v-mine-title {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
 </style>

@@ -164,6 +164,15 @@
         <p class="tiny muted"><span v-html="ICONS.shield" />פרטי האירוע נשלחים לספק רק אחרי שתאשרו בפנייה.</p>
       </aside>
     </div>
+    <VendorTasksSection
+      v-if="v.mine"
+      :event-id="eventId"
+      :event-vendor-id="v.mine.id"
+      :vendor-name="v.name"
+      :refresh-key="tasksRefreshKey"
+      @open-suggestions="$emit('open-suggestions', $event)"
+      @changed="$emit('tasks-changed')"
+    />
   </div>
 </template>
 
@@ -174,18 +183,21 @@ import { ICONS, categoryIcon } from "@/helpers/vendors/icons";
 import { STATUS_META, hebDate, ils, responseLabel, unitLabel } from "@/helpers/vendors/format";
 import { INDEX_BADGE, INDEX_CLAIM_LINK, INDEX_DISCLAIMER, INDEX_PRICE_LABEL, instagramUrl, primaryExternalLink, safeExternalUrl } from "@/helpers/vendors/index-listing";
 import type { VendorDetailResponse } from "@/helpers/vendors/types";
+import VendorTasksSection from "@/components/event/vendors/VendorTasksSection.vue";
 
 const MONTHS = ["ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"];
 
 export default defineComponent({
   name: "VendorProfilePanel",
+  components: { VendorTasksSection },
   props: {
+    tasksRefreshKey: { type: Number, default: 0 },
     eventId: { type: Number, required: true },
     detail: { type: Object as PropType<VendorDetailResponse>, required: true },
     toggling: { type: Boolean, default: false },
     backTab: { type: String, default: "recs" },
   },
-  emits: ["inquire", "toggle-save", "error", "claim"],
+  emits: ["inquire", "toggle-save", "error", "claim", "open-suggestions", "tasks-changed"],
   setup(props, { emit }) {
     const v = computed(() => props.detail.vendor);
     const externalLink = computed(() => primaryExternalLink(v.value.website, v.value.instagram));

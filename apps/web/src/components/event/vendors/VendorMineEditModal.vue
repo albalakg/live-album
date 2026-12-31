@@ -1,6 +1,22 @@
 <template>
-  <VendorModalShell :open="open" :title="item ? 'עריכה: ' + (item.vendor?.name || '') : ''" title-id="vendor-mine-edit-title" @close="$emit('close')">
+  <VendorModalShell :open="open" :title="item ? 'עריכה: ' + (item.vendor?.name || item.name || '') : ''" title-id="vendor-mine-edit-title" @close="$emit('close')">
     <form v-if="item" @submit.prevent="submit">
+      <template v-if="item.is_private">
+        <div class="field">
+          <label for="vm-cname">שם הספק</label>
+          <input id="vm-cname" v-model="customName" class="inp" type="text" required maxlength="160" />
+        </div>
+        <div class="two">
+          <div class="field">
+            <label for="vm-cphone">טלפון</label>
+            <input id="vm-cphone" v-model="customPhone" class="inp" type="tel" maxlength="60" />
+          </div>
+          <div class="field">
+            <label for="vm-ccity">עיר / אזור</label>
+            <input id="vm-ccity" v-model="customCity" class="inp" type="text" maxlength="120" />
+          </div>
+        </div>
+      </template>
       <div class="two">
         <div class="field">
           <label for="vm-est">הערכת מחיר (₪)</label>
@@ -41,6 +57,9 @@ export default defineComponent({
   },
   emits: ["close", "save"],
   setup(props, { emit }) {
+    const customName = ref("");
+    const customPhone = ref("");
+    const customCity = ref("");
     const estPrice = ref<number | "" | null>(null);
     const agreedPrice = ref<number | "" | null>(null);
     const notes = ref("");
@@ -48,6 +67,9 @@ export default defineComponent({
       () => [props.open, props.item],
       () => {
         if (!props.open || !props.item) return;
+        customName.value = props.item.vendor?.name || props.item.name || "";
+        customPhone.value = props.item.vendor?.phone || "";
+        customCity.value = props.item.vendor?.city || "";
         estPrice.value = props.item.est_price;
         agreedPrice.value = props.item.agreed_price;
         notes.value = props.item.notes || "";
@@ -56,9 +78,19 @@ export default defineComponent({
     );
     const num = (v: number | "" | null) => (v === "" || v === null || Number.isNaN(v) ? null : Math.round(v));
     function submit() {
-      emit("save", { est_price: num(estPrice.value), agreed_price: num(agreedPrice.value), notes: notes.value.trim() || null });
+      const out: Record<string, unknown> = {
+        est_price: num(estPrice.value),
+        agreed_price: num(agreedPrice.value),
+        notes: notes.value.trim() || null,
+      };
+      if (props.item?.is_private) {
+        out.custom_name = customName.value.trim();
+        out.custom_phone = customPhone.value.trim() || null;
+        out.custom_city = customCity.value.trim() || null;
+      }
+      emit("save", out);
     }
-    return { estPrice, agreedPrice, notes, submit };
+    return { customName, customPhone, customCity, estPrice, agreedPrice, notes, submit };
   },
 });
 </script>

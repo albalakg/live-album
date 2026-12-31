@@ -136,7 +136,7 @@ import {
 import { resolveOverviewVenue } from "@/helpers/overviewVenue";
 import { formatEventDateHe, formatIls, formatTimeHe, pct } from "@/helpers/overviewDashboard";
 import { tasksApi } from "@/helpers/tasks/api";
-import type { EventTask, TaskStats } from "@/helpers/tasks/types";
+import type { EventTask, TaskStats, TaskVendorSummary } from "@/helpers/tasks/types";
 import { loadGuestsShared } from "@/helpers/cache/guests";
 import { seatingApi } from "@/helpers/seating/api";
 import type { GuestStats } from "@/helpers/seating/types";
@@ -191,6 +191,7 @@ export default defineComponent({
       hubConfig: null as Record<string, unknown> | null,
       tasks: [] as EventTask[],
       taskStats: null as TaskStats | null,
+      vendorSummary: null as TaskVendorSummary | null,
       tasksLoading: false,
       tasksLoaded: false,
       savingTaskId: null as number | null,
@@ -433,6 +434,22 @@ export default defineComponent({
       if (this.toolOn("guests")) out.push(this.rsvpTile(false));
       if (isSeatingEnabled() && this.toolOn("seat")) out.push(this.seatingTile());
       if (this.toolOn("budget")) out.push(this.budgetTile(false));
+      if (this.toolOn("tasks") && this.vendorSummary) {
+        const vs = this.vendorSummary;
+        const legend: Array<{ text: string; color?: string }> = [];
+        if (vs.upcoming_payments_7d > 0) legend.push({ text: vs.upcoming_payments_7d + " תשלומים ב־7 הימים", color: "#2f6b4f" });
+        if (vs.next_meeting) legend.push({ text: "פגישה קרובה: " + vs.next_meeting.title, color: "#596b91" });
+        if (vs.unlinked_free_tasks > 0) legend.push({ text: vs.unlinked_free_tasks + " לא מקושרות לספק", color: "#9e7c4b" });
+        out.push({
+          id: "vendor-tasks",
+          label: "משימות ספקים",
+          icon: "analytics",
+          to: "/event/tasks?view=calendar",
+          value: vs.open_vendor_tasks,
+          valueLabel: "משימות פתוחות לספקים",
+          legend: legend.length ? legend : [{ text: "לצפייה ביומן המשימות" }],
+        });
+      }
       void g;
       return out;
     },
@@ -557,7 +574,29 @@ export default defineComponent({
           to: "/event/assets",
         });
       }
-      return items.slice(0, 4);
+      if (this.toolOn("tasks") && this.vendorSummary && this.phase !== "past") {
+        const up = this.vendorSummary.upcoming_payments_7d || 0;
+        if (up > 0) {
+          items.push({
+            id: "vendor-pay-7d",
+            icon: "budget",
+            title: up === 1 ? "תשלום אחד לספק ב־7 הימים הקרובים" : up + " תשלומים לספקים ב־7 הימים הקרובים",
+            detail: "מופיע גם ביומן המשימות ובתקציב",
+            to: "/event/tasks?view=calendar",
+          });
+        }
+        const unlinked = this.vendorSummary.unlinked_free_tasks || 0;
+        if (unlinked > 0) {
+          items.push({
+            id: "vendor-unlinked",
+            icon: "plan",
+            title: unlinked === 1 ? "משימה אחת עם שם ספק לא מקושר" : unlinked + " משימות עם שם ספק לא מקושר",
+            detail: "קשרו אותן לספקי האירוע כדי לעקוב יחד",
+            to: "/event/tasks?vendor=free",
+          });
+        }
+      }
+      return items.slice(0, 5);
     },
     quickItems(): OverviewQuickItem[] {
       const all: Array<OverviewQuickItem & { tool: EventToolId }> = [
@@ -723,9 +762,13 @@ export default defineComponent({
     async loadTasks(eventId: number) {
       this.tasksLoading = true;
       try {
-        const state = await tasksApi.list(eventId);
+        const [state, vs] = await Promise.all([
+          tasksApi.list(eventId),
+          tasksApi.vendorSummary(eventId).catch(() => null),
+        ]);
         this.tasks = Array.isArray(state?.tasks) ? state.tasks : [];
         this.taskStats = state?.stats || null;
+        this.vendorSummary = vs;
         this.tasksLoaded = true;
       } catch {
         this.tasksLoaded = false;
