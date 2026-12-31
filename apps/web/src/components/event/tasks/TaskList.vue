@@ -19,9 +19,20 @@
       <div class="main">
         <b>{{ t.title }}</b>
         <div class="meta">
+          <span v-if="t.payment_id" class="badge pay">₪ תשלום</span>
+          <span v-else-if="t.kind === 'meeting'" class="badge meet">פגישה{{ t.due_time ? ' · ' + t.due_time : '' }}</span>
           <span class="cat">{{ categoryLabel(t.category) }}</span>
           <span class="due" :class="{ late: t.is_late }">{{ t.is_late ? "באיחור · " : "" }}{{ formatDue(t.due_date) }}</span>
           <span class="rel">{{ t.pinned_due_date ? "תאריך קבוע" : t.relative_label }}</span>
+          <button
+            v-if="t.event_vendor_id && (t.event_vendor?.name || t.vendor_name)"
+            type="button"
+            class="vlink"
+            @click.stop="$emit('open-vendor', t)"
+          >
+            {{ t.event_vendor?.name || t.vendor_name }}
+          </button>
+          <span v-else-if="t.vendor_name" class="vfree">{{ t.vendor_name }}</span>
           <span v-if="t.owner_label" class="owner">{{ t.owner_label }}</span>
         </div>
       </div>
@@ -51,7 +62,7 @@ export default defineComponent({
   props: {
     tasks: { type: Array as PropType<EventTask[]>, default: () => [] },
   },
-  emits: ["open", "toggle", "status"],
+  emits: ["open", "toggle", "status", "open-vendor"],
   setup() {
     return {
       categoryLabel: (c: string) => CATEGORY_LABELS[c] || c,
@@ -100,6 +111,29 @@ export default defineComponent({
   margin-top: 4px;
   font-size: 0.8rem;
   color: #666;
+  align-items: center;
+}
+.badge {
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  &.pay { background: #dff1e5; color: #14502f; }
+  &.meet { background: #e5e9f4; color: #273657; }
+}
+.vlink {
+  border: 0;
+  background: #f1e8da;
+  color: #3e2b0e;
+  border-radius: 999px;
+  padding: 1px 8px;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.vfree {
+  color: #5e564e;
 }
 .due.late {
   color: #a33;

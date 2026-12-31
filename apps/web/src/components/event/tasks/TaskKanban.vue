@@ -13,7 +13,18 @@
         >
           <b>{{ t.title }}</b>
           <div class="meta">
+            <span v-if="t.payment_id" class="badge pay">₪</span>
+            <span v-else-if="t.kind === 'meeting'" class="badge meet">פגישה</span>
             <span :class="{ late: t.is_late }">{{ formatDue(t.due_date) }}</span>
+            <button
+              v-if="t.event_vendor_id && (t.event_vendor?.name || t.vendor_name)"
+              type="button"
+              class="vlink"
+              @click.stop="$emit('open-vendor', t)"
+            >
+              {{ t.event_vendor?.name || t.vendor_name }}
+            </button>
+            <span v-else-if="t.vendor_name">{{ t.vendor_name }}</span>
             <span v-if="t.owner_label">{{ t.owner_label }}</span>
           </div>
           <div class="moves">
@@ -44,7 +55,7 @@ export default defineComponent({
   props: {
     tasks: { type: Array as PropType<EventTask[]>, default: () => [] },
   },
-  emits: ["open", "status"],
+  emits: ["open", "status", "open-vendor"],
   setup(props, { emit }) {
     const dragId = ref<number | null>(null);
     const cols = [
@@ -113,10 +124,31 @@ export default defineComponent({
 }
 .meta {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
   font-size: 0.8rem;
   color: #666;
   margin-top: 4px;
+}
+.badge {
+  border-radius: 999px;
+  padding: 1px 6px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  &.pay { background: #dff1e5; color: #14502f; }
+  &.meet { background: #e5e9f4; color: #273657; }
+}
+.vlink {
+  border: 0;
+  background: #f1e8da;
+  color: #3e2b0e;
+  border-radius: 999px;
+  padding: 1px 7px;
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
 }
 .late {
   color: #a33;

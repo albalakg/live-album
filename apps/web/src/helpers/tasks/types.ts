@@ -1,6 +1,9 @@
 export type TaskStatus = "todo" | "in_progress" | "done";
 export type TaskPriority = "high" | "medium" | "low";
 export type TaskView = "timeline" | "list" | "kanban" | "calendar";
+export type CalendarViewMode = "day" | "week" | "month" | "year";
+export type TaskKind = "task" | "meeting";
+export type VendorLinkState = "linked" | "free" | "unlinked" | "removed";
 
 export interface TaskChecklistItem {
   id?: number;
@@ -15,10 +18,20 @@ export interface TaskDependency {
   status: TaskStatus;
 }
 
+export interface TaskEventVendorRef {
+  id: number;
+  vendor_id: number | null;
+  name: string;
+  status: string;
+  is_private: boolean;
+  category_key: string | null;
+}
+
 export interface EventTask {
   id: number;
   title: string;
   category: string;
+  kind?: TaskKind;
   status: TaskStatus;
   priority: TaskPriority;
   owner_user_id: number | null;
@@ -29,18 +42,29 @@ export interface EventTask {
   relative_label: string;
   pinned_due_date: string | null;
   due_date: string | null;
+  due_time?: string | null;
+  duration_minutes?: number | null;
+  location?: string | null;
   is_late: boolean;
   est_cost: number | null;
   actual_cost: number | null;
   vendor_category: string | null;
   vendor_name: string | null;
+  event_vendor_id?: number | null;
+  vendor_link_state?: VendorLinkState | null;
+  event_vendor?: TaskEventVendorRef | null;
+  payment_id?: number | null;
+  payment_paid?: boolean | null;
+  payment_label?: string | null;
   notes: string | null;
   reminder_days: number;
   source: "template" | "ai" | "manual";
   ai_reason: string | null;
   template_key: string | null;
+  vendor_template_key?: string | null;
   template_item_id: number | null;
   completed_at: string | null;
+  updated_at?: string | null;
   sort: number;
   checklist: TaskChecklistItem[];
   depends_on: TaskDependency[];
@@ -53,6 +77,23 @@ export interface TaskStats {
   late: number;
   next_7_days: number;
   est_cost_open: number;
+}
+
+export interface TaskVendorSummary {
+  open_vendor_tasks: number;
+  upcoming_payments_7d: number;
+  unlinked_free_tasks: number;
+  vendors_booked: number;
+  vendors_total: number;
+  next_meeting: {
+    id: number;
+    title: string;
+    due_date: string | null;
+    due_time: string | null;
+    location: string | null;
+    vendor_name: string | null;
+    event_vendor_id: number | null;
+  } | null;
 }
 
 export interface TasksStateResponse {

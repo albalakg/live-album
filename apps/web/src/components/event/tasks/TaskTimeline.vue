@@ -13,8 +13,19 @@
         <div>
           <b>{{ t.title }}</b>
           <div class="meta">
+            <span v-if="t.payment_id" class="badge pay">₪ תשלום</span>
+            <span v-else-if="t.kind === 'meeting'" class="badge meet">פגישה{{ t.due_time ? ' · ' + t.due_time : '' }}</span>
             <span>{{ formatDue(t.due_date) }}</span>
-            <span>· {{ t.relative_label }}</span>
+            <span>· {{ t.pinned_due_date ? "תאריך קבוע" : t.relative_label }}</span>
+            <button
+              v-if="t.event_vendor_id && (t.event_vendor?.name || t.vendor_name)"
+              type="button"
+              class="vlink"
+              @click.stop="$emit('open-vendor', t)"
+            >
+              {{ t.event_vendor?.name || t.vendor_name }}
+            </button>
+            <span v-else-if="t.vendor_name">· {{ t.vendor_name }}</span>
           </div>
         </div>
       </article>
@@ -43,7 +54,7 @@ export default defineComponent({
     tasks: { type: Array as PropType<EventTask[]>, default: () => [] },
     eventDate: { type: String as PropType<string | null>, default: null },
   },
-  emits: ["open", "toggle"],
+  emits: ["open", "toggle", "open-vendor"],
   setup(props) {
     const phases = computed(() => {
       if (!props.eventDate) {
@@ -105,6 +116,7 @@ export default defineComponent({
   border: 2px solid #c4b8a8;
   background: #fff;
   flex-shrink: 0;
+  cursor: pointer;
 }
 .tl-item.done .chk {
   background: #2f6b4f;
@@ -112,9 +124,32 @@ export default defineComponent({
   border-color: #2f6b4f;
 }
 .meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
   font-size: 0.8rem;
   color: #666;
-  margin-top: 2px;
+  margin-top: 3px;
+}
+.badge {
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  &.pay { background: #dff1e5; color: #14502f; }
+  &.meet { background: #e5e9f4; color: #273657; }
+}
+.vlink {
+  border: 0;
+  background: #f1e8da;
+  color: #3e2b0e;
+  border-radius: 999px;
+  padding: 1px 8px;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
 }
 .empty {
   text-align: center;

@@ -204,8 +204,26 @@ export interface AiSearchResponse {
   summary: string[];
 }
 
+export interface VendorTaskCounts {
+  total: number;
+  done: number;
+  open: number;
+  late: number;
+}
+
+export interface UnlinkedFreeTask {
+  id: number;
+  title: string;
+  vendor_name: string;
+  vendor_link_state: string;
+  due_date: string | null;
+  status: string;
+}
+
 export interface MyVendorItem {
   id: number;
+  is_private?: boolean;
+  name?: string;
   status: VendorEventStatus;
   est_price: number | null;
   agreed_price: number | null;
@@ -215,14 +233,18 @@ export interface MyVendorItem {
   budget_expense_id: number | null;
   booked_at: string | null;
   updated_at: string | null;
+  task_counts?: VendorTaskCounts;
+  auto_linked?: { count: number; task_ids: number[] };
   vendor: {
-    id: number;
+    id: number | null;
     name: string;
     city: string | null;
+    phone?: string | null;
     status: string;
     price_on_request: boolean;
     is_demo: boolean;
-    listing_source?: ListingSource;
+    is_private?: boolean;
+    listing_source?: ListingSource | "private";
     is_index_listing?: boolean;
     category: VendorCategoryRef | null;
   } | null;
@@ -231,6 +253,7 @@ export interface MyVendorItem {
 export interface MyVendorsResponse {
   context: VendorContext;
   items: MyVendorItem[];
+  unlinked_free_tasks?: UnlinkedFreeTask[];
   budget: {
     used: number;
     vendors_allocation: number | null;
@@ -238,6 +261,50 @@ export interface MyVendorsResponse {
     categories: { category: VendorCategoryMeta; allocation: number | null; used: number; count: number }[];
     has_budget_feature: boolean;
   };
+}
+
+export interface CreateCustomVendorPayload {
+  name: string;
+  category_key?: string | null;
+  phone?: string | null;
+  city?: string | null;
+  status?: VendorEventStatus;
+  notes?: string | null;
+}
+
+export interface VendorPaymentRow {
+  id: number;
+  expense_id: number;
+  label: string;
+  amount: number;
+  due_date: string | null;
+  paid_at: string | null;
+  method: string | null;
+  task_id: number | null;
+}
+
+export interface VendorTasksResponse {
+  mine: MyVendorItem;
+  tasks: import("@/helpers/tasks/types").EventTask[];
+  payments: VendorPaymentRow[];
+}
+
+export interface VendorTaskSuggestionItem {
+  key: string;
+  title: string;
+  short_title: string;
+  category: string;
+  due_date: string;
+  is_deposit: boolean;
+  already_has_deposit_payment: boolean;
+}
+
+export interface VendorTaskSuggestionsResponse {
+  status: VendorEventStatus;
+  vendor_name: string;
+  suggestions: VendorTaskSuggestionItem[];
+  category_candidates: { id: number; title: string; due_date: string | null; category: string }[];
+  open_tasks_to_review: { id: number; title: string; due_date: string | null; has_payment: boolean }[];
 }
 
 export interface InquiryResponse {
