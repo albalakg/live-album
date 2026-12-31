@@ -44,7 +44,21 @@ class UpdateEventRequest extends FormRequest
             'config.venue_name'                                     => ['nullable', 'string', 'max:255'],
             'config.venue_address'                                  => ['nullable', 'string', 'max:255'],
             'config.waze_link'                                      => ['nullable', 'string', 'max:500', 'regex:/^$|^https:\/\//i'],
-            'config.gift_link'                                      => ['nullable', 'string', 'max:500', 'regex:/^$|^https:\/\//i'],
+            'config.gift_link'                                      => ['nullable', 'string', 'max:500', function (string $attribute, $value, \Closure $fail) {
+                $link = trim((string) $value);
+                if ($link === '') {
+                    return;
+                }
+                if (!\App\Services\Gifts\GiftLink::isValid($link)) {
+                    $fail('קישור המתנה חייב להיות כתובת https תקינה באורך סביר.');
+                }
+            }],
+            'config.gift_enabled'                                   => ['nullable', function (string $attribute, $value, \Closure $fail) {
+                if (!in_array($value, [true, false, 0, 1, '0', '1', 'true', 'false'], true)) {
+                    $fail('The gift enabled field must be true or false.');
+                }
+            }],
+            'config.gift_mode'                                      => ['nullable', 'string', 'in:external_link'],
             'config.image_display_time'                             => ['nullable', 'integer', 'min:1', 'max:120'],
             'config.video_display_time'                             => ['nullable', 'integer', 'min:1', 'max:300'],
             'config.displayed_gallery' => [

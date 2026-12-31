@@ -65,11 +65,37 @@ class VariableResolver
             return '';
         }
 
+        $gift = trim((string) ($vars['gift_link'] ?? ''));
+        if ($gift === '') {
+            $text = self::dropEmptyGiftLinkLines($text);
+        }
+
         return preg_replace_callback('/\{\{\s*([a-z_]+)\s*\}\}/', function ($m) use ($vars) {
             $v = $vars[$m[1]] ?? null;
+            if ($m[1] === 'gift_link' && ($v === null || $v === '')) {
+                return '';
+            }
 
             return ($v === null || $v === '') ? '—' : (string) $v;
         }, $text);
+    }
+
+    /** Drop lines that only held {{gift_link}} so a missing gift URL never leaves a blank or dashed link. */
+    private static function dropEmptyGiftLinkLines(string $text): string
+    {
+        $lines = preg_split("/\r\n|\n|\r/", $text) ?: [];
+        $kept = [];
+        foreach ($lines as $line) {
+            if (preg_match('/\{\{\s*gift_link\s*\}\}/', $line)) {
+                $without = trim((string) preg_replace('/\{\{\s*gift_link\s*\}\}/', '', $line));
+                if ($without === '') {
+                    continue;
+                }
+            }
+            $kept[] = $line;
+        }
+
+        return trim(preg_replace("/\n{3,}/", "\n\n", implode("\n", $kept)) ?? implode("\n", $kept));
     }
 
     /** Variables a template needs that resolve to nothing for this event (warn the host before sending). */
@@ -118,7 +144,7 @@ class VariableResolver
             $venueAddress = (string) ($std['city'] ?? '');
         }
         $waze = trim((string) ($cfg?->waze_link ?? ''));
-        $gift = trim((string) ($cfg?->gift_link ?? ''));
+        $gift = \App\Services\Gifts\GiftLink::publicUrl($cfg);
 
         $vars = [
             'couple_names'  => $couple,
@@ -134,9 +160,15 @@ class VariableResolver
             'gift_link'     => $gift,
         ];
         foreach ($over as $k => $v) {
+            if ($k === 'gift_link' && $gift === '') {
+                continue;
+            }
             if (array_key_exists($k, $vars) && is_string($v) && trim($v) !== '') {
                 $vars[$k] = trim($v);
             }
+        }
+        if ($gift === '') {
+            $vars['gift_link'] = '';
         }
         if ($vars['waze_link'] === '' && $vars['venue_name'] !== '') {
             $vars['waze_link'] = 'https://waze.com/ul?q=' . rawurlencode(trim($vars['venue_name'] . ' ' . $vars['venue_address']));

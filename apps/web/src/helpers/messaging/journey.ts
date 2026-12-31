@@ -245,6 +245,7 @@ export const FRIENDLY_VARS: [string, string][] = [
 ];
 
 export const EDITOR_CHIPS = ["שם", "תאריך", "שעה", "מקום", "שולחן"];
+export const GIFT_EDITOR_CHIP = "קישור למתנה";
 
 export function toFriendly(body: string): string {
   let out = body || "";

@@ -14,6 +14,7 @@ import { defineComponent } from "vue";
 import MessagesSheetFrame from "./MessagesSheetFrame.vue";
 import MessagesIcon from "./MessagesIcon.vue";
 import { LIBRARY, LibraryItem } from "@/helpers/messaging/journey";
+import { gm } from "@/helpers/messaging/store";
 
 export default defineComponent({
   name: "MessagesLibrarySheet",
@@ -21,7 +22,8 @@ export default defineComponent({
   emits: ["close", "compose"],
   computed: {
     items(): LibraryItem[] {
-      return LIBRARY;
+      const giftOn = Boolean(gm.overview?.event.vars?.gift_link);
+      return LIBRARY.filter((item) => item.key !== "gift_link" || giftOn);
     },
   },
 });

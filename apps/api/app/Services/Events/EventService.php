@@ -669,6 +669,7 @@ class EventService
             }
 
             $this->updateEventConfig($event_id, $data['config'] ?? []);
+            (new \App\Services\EventHub\EventHubCacheService())->forgetForEvent($event_id);
             return $event->load('config');
         }, [
             'user_id' => $user_id,
@@ -1045,7 +1046,8 @@ class EventService
 
         foreach ($this->booleanEventConfigKeys() as $key) {
             if (array_key_exists($key, $config) && $config[$key] !== null) {
-                $event_config->{$key} = $config[$key] === 'true' || $config[$key] === true;
+                $event_config->{$key} = $config[$key] === 'true' || $config[$key] === true
+                    || $config[$key] === 1 || $config[$key] === '1';
             }
         }
 
@@ -1057,6 +1059,11 @@ class EventService
                 $value = trim((string) ($config[$key] ?? ''));
                 $event_config->{$key} = $value !== '' ? $value : null;
             }
+        }
+        if (array_key_exists('gift_mode', $config) && $config['gift_mode'] !== null && $config['gift_mode'] !== '') {
+            $event_config->gift_mode = \App\Services\Gifts\GiftLink::MODE_EXTERNAL_LINK;
+        } elseif (!$event_config->gift_mode) {
+            $event_config->gift_mode = \App\Services\Gifts\GiftLink::MODE_EXTERNAL_LINK;
         }
         if (array_key_exists('image_display_time', $config) && $config['image_display_time'] !== null) {
             $event_config->image_display_time = (int) $config['image_display_time'];
@@ -1127,7 +1134,7 @@ class EventService
      */
     private function eventConfigSelectColumns(): string
     {
-        return 'id,event_id,preview_site_display_image,preview_site_display_name,preview_site_display_date,preview_guests_assets_in_gallery,preview_owners_assets_in_gallery,preview_qr_in_gallery,displayed_gallery,video_upload_enabled,qr_card_design,qr_card_text,preview_link_to_album_page_from_upload_page,welcome_text,couple_names,venue_name,venue_address,waze_link,gift_link,image_display_time,video_display_time,live_screen_options,photo_editor_options,upload_page_options,manual_photo_approval,chosen_tools,guest_estimate,planning_stage';
+        return 'id,event_id,preview_site_display_image,preview_site_display_name,preview_site_display_date,preview_guests_assets_in_gallery,preview_owners_assets_in_gallery,preview_qr_in_gallery,displayed_gallery,video_upload_enabled,qr_card_design,qr_card_text,preview_link_to_album_page_from_upload_page,welcome_text,couple_names,venue_name,venue_address,waze_link,gift_link,gift_enabled,gift_mode,image_display_time,video_display_time,live_screen_options,photo_editor_options,upload_page_options,manual_photo_approval,chosen_tools,guest_estimate,planning_stage';
     }
 
     /**
@@ -1275,6 +1282,7 @@ class EventService
             'video_upload_enabled',
             'preview_link_to_album_page_from_upload_page',
             'manual_photo_approval',
+            'gift_enabled',
         ];
     }
 

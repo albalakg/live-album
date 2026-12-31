@@ -150,6 +150,7 @@ import {
   AudienceKey,
   daysUntil,
   EDITOR_CHIPS,
+  GIFT_EDITOR_CHIP,
   fromFriendly,
   fromIsraelInput,
   JourneyItem,
@@ -235,7 +236,9 @@ export default defineComponent({
       return this.item?.def.ico || this.lib?.ico || "✍️";
     },
     chips(): string[] {
-      return EDITOR_CHIPS;
+      const chips = [...EDITOR_CHIPS];
+      if (gm.overview?.event.vars?.gift_link) chips.push(GIFT_EDITOR_CHIP);
+      return chips;
     },
     offsets(): [number, string][] {
       const o = [...OFFSETS];
