@@ -3,14 +3,19 @@
 namespace App\Services\Gifts;
 
 use App\Models\EventConfig;
+use App\Models\EventGiftSetting;
 
 /**
- * Couple gift-link settings (stage 1). gift_link stays the source of truth for the URL.
- * Gifts are treated as off unless the toggle is on AND a valid https link is stored.
+ * Couple gift settings. Stage 2 stores the toggle/mode on event_gift_settings.
+ * gift_link / external_link stay in sync so existing events keep working.
  */
 class GiftLink
 {
     public const MODE_EXTERNAL_LINK = 'external_link';
+
+    public const MODE_OFF = 'off';
+
+    public const MODE_PAYMENTS = 'payments';
 
     public const MAX_LENGTH = 500;
 
@@ -38,8 +43,24 @@ class GiftLink
             && trim((string) ($parts['host'] ?? '')) !== '';
     }
 
+    public static function settingsFor(?EventConfig $config): ?EventGiftSetting
+    {
+        if (!$config?->event_id) {
+            return null;
+        }
+
+        return EventGiftSetting::where('event_id', $config->event_id)->first();
+    }
+
     public static function mode(?EventConfig $config): string
     {
+        $settings = self::settingsFor($config);
+        if ($settings) {
+            return $settings->mode ?: self::MODE_OFF;
+        }
+        if (!self::enabled($config)) {
+            return self::MODE_OFF;
+        }
         $mode = trim((string) ($config?->gift_mode ?? ''));
 
         return $mode !== '' ? $mode : self::MODE_EXTERNAL_LINK;
@@ -47,20 +68,47 @@ class GiftLink
 
     public static function enabled(?EventConfig $config): bool
     {
+        $settings = self::settingsFor($config);
+        if ($settings) {
+            return $settings->mode !== self::MODE_OFF;
+        }
+
         return (bool) ($config?->gift_enabled);
     }
 
-    /** Toggle on, external-link mode, and a valid stored URL. */
+    public static function storedLink(?EventConfig $config): string
+    {
+        $settings = self::settingsFor($config);
+        if ($settings && self::normalize($settings->external_link) !== '') {
+            return self::normalize($settings->external_link);
+        }
+
+        return self::normalize($config?->gift_link);
+    }
+
     public static function isActive(?EventConfig $config): bool
     {
-        return self::enabled($config)
-            && self::mode($config) === self::MODE_EXTERNAL_LINK
-            && self::isValid($config?->gift_link);
+        $mode = self::mode($config);
+        if ($mode === self::MODE_OFF) {
+            return false;
+        }
+        if ($mode === self::MODE_PAYMENTS) {
+            return (bool) config('gifts.payments_enabled');
+        }
+
+        return self::isValid(self::storedLink($config));
     }
 
     public static function publicUrl(?EventConfig $config): string
     {
-        return self::isActive($config) ? self::normalize($config?->gift_link) : '';
+        if (!self::isActive($config)) {
+            return '';
+        }
+        if (self::mode($config) === self::MODE_PAYMENTS) {
+            return '';
+        }
+
+        return self::storedLink($config);
     }
 
     public static function warning(?EventConfig $config): ?string

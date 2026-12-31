@@ -50,3 +50,11 @@ export function isAssistantEnabled(): boolean {
   if (flag === "false") return false;
   return process.env.NODE_ENV === "development" || process.env.VUE_APP_ENV === "local";
 }
+
+/**
+ * Guest gift payments (mock provider only). OFF unless VUE_APP_GIFT_PAYMENTS_ENABLED=true.
+ * The server enforces GIFT_PAYMENTS_ENABLED regardless of this flag.
+ */
+export function isGiftPaymentsEnabled(): boolean {
+  return process.env.VUE_APP_GIFT_PAYMENTS_ENABLED === "true";
+}

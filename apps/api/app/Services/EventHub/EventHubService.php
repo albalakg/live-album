@@ -259,7 +259,11 @@ class EventHubService
 
         $theme = $config['theme'] ?? [];
         $giftUrl = \App\Services\Gifts\GiftLink::publicUrl($event->config);
-        $giftsActive = $giftUrl !== '';
+        $giftMode = \App\Services\Gifts\GiftLink::mode($event->config);
+        $giftsActive = \App\Services\Gifts\GiftLink::isActive($event->config);
+        if ($giftsActive && $giftMode === \App\Services\Gifts\GiftLink::MODE_PAYMENTS) {
+            $giftUrl = rtrim((string) config('app.client_url'), '/') . '/h/' . $hub->slug . '/gift';
+        }
 
         $blocks = collect($config['blocks'] ?? [])
             ->filter(fn ($block) => is_array($block) && !empty($block['enabled']))
@@ -334,7 +338,8 @@ class EventHubService
                     continue;
                 }
                 $url = trim((string) ($data['url'] ?? ''));
-                if ($url === '' || !\App\Services\Gifts\GiftLink::isValid($url)) {
+                $paymentsUrl = str_contains($giftUrl, '/gift');
+                if ($paymentsUrl || $url === '' || !\App\Services\Gifts\GiftLink::isValid($url)) {
                     $data['url'] = $giftUrl;
                 }
                 $block['data'] = $data;

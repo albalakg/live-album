@@ -1065,6 +1065,12 @@ class EventService
         } elseif (!$event_config->gift_mode) {
             $event_config->gift_mode = \App\Services\Gifts\GiftLink::MODE_EXTERNAL_LINK;
         }
+        if (array_key_exists('gift_enabled', $config) || array_key_exists('gift_link', $config) || array_key_exists('gift_mode', $config)) {
+            $settings = (new \App\Services\Gifts\GiftSettingsService())->forEvent($event_id);
+            $settings->external_link = $event_config->gift_link;
+            $settings->mode = $event_config->gift_enabled ? 'external_link' : 'off';
+            $settings->save();
+        }
         if (array_key_exists('image_display_time', $config) && $config['image_display_time'] !== null) {
             $event_config->image_display_time = (int) $config['image_display_time'];
         }

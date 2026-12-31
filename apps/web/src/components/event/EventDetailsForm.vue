@@ -133,6 +133,10 @@
     <div class="card gifts-card">
       <h2 class="card-title">מתנות</h2>
       <p class="card-lede">קישור חיצוני לאורחים שרוצים להעביר מתנה. כבוי כברירת מחדל.</p>
+      <p v-if="giftPaymentsOn" class="card-lede">
+        תשלומי מתנה באתר זמינים בעמוד
+        <router-link to="/event/gifts">מתנות</router-link>.
+      </p>
 
       <div class="gift-toggle-row">
         <div>
@@ -196,6 +200,7 @@ import Time from "@/helpers/time";
 import { notify } from "@/helpers/notify";
 import { QR_EVENT_TYPES } from "@/helpers/qrCardCatalog";
 import { GIFT_MODE_EXTERNAL, giftLinkError, giftsAreActive } from "@/helpers/gifts";
+import { isGiftPaymentsEnabled } from "@/helpers/features";
 
 export default defineComponent({
   name: "EventDetailsForm",
@@ -294,6 +299,9 @@ export default defineComponent({
         gift_enabled: this.form.gift_enabled,
         gift_mode: this.form.gift_mode || GIFT_MODE_EXTERNAL,
       });
+    },
+    giftPaymentsOn(): boolean {
+      return isGiftPaymentsEnabled();
     },
     giftWarning(): string {
       if (!this.form.gift_enabled) return "";
