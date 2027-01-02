@@ -770,7 +770,8 @@ section[id^="sec-"], .decor-band, .quote-band { scroll-margin-top: 0; }
 .rsvp-form input[type="text"],
 .rsvp-form input[type="tel"],
 .rsvp-form input[type="number"],
-.rsvp-form select {
+.rsvp-form select,
+.rsvp-form .ds-select {
   color: inherit; font-family: inherit; width: 100%; box-sizing: border-box;
   background: transparent; border: 0; border-bottom: 1px solid var(--line-strong);
   padding: 12px 2px; font-size: 1.05rem; text-align: right;
@@ -782,7 +783,7 @@ section[id^="sec-"], .decor-band, .quote-band { scroll-margin-top: 0; }
   border: 1px solid var(--line-strong); font-weight: 700; cursor: pointer;
 }
 .rsvp-opts input { accent-color: var(--accent); margin-left: 8px; }
-.rsvp-form input:focus-visible, .rsvp-form select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rsvp-form input:focus-visible, .rsvp-form select:focus-visible, .rsvp-form .ds-select:focus-visible, .rsvp-form .ds-select:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 .rsvp-form select option { color: #161310; background: #fffcfa; }
 .rsvp-form .btn { align-self: center; margin-top: 6px; }
 .rsvp-row { display: flex; flex-wrap: wrap; gap: 12px; }

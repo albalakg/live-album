@@ -67,23 +67,23 @@
         </button>
       </div>
       <input v-model="query" class="gs-input search" type="search" placeholder="חיפוש משימה" aria-label="חיפוש" />
-      <select v-model="vendorFilter" class="gs-select" aria-label="סינון לפי ספק" data-testid="vendor-filter">
+      <DsSelect v-model="vendorFilter" class="gs-select" aria-label="סינון לפי ספק" data-testid="vendor-filter">
         <option value="">כל הספקים</option>
         <option value="free">ספקים בטקסט חופשי</option>
         <option v-for="v in myVendors" :key="v.id" :value="String(v.id)">
           {{ v.vendor?.name || v.name }}
         </option>
-      </select>
-      <select v-model="catFilter" class="gs-select" aria-label="קטגוריה">
+      </DsSelect>
+      <DsSelect v-model="catFilter" class="gs-select" aria-label="קטגוריה">
         <option value="">כל הקטגוריות</option>
         <option v-for="c in categories" :key="c" :value="c">{{ categoryLabel(c) }}</option>
-      </select>
-      <select v-model="stFilter" class="gs-select" aria-label="סטטוס">
+      </DsSelect>
+      <DsSelect v-model="stFilter" class="gs-select" aria-label="סטטוס">
         <option value="all">הכל</option>
         <option value="open">פתוחות</option>
         <option value="late">באיחור</option>
         <option value="done">הושלמו</option>
-      </select>
+      </DsSelect>
     </section>
 
     <div v-if="loading" class="loading">טוען משימות…</div>
@@ -191,10 +191,11 @@ import {
 } from "@/helpers/tasks/types";
 import { notify } from "@/helpers/notify";
 import { ASSISTANT_DATA_EVENT } from "@/helpers/assistant/effects";
+import DsSelect from "@snapshare/design/components/DsSelect.vue";
 
 export default defineComponent({
   name: "EventTasksView",
-  components: {
+  components: { DsSelect,
     TaskTimeline,
     TaskList,
     TaskKanban,

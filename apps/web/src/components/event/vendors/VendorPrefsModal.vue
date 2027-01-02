@@ -9,17 +9,14 @@
     <form class="prefs-form" @submit.prevent="submit">
       <div class="field">
         <label for="vp-city">עיר האירוע</label>
-        <input id="vp-city" v-model="form.city" class="inp" list="vp-cities" placeholder="למשל: כפר סבא" />
-        <datalist id="vp-cities">
-          <option v-for="c in cities" :key="c" :value="c" />
-        </datalist>
+        <DsCombobox id="vp-city" v-model="form.city" input-class="inp" placeholder="למשל: כפר סבא" :suggestions="cities" />
       </div>
       <div class="field">
         <label for="vp-region">אזור</label>
-        <select id="vp-region" v-model="form.region" class="sel">
+        <DsSelect id="vp-region" v-model="form.region" class="sel">
           <option value="">לפי העיר</option>
           <option v-for="r in regions" :key="r.key" :value="r.key">{{ r.name }}</option>
-        </select>
+        </DsSelect>
       </div>
       <div class="two">
         <div class="field">
@@ -60,10 +57,12 @@
 import { computed, defineComponent, reactive, watch, type PropType } from "vue";
 import VendorModalShell from "@/components/event/vendors/VendorModalShell.vue";
 import type { VendorContext } from "@/helpers/vendors/types";
+import DsSelect from "@snapshare/design/components/DsSelect.vue";
+import DsCombobox from "@snapshare/design/components/DsCombobox.vue";
 
 export default defineComponent({
   name: "VendorPrefsModal",
-  components: { VendorModalShell },
+  components: { DsSelect, DsCombobox, VendorModalShell },
   props: {
     open: { type: Boolean, default: false },
     context: { type: Object as PropType<VendorContext | null>, default: null },

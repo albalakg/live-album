@@ -27,12 +27,12 @@
       </div>
       <div v-if="packages.length" class="field">
         <label for="vi-pkg">חבילה (לא חובה)</label>
-        <select id="vi-pkg" v-model="packageId" class="sel">
+        <DsSelect id="vi-pkg" v-model="packageId" class="sel">
           <option :value="null">בלי חבילה מסוימת</option>
           <option v-for="p in packages" :key="p.id" :value="p.id">
             {{ p.name }}{{ p.price_on_request ? " · לפי הצעה" : p.price ? " · " + ils(p.price) : "" }}
           </option>
-        </select>
+        </DsSelect>
       </div>
       <div class="field">
         <label for="vi-msg">ההודעה</label>
@@ -65,10 +65,11 @@ import VendorModalShell from "@/components/event/vendors/VendorModalShell.vue";
 import { ICONS } from "@/helpers/vendors/icons";
 import { hebDate, ils } from "@/helpers/vendors/format";
 import type { InquiryResponse, VendorContext, VendorDetail, VendorPackage } from "@/helpers/vendors/types";
+import DsSelect from "@snapshare/design/components/DsSelect.vue";
 
 export default defineComponent({
   name: "VendorInquiryModal",
-  components: { VendorModalShell },
+  components: { DsSelect, VendorModalShell },
   props: {
     open: { type: Boolean, default: false },
     vendor: { type: Object as PropType<VendorDetail>, required: true },

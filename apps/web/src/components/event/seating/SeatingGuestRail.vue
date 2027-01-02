@@ -7,11 +7,11 @@
       </div>
       <span class="count">{{ board.unseated.length }} הזמנות · {{ unseatedPeople }} מקומות</span>
       <input v-model="query" class="gs-input search" type="search" placeholder="חיפוש ברשימה" aria-label="חיפוש אורח" />
-      <select v-model="groupFilter" class="gs-select group" aria-label="סינון לפי קבוצה">
+      <DsSelect v-model="groupFilter" class="gs-select group" aria-label="סינון לפי קבוצה">
         <option value="all">כל הקבוצות</option>
         <option v-for="g in board.groups" :key="g.id" :value="String(g.id)">{{ g.name }}</option>
         <option value="none">ללא קבוצה</option>
-      </select>
+      </DsSelect>
     </header>
     <div class="rail-list">
       <div
@@ -53,8 +53,10 @@ import { defineComponent, inject } from "vue";
 import { SeatingBoard } from "@/helpers/seating/board";
 import { initials, SIDE_COLORS, STATUS_LABELS } from "@/helpers/seating/labels";
 import { CrmGuest } from "@/helpers/seating/types";
+import DsSelect from "@snapshare/design/components/DsSelect.vue";
 
 export default defineComponent({
+  components: { DsSelect },
   name: "SeatingGuestRail",
 
   props: {

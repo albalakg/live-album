@@ -27,35 +27,35 @@
         <div class="row2">
           <label class="fld">
             <span>סוג</span>
-            <select v-model="model.kind" class="gs-select" :disabled="isPaymentTask" @change="onKindChange">
+            <DsSelect v-model="model.kind" class="gs-select" :disabled="isPaymentTask" @change="onKindChange">
               <option value="task">משימה</option>
               <option value="meeting">פגישה</option>
-            </select>
+            </DsSelect>
           </label>
           <label class="fld">
             <span>קטגוריה</span>
-            <select v-model="model.category" class="gs-select">
+            <DsSelect v-model="model.category" class="gs-select">
               <option v-for="c in categories" :key="c" :value="c">{{ categoryLabel(c) }}</option>
-            </select>
+            </DsSelect>
           </label>
         </div>
 
         <div class="row2">
           <label class="fld">
             <span>עדיפות</span>
-            <select v-model="model.priority" class="gs-select">
+            <DsSelect v-model="model.priority" class="gs-select">
               <option value="high">גבוהה</option>
               <option value="medium">בינונית</option>
               <option value="low">נמוכה</option>
-            </select>
+            </DsSelect>
           </label>
           <label class="fld">
             <span>סטטוס</span>
-            <select v-model="model.status" class="gs-select">
+            <DsSelect v-model="model.status" class="gs-select">
               <option value="todo">לביצוע</option>
               <option value="in_progress">בביצוע</option>
               <option value="done">הושלם</option>
-            </select>
+            </DsSelect>
           </label>
         </div>
 
@@ -73,12 +73,12 @@
         <div v-if="model.kind === 'meeting'" class="row2">
           <label class="fld">
             <span>משך פגישה</span>
-            <select v-model.number="model.duration_minutes" class="gs-select">
+            <DsSelect v-model.number="model.duration_minutes" class="gs-select">
               <option :value="30">30 דקות</option>
               <option :value="60">שעה</option>
               <option :value="90">שעה וחצי</option>
               <option :value="120">שעתיים</option>
-            </select>
+            </DsSelect>
           </label>
           <label class="fld">
             <span>מיקום / קישור</span>
@@ -90,16 +90,16 @@
           <legend>מועד יחסי</legend>
           <div class="row3">
             <input v-model.number="model.offset_value" class="gs-input" type="number" min="0" :disabled="model.offset_dir === 'on' || pinOn" />
-            <select v-model="model.offset_unit" class="gs-select" :disabled="model.offset_dir === 'on' || pinOn">
+            <DsSelect v-model="model.offset_unit" class="gs-select" :disabled="model.offset_dir === 'on' || pinOn">
               <option value="day">ימים</option>
               <option value="week">שבועות</option>
               <option value="month">חודשים</option>
-            </select>
-            <select v-model="model.offset_dir" class="gs-select" :disabled="pinOn">
+            </DsSelect>
+            <DsSelect v-model="model.offset_dir" class="gs-select" :disabled="pinOn">
               <option value="before">לפני</option>
               <option value="on">ביום</option>
               <option value="after">אחרי</option>
-            </select>
+            </DsSelect>
           </div>
           <p class="hint">תאריך מחושב: {{ computedDue }}</p>
           <label class="chk-row">
@@ -164,6 +164,7 @@ import { CATEGORY_LABELS, EventTask, TaskChecklistItem, TaskKind, VendorLinkStat
 import type { MyVendorItem } from "@/helpers/vendors/types";
 import { formatDueHe, shiftPreview, toYmd } from "@/helpers/tasks/dueDate";
 import TaskVendorCombobox from "./TaskVendorCombobox.vue";
+import DsSelect from "@snapshare/design/components/DsSelect.vue";
 
 export interface TaskPrefill {
   pinned_due_date?: string | null;
@@ -228,7 +229,7 @@ function empty(): Draft {
 
 export default defineComponent({
   name: "TaskDrawer",
-  components: { TaskVendorCombobox },
+  components: { DsSelect, TaskVendorCombobox },
   props: {
     open: { type: Boolean, default: false },
     task: { type: Object as PropType<EventTask | null>, default: null },

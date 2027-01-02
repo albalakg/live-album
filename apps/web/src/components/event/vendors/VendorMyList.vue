@@ -64,9 +64,9 @@
         </div>
         <div class="sact">
           <label class="sr" :for="'st-' + it.id">סטטוס</label>
-          <select :id="'st-' + it.id" class="sel sel-sm" :value="it.status" :disabled="busyId === it.id" @change="onStatus(it, $event)">
+          <DsSelect :id="'st-' + it.id" class="sel sel-sm" :value="it.status" :disabled="busyId === it.id" @change="onStatus(it, $event)">
             <option v-for="s in STATUS_ORDER" :key="s" :value="s">{{ STATUS_META[s].label }}</option>
-          </select>
+          </DsSelect>
           <button
             type="button"
             class="btn btn-line btn-sm"
@@ -132,17 +132,18 @@
             <b>{{ ft.title }}</b>
             <small>שם כתוב: {{ ft.vendor_name }}</small>
           </div>
-          <select
+          <DsSelect
             v-if="data.items.length"
             class="sel sel-sm"
             aria-label="קישור לספק"
+            value=""
             @change="onQuickLink(ft.id, $event)"
           >
             <option value="">קישור לספק…</option>
             <option v-for="v in data.items" :key="v.id" :value="v.id">
               {{ v.vendor?.name || v.name }}
             </option>
-          </select>
+          </DsSelect>
         </div>
       </section>
     </aside>
@@ -154,8 +155,10 @@ import { computed, defineComponent, ref, type PropType } from "vue";
 import { ICONS, categoryIcon } from "@/helpers/vendors/icons";
 import { STATUS_META, STATUS_ORDER, ils } from "@/helpers/vendors/format";
 import type { MyVendorItem, MyVendorsResponse, VendorEventStatus } from "@/helpers/vendors/types";
+import DsSelect from "@snapshare/design/components/DsSelect.vue";
 
 export default defineComponent({
+  components: { DsSelect },
   name: "VendorMyList",
   props: {
     data: { type: Object as PropType<MyVendorsResponse>, required: true },
@@ -184,11 +187,9 @@ export default defineComponent({
     }
 
     function onQuickLink(taskId: number, e: Event) {
-      const sel = e.target as HTMLSelectElement;
-      const vendorId = Number(sel.value || 0);
+      const vendorId = Number((e.target as HTMLSelectElement).value || 0);
       if (vendorId) {
         emit("quick-link", { taskId, eventVendorId: vendorId });
-        sel.value = "";
       }
     }
 

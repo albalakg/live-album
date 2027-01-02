@@ -512,6 +512,10 @@ class EventService
                 $event_config->qr_card_text = $data['text'];
             }
 
+            if (array_key_exists('style', $data)) {
+                $event_config->qr_card_style = $this->normalizeQrCardStyle($data['style']);
+            }
+
             $event_config->save();
 
             return $event_config;
@@ -1127,7 +1131,7 @@ class EventService
      */
     private function eventConfigSelectColumns(): string
     {
-        return 'id,event_id,preview_site_display_image,preview_site_display_name,preview_site_display_date,preview_guests_assets_in_gallery,preview_owners_assets_in_gallery,preview_qr_in_gallery,displayed_gallery,video_upload_enabled,qr_card_design,qr_card_text,preview_link_to_album_page_from_upload_page,welcome_text,couple_names,venue_name,venue_address,waze_link,gift_link,image_display_time,video_display_time,live_screen_options,photo_editor_options,upload_page_options,manual_photo_approval,chosen_tools,guest_estimate,planning_stage';
+        return 'id,event_id,preview_site_display_image,preview_site_display_name,preview_site_display_date,preview_guests_assets_in_gallery,preview_owners_assets_in_gallery,preview_qr_in_gallery,displayed_gallery,video_upload_enabled,qr_card_design,qr_card_text,qr_card_style,preview_link_to_album_page_from_upload_page,welcome_text,couple_names,venue_name,venue_address,waze_link,gift_link,image_display_time,video_display_time,live_screen_options,photo_editor_options,upload_page_options,manual_photo_approval,chosen_tools,guest_estimate,planning_stage';
     }
 
     /**
@@ -1166,6 +1170,82 @@ class EventService
         }
 
         return $normalized === [] ? null : $normalized;
+    }
+
+    /**
+     * Keep known QR card style keys. NULL / empty = today's default look.
+     *
+     * @param mixed $style
+     * @return array|null
+     */
+    private function normalizeQrCardStyle($style): ?array
+    {
+        if ($style === null) {
+            return null;
+        }
+        if (is_string($style)) {
+            $style = json_decode($style, true);
+        }
+        if (!is_array($style)) {
+            return null;
+        }
+
+        $hex = function ($value) {
+            if ($value === null || $value === '') {
+                return null;
+            }
+            if (!is_string($value) || !preg_match('/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/', $value)) {
+                return null;
+            }
+            return strtolower($value);
+        };
+        $num = function ($value, $min, $max, $fallback) {
+            if ($value === null || $value === '') {
+                return $fallback;
+            }
+            if (!is_numeric($value)) {
+                return $fallback;
+            }
+            return max($min, min($max, $value + 0));
+        };
+        $enum = function ($value, array $allowed, $fallback) {
+            return is_string($value) && in_array($value, $allowed, true) ? $value : $fallback;
+        };
+
+        return [
+            'nameSize' => $num($style['nameSize'] ?? null, 70, 160, 100),
+            'taglineSize' => $num($style['taglineSize'] ?? null, 70, 160, 100),
+            'textColor' => $hex($style['textColor'] ?? null),
+            'taglineColor' => $hex($style['taglineColor'] ?? null),
+            'textAlign' => $enum($style['textAlign'] ?? null, ['right', 'center', 'left'], 'center'),
+            'textVAlign' => $enum($style['textVAlign'] ?? null, ['start', 'center', 'end'], 'center'),
+            'qrVPos' => $enum($style['qrVPos'] ?? null, ['top', 'center', 'bottom'], 'center'),
+            'qrHPos' => $this->normalizeQrHPos($style['qrHPos'] ?? null),
+            'qrSize' => $num($style['qrSize'] ?? null, 36, 72, 52),
+            'fontFamily' => $enum($style['fontFamily'] ?? null, ['inherit', 'heebo', 'outfit', 'frank', 'amatic'], 'inherit'),
+            'bold' => array_key_exists('bold', $style) ? (bool) $style['bold'] : true,
+            'qrForeground' => $hex($style['qrForeground'] ?? null),
+            'overlayColor' => $hex($style['overlayColor'] ?? null) ?: '#12100e',
+            'overlayOpacity' => $num($style['overlayOpacity'] ?? null, 0, 70, 0),
+            'cornerRadius' => $num($style['cornerRadius'] ?? null, 0, 48, 22),
+            'padding' => $num($style['padding'] ?? null, 8, 24, 15),
+        ];
+    }
+
+    /**
+     * Physical QR side. Legacy start/end came from the RTL labels התחלה/סוף.
+     *
+     * @param mixed $value
+     */
+    private function normalizeQrHPos($value): string
+    {
+        if ($value === 'start' || $value === 'right') {
+            return 'right';
+        }
+        if ($value === 'end' || $value === 'left') {
+            return 'left';
+        }
+        return 'center';
     }
 
     /** Tool ids the guest photo editor knows (apps/web photo-editor/editorData.ts). */

@@ -22,6 +22,7 @@ class EventConfig extends Model
         'video_upload_enabled',
         'qr_card_design',
         'qr_card_text',
+        'qr_card_style',
         'preview_link_to_album_page_from_upload_page',
         'welcome_text',
         'couple_names',
@@ -56,6 +57,7 @@ class EventConfig extends Model
         'photo_editor_options'                          => 'array',
         'upload_page_options'                           => 'array',
         'chosen_tools'                                  => 'array',
+        'qr_card_style'                                 => 'array',
     ];
 
     public function event()

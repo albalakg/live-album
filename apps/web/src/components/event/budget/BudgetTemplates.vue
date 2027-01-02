@@ -42,9 +42,9 @@
       </label>
       <label class="mini"
         ><span>אזור (משפיע על מחיר המנה)</span>
-        <select v-model="region">
+        <DsSelect v-model="region">
           <option v-for="(r, key) in regions" :key="key" :value="key">{{ r.label }}</option>
-        </select>
+        </DsSelect>
       </label>
     </div>
 
@@ -164,10 +164,11 @@ import { EVENT_TYPE_ICON, ICONS, TPL_ICONS } from "@/helpers/budget/constants";
 import IlsText from "@/helpers/budget/IlsText.vue";
 import BudgetMyTemplates from "@/components/event/budget/BudgetMyTemplates.vue";
 import type { MyTemplate } from "@/helpers/budget/myTemplates";
+import DsSelect from "@snapshare/design/components/DsSelect.vue";
 
 export default defineComponent({
   name: "BudgetTemplates",
-  components: { IlsText, BudgetMyTemplates },
+  components: { DsSelect, IlsText, BudgetMyTemplates },
   props: {
     state: { type: Object as PropType<BudgetStateResponse>, required: true },
     busy: { type: Boolean, default: false },

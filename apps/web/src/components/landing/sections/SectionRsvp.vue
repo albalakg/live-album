@@ -18,22 +18,22 @@
           <label><input v-model="coming" type="radio" value="no" :disabled="preview" /> לא יוכלו</label>
         </div>
         <div v-if="coming === 'yes' && config && (config.ask_party_size || config.ask_kids || config.ask_diet || (config.ask_meal && config.meals.length))" class="rsvp-row">
-          <select v-if="config.ask_party_size" v-model.number="partySize" aria-label="כמה תגיעו (כולל אתכם)" :disabled="preview">
+          <DsSelect v-if="config.ask_party_size" v-model.number="partySize" aria-label="כמה תגיעו (כולל אתכם)" :disabled="preview">
             <option v-for="n in Math.max(1, config.max_party_size)" :key="n" :value="n">{{ n === 1 ? "מגיע/ה לבד" : n + " אורחים" }}</option>
-          </select>
-          <select v-if="config.ask_kids" v-model.number="kids" :aria-label="'כמה מהמגיעים ילדים (' + (config.kids_age_text || 'עד גיל 12') + ')'" :disabled="preview">
+          </DsSelect>
+          <DsSelect v-if="config.ask_kids" v-model.number="kids" :aria-label="'כמה מהמגיעים ילדים (' + (config.kids_age_text || 'עד גיל 12') + ')'" :disabled="preview">
             <option v-for="n in partySize + 1" :key="n" :value="n - 1">{{ n === 1 ? "בלי ילדים" : n === 2 ? "ילד אחד" : n - 1 + " ילדים" }}</option>
-          </select>
-          <select v-if="config.ask_diet" v-model.number="veg" aria-label="כמה צמחוניים" :disabled="preview">
+          </DsSelect>
+          <DsSelect v-if="config.ask_diet" v-model.number="veg" aria-label="כמה צמחוניים" :disabled="preview">
             <option v-for="n in partySize + 1" :key="n" :value="n - 1">{{ n === 1 ? "בלי צמחוניים" : n - 1 + " צמחוניים" }}</option>
-          </select>
-          <select v-if="config.ask_diet" v-model.number="vegan" aria-label="כמה טבעוניים" :disabled="preview">
+          </DsSelect>
+          <DsSelect v-if="config.ask_diet" v-model.number="vegan" aria-label="כמה טבעוניים" :disabled="preview">
             <option v-for="n in Math.max(1, partySize - veg + 1)" :key="n" :value="n - 1">{{ n === 1 ? "בלי טבעוניים" : n - 1 + " טבעוניים" }}</option>
-          </select>
-          <select v-if="config.ask_meal && config.meals.length" v-model="meal" aria-label="מנה" :disabled="preview">
+          </DsSelect>
+          <DsSelect v-if="config.ask_meal && config.meals.length" v-model="meal" aria-label="מנה" :disabled="preview">
             <option value="">מנה (אופציונלי)</option>
             <option v-for="m in config.meals" :key="m" :value="m">{{ m }}</option>
-          </select>
+          </DsSelect>
         </div>
         <p v-if="error" class="rsvp-err" role="alert">{{ error }}</p>
         <button type="submit" class="btn btn-primary" :disabled="preview || busy">שלחו אישור</button>
@@ -49,8 +49,10 @@ import { useRoute } from "vue-router";
 import { LANDING_CTX } from "../landingContext";
 import { PublicRsvp, publicRsvpApi } from "@/helpers/messaging/api";
 import { msgError } from "@/helpers/messaging/labels";
+import DsSelect from "@snapshare/design/components/DsSelect.vue";
 
 export default defineComponent({
+  components: { DsSelect },
   name: "LandingRsvp",
   props: {
     data: { type: Object, required: true },

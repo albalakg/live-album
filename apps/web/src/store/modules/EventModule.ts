@@ -384,6 +384,9 @@ const EventModule = {
     ) {
       state.event.config.qr_card_design = settings.design;
       state.event.config.qr_card_text = settings.text;
+      if (Object.prototype.hasOwnProperty.call(settings, "style")) {
+        state.event.config.qr_card_style = settings.style;
+      }
     },
 
     UPDATE_EVENT(state: IEventModuleState, event: any) {

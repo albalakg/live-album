@@ -65,7 +65,7 @@
         </template>
 
         <template v-else-if="field.kind === 'select'">
-          <select
+          <DsSelect
             class="lbe-input"
             :value="str(field.key)"
             @change="setScalar(field.key, ($event.target as HTMLSelectElement).value)"
@@ -73,7 +73,7 @@
             <option v-for="o in field.options || []" :key="o.value" :value="o.value">
               {{ o.label }}
             </option>
-          </select>
+          </DsSelect>
         </template>
 
         <template v-else-if="field.kind === 'image'">
@@ -190,6 +190,7 @@ import {
 import { blockTypeLabel } from "./blockLabels";
 import type { FieldError } from "./hubBuilderUtils";
 import LandingImagePicker from "./LandingImagePicker.vue";
+import DsSelect from "@snapshare/design/components/DsSelect.vue";
 
 interface PickerTarget {
   key: string;
@@ -199,7 +200,7 @@ interface PickerTarget {
 
 export default defineComponent({
   name: "LandingBlockEditor",
-  components: { LandingImagePicker },
+  components: { DsSelect, LandingImagePicker },
   props: {
     block: { type: Object as PropType<HubBlock | null>, default: null },
     eventId: { type: Number, required: true },

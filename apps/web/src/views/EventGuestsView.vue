@@ -35,54 +35,54 @@
 
     <section class="filters" aria-label="סינון">
       <input v-model="query" class="gs-input search" type="search" placeholder="חיפוש לפי שם, טלפון, קבוצה, הערה או אלרגיה" aria-label="חיפוש" />
-      <select v-model="statusFilter" class="gs-select" aria-label="סטטוס">
+      <DsSelect v-model="statusFilter" class="gs-select" aria-label="סטטוס">
         <option value="all">כל הסטטוסים</option>
         <option v-for="s in statusOrder" :key="s" :value="String(s)">{{ statusLabels[s] }}</option>
-      </select>
-      <select v-model="sideFilter" class="gs-select" aria-label="צד">
+      </DsSelect>
+      <DsSelect v-model="sideFilter" class="gs-select" aria-label="צד">
         <option value="all">כל הצדדים</option>
         <option v-for="(label, key) in sideLabels" :key="key" :value="key">{{ label }}</option>
         <option value="none">ללא צד</option>
-      </select>
-      <select v-model="groupFilter" class="gs-select" aria-label="קבוצה">
+      </DsSelect>
+      <DsSelect v-model="groupFilter" class="gs-select" aria-label="קבוצה">
         <option value="all">כל הקבוצות</option>
         <option v-for="g in groups" :key="g.id" :value="String(g.id)">{{ g.name }}</option>
         <option value="none">ללא קבוצה</option>
-      </select>
-      <select v-model="extraFilter" class="gs-select" aria-label="עוד">
+      </DsSelect>
+      <DsSelect v-model="extraFilter" class="gs-select" aria-label="עוד">
         <option value="all">הכל</option>
         <option value="unseated">לא הושבו</option>
         <option value="seated">הושבו</option>
         <option value="nophone">בלי טלפון</option>
-      </select>
-      <select v-model="menuFilter" class="gs-select" aria-label="תפריט">
+      </DsSelect>
+      <DsSelect v-model="menuFilter" class="gs-select" aria-label="תפריט">
         <option v-for="(label, key) in menuFilterLabels" :key="key" :value="key">{{ label }}</option>
-      </select>
+      </DsSelect>
     </section>
 
     <div v-if="selected.length" class="bulk gs-card" role="region" aria-label="פעולות על נבחרים">
       <b>{{ selected.length }} נבחרו</b>
-      <select class="gs-select" aria-label="שינוי סטטוס" @change="bulkSet('status', $event)">
+      <DsSelect class="gs-select" aria-label="שינוי סטטוס" value="" @change="bulkSet('status', $event)">
         <option value="">שינוי אישור הגעה…</option>
         <option v-for="s in statusOrder" :key="s" :value="String(s)">{{ statusLabels[s] }}</option>
-      </select>
-      <select class="gs-select" aria-label="שיוך לקבוצה" @change="bulkSet('group_id', $event)">
+      </DsSelect>
+      <DsSelect class="gs-select" aria-label="שיוך לקבוצה" value="" @change="bulkSet('group_id', $event)">
         <option value="">שיוך לקבוצה…</option>
         <option v-for="g in groups" :key="g.id" :value="String(g.id)">{{ g.name }}</option>
         <option value="0">ללא קבוצה</option>
-      </select>
-      <select class="gs-select" aria-label="שינוי צד" @change="bulkSet('side', $event)">
+      </DsSelect>
+      <DsSelect class="gs-select" aria-label="שינוי צד" value="" @change="bulkSet('side', $event)">
         <option value="">שינוי צד…</option>
         <option v-for="(label, key) in sideLabels" :key="key" :value="key">{{ label }}</option>
         <option value="none">ללא צד</option>
-      </select>
-      <select class="gs-select" aria-label="הגדרת תפריט" @change="bulkSet('menu', $event)">
+      </DsSelect>
+      <DsSelect class="gs-select" aria-label="הגדרת תפריט" value="" @change="bulkSet('menu', $event)">
         <option value="">הגדרת תפריט…</option>
         <option value="regular">הכול רגיל</option>
         <option value="vegetarian">כולם צמחוניים</option>
         <option value="vegan">כולם טבעוניים</option>
         <option value="no_kids">אפס ילדים</option>
-      </select>
+      </DsSelect>
       <button class="gs-btn gs-btn-sm gs-btn-danger" type="button" @click="bulkDelete">מחיקה</button>
       <button class="gs-btn gs-btn-sm gs-btn-ghost" type="button" @click="selected = []">ביטול בחירה</button>
     </div>
@@ -140,7 +140,7 @@
           <span class="num kidsc"><b :class="['kidsn', { zero: !g.kids_count }]">{{ g.kids_count || "—" }}</b></span>
           <span class="meal"><GuestMenuChips :guest="g" with-kids /></span>
           <span class="rsvp" @click.stop>
-            <select
+            <DsSelect
               class="gs-pill rsvp-select"
               :class="'st-' + g.status"
               :value="g.status"
@@ -148,7 +148,7 @@
               @change="setStatus(g, $event)"
             >
               <option v-for="s in statusOrder" :key="s" :value="s">{{ statusLabels[s] }}</option>
-            </select>
+            </DsSelect>
           </span>
           <span class="tbl">
             <span v-if="g.table_label" class="gs-pill table">{{ g.table_label }}</span>
@@ -208,13 +208,14 @@ import { buildXlsx, downloadBlob } from "@/helpers/seating/spreadsheet";
 import { CrmGuest, GuestGroup, GuestStatus } from "@/helpers/seating/types";
 import { isSeatingEnabled } from "@/helpers/features";
 import { notify } from "@/helpers/notify";
+import DsSelect from "@snapshare/design/components/DsSelect.vue";
 
 type SortKey = "name" | "party" | "kids" | "status" | "table" | "id";
 
 export default defineComponent({
   name: "EventGuestsView",
 
-  components: { GuestEditorDrawer, GuestImportWizard, GuestGroupsDialog, GuestCateringBar, GuestMenuChips },
+  components: { DsSelect, GuestEditorDrawer, GuestImportWizard, GuestGroupsDialog, GuestCateringBar, GuestMenuChips },
 
   // The guest list lives in the shared in-memory cache: it opens instantly on a revisit and refreshes quietly.
   setup() {
@@ -401,8 +402,7 @@ export default defineComponent({
       cacheGroupRemoved(this.eventId, groupId);
     },
     async setStatus(g: CrmGuest, e: Event) {
-      const select = e.target as HTMLSelectElement;
-      const status = Number(select.value) as GuestStatus;
+      const status = Number((e.target as HTMLSelectElement).value) as GuestStatus;
       const { id, full_name: name, table_label: table } = g;
       try {
         // Optimistic: the row changes at once; the server's row replaces it, a failure rolls it back.
@@ -411,7 +411,6 @@ export default defineComponent({
           notify({ text: `${name} הוסר/ה מ${table}`, type: "success", duration: 3500 });
         }
       } catch (err) {
-        select.value = String(this.guests.find((x) => x.id === id)?.status ?? "");
         notify({ text: apiError(err, "העדכון נכשל"), type: "error", duration: 4000 });
       }
     },
@@ -424,9 +423,7 @@ export default defineComponent({
       notify({ text: this.cateringScope === "confirmed" ? "דוח הקייטרינג כולל את מי שאישר הגעה" : "דוח הקייטרינג כולל גם ממתינים ואולי", type: "success", duration: 3500 });
     },
     async bulkSet(field: "status" | "group_id" | "side" | "menu", e: Event) {
-      const el = e.target as HTMLSelectElement;
-      const raw = el.value;
-      el.value = "";
+      const raw = (e.target as HTMLSelectElement).value;
       if (raw === "") return;
       const changes =
         field === "status"

@@ -22,66 +22,55 @@
 
     <div class="page">
       <div class="qr-layout">
-        <div>
+        <div class="qr-settings-col">
+          <div class="qr-tabs" role="tablist" aria-label="עריכת כרטיס QR">
+            <button
+              type="button"
+              class="qr-tab"
+              role="tab"
+              :class="{ on: settingsTab === 'template' }"
+              :aria-selected="settingsTab === 'template'"
+              @click="settingsTab = 'template'"
+            >
+              תבנית
+            </button>
+            <button
+              type="button"
+              class="qr-tab"
+              role="tab"
+              :class="{ on: settingsTab === 'design' }"
+              :aria-selected="settingsTab === 'design'"
+              @click="settingsTab = 'design'"
+            >
+              עיצוב
+            </button>
+          </div>
+
           <QrCardGallery
+            v-show="settingsTab === 'template'"
             selectable
             :selected="selectedQR"
             :event-name="eventName"
             @select="onSelectDesign"
           />
-        </div>
 
-        <div class="qr-preview-col">
-          <div
-            ref="eventCard"
-            class="qr-live"
-            :class="{ inv: selectedCard?.inverted }"
-            data-qr-card-live
-          >
-            <QrCardBackdrop
-              v-if="selectedV2"
-              class="bg"
-              :design="selectedV2"
-            />
-            <img
-              v-else
-              class="bg"
-              :src="`/assets/${selectedQR}`"
-              alt=""
-            />
-            <QrCardFrame
-              :event-name="eventName"
-              :text-color="textColor"
-              :show-tagline="showCardTagline"
-              :tagline="cardTagline"
-              :inverted="Boolean(selectedCard?.inverted)"
-            >
-              <template #qr>
-                <EventQR
-                  ref="qrComp"
-                  :background="qrBackground"
-                  :foreground="qrForeground"
-                  :inverted="false"
-                  :size="280"
-                  :margin="4"
-                />
-              </template>
-            </QrCardFrame>
-          </div>
-
-          <div class="card meta-card">
+          <div v-show="settingsTab === 'design'" class="card meta-card">
             <h3>{{ selectedCard?.label || "כרטיס" }}</h3>
             <p class="hint">
               צבע הקוד
               <span dir="ltr">{{ qrForeground }}</span>
             </p>
-            <div class="field" v-if="!selectedCard?.hideCta">
-              <span>משפט על הכרטיס</span>
-              <input class="txt" v-model="cardText" type="text" />
-            </div>
-            <p v-else class="sample-note">
-              בכרטיס הזה המשפט מודפס על הרקע עצמו, לכן השדה מוסתר.
-            </p>
+
+            <QrCardDesignPanel
+              :card-style="cardStyle"
+              :card-text="cardText"
+              :show-tagline-field="showCardTagline"
+              :template-text-color="templateTextColor"
+              :template-qr-color="templateQrColor"
+              @update:card-style="cardStyle = $event"
+              @update:card-text="cardText = $event"
+              @reset-style="resetStyleToTemplate"
+            />
 
             <div class="meta-actions">
               <button
@@ -126,8 +115,63 @@
             </div>
           </div>
         </div>
+
+        <div class="qr-preview-col">
+          <p class="qr-preview-label">תצוגה מקדימה</p>
+          <div
+            ref="eventCard"
+            class="qr-live"
+            :class="{ inv: selectedCard?.inverted }"
+            :style="cardSurfaceStyle"
+            data-qr-card-live
+          >
+            <QrCardBackdrop
+              v-if="selectedV2"
+              class="bg"
+              :design="selectedV2"
+            />
+            <img
+              v-else
+              class="bg"
+              :src="`/assets/${selectedQR}`"
+              alt=""
+            />
+            <div
+              v-if="cardStyle.overlayOpacity > 0"
+              class="qr-overlay"
+              :style="overlayStyle"
+            />
+            <QrCardFrame
+              :event-name="eventName"
+              :text-color="templateTextColor"
+              :show-tagline="showCardTagline"
+              :tagline="cardTagline"
+              :inverted="Boolean(selectedCard?.inverted)"
+              :card-style="cardStyle"
+            >
+              <template #qr>
+                <EventQR
+                  ref="qrComp"
+                  :background="qrBackground"
+                  :foreground="qrForeground"
+                  :inverted="false"
+                  :size="qrRenderSize"
+                  :margin="4"
+                />
+              </template>
+            </QrCardFrame>
+          </div>
+        </div>
       </div>
     </div>
+
+    <button
+      type="button"
+      class="qr-preview-fab"
+      @click="scrollToPreview"
+    >
+      תצוגה
+    </button>
 
     <!-- Off-screen export clone: html2canvas still renders it; never in layout -->
     <div
@@ -136,6 +180,7 @@
       aria-hidden="true"
       data-qr-card-export
       :class="{ inv: selectedCard?.inverted }"
+      :style="exportSurfaceStyle"
     >
       <QrCardBackdrop
         v-if="selectedV2"
@@ -148,19 +193,25 @@
         :src="`/assets/${selectedQR}`"
         alt=""
       />
+      <div
+        v-if="cardStyle.overlayOpacity > 0"
+        class="qr-overlay"
+        :style="overlayStyle"
+      />
       <QrCardFrame
         :event-name="eventName"
-        :text-color="textColor"
+        :text-color="templateTextColor"
         :show-tagline="showCardTagline"
         :tagline="cardTagline"
         :inverted="Boolean(selectedCard?.inverted)"
+        :card-style="cardStyle"
       >
         <template #qr>
           <EventQR
             :background="qrBackground"
             :foreground="qrForeground"
             :inverted="false"
-            :size="280"
+            :size="qrRenderSize"
             :margin="4"
           />
         </template>
@@ -178,6 +229,7 @@ import EventQR from "@/components/event/EventQR.vue";
 import QrCardFrame from "@/components/event/QrCardFrame.vue";
 import QrCardGallery from "@/components/event/QrCardGallery.vue";
 import QrCardBackdrop from "@/components/event/qrDesigns/QrCardBackdrop.vue";
+import QrCardDesignPanel from "@/components/event/QrCardDesignPanel.vue";
 import {
   DEFAULT_QR_CARD_DESIGN,
   DEFAULT_QR_CARD_TEXT,
@@ -191,25 +243,16 @@ import {
   findV2DesignByFile,
   type QrV2Design,
 } from "@/helpers/qrCardDesignsV2";
+import {
+  cloneQrCardStyle,
+  DEFAULT_QR_CARD_STYLE,
+  isDefaultQrCardStyle,
+  resolveQrCardStyle,
+  scannableQrForeground,
+  serializeQrCardStyle,
+  type QrCardStyle,
+} from "@/helpers/qrCardStyle";
 import { notify } from "@/helpers/notify";
-
-/** Relative luminance helper — light QR on white plate is unscannable. */
-function isLightHex(color: string): boolean {
-  const hex = color.replace("#", "").trim();
-  if (hex.length !== 3 && hex.length !== 6) return false;
-  const full =
-    hex.length === 3
-      ? hex
-          .split("")
-          .map((c) => c + c)
-          .join("")
-      : hex;
-  const r = parseInt(full.slice(0, 2), 16);
-  const g = parseInt(full.slice(2, 4), 16);
-  const b = parseInt(full.slice(4, 6), 16);
-  const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-  return lum > 0.45;
-}
 
 export default defineComponent({
   name: "EventQRCardView",
@@ -220,6 +263,7 @@ export default defineComponent({
     QrCardFrame,
     QrCardGallery,
     QrCardBackdrop,
+    QrCardDesignPanel,
   },
 
   data() {
@@ -229,6 +273,8 @@ export default defineComponent({
       isSaving: false as boolean,
       selectedQR: DEFAULT_QR_CARD_DESIGN as string,
       cardText: DEFAULT_QR_CARD_TEXT as string,
+      cardStyle: cloneQrCardStyle(DEFAULT_QR_CARD_STYLE) as QrCardStyle,
+      settingsTab: "template" as "template" | "design",
     };
   },
 
@@ -263,18 +309,44 @@ export default defineComponent({
       return findV2DesignByFile(this.selectedQR);
     },
 
+    templateQrColor(): string {
+      return this.selectedCard?.qrColor || "#12100e";
+    },
+
     /** Dark modules over the transparent quiet zone. */
     qrForeground(): string {
-      const c = this.selectedCard?.qrColor || "#12100e";
-      return isLightHex(c) ? "#12100e" : c;
+      return scannableQrForeground(this.cardStyle.qrForeground, this.templateQrColor);
     },
 
     qrBackground(): string {
       return "transparent";
     },
 
-    textColor(): string {
+    templateTextColor(): string {
       return this.selectedCard?.textColor || "#161310";
+    },
+
+    qrRenderSize(): number {
+      return Math.round(280 * (this.cardStyle.qrSize / 52));
+    },
+
+    overlayStyle(): Record<string, string> {
+      return {
+        background: this.cardStyle.overlayColor,
+        opacity: String(this.cardStyle.overlayOpacity / 100),
+      };
+    },
+
+    cardSurfaceStyle(): Record<string, string> {
+      return {
+        borderRadius: `${this.cardStyle.cornerRadius}px`,
+      };
+    },
+
+    exportSurfaceStyle(): Record<string, string> {
+      return {
+        borderRadius: `${this.cardStyle.cornerRadius}px`,
+      };
     },
 
     downloadCardText(): string {
@@ -288,11 +360,11 @@ export default defineComponent({
     isDefaultSelection(): boolean {
       return (
         this.selectedQR === DEFAULT_QR_CARD_DESIGN &&
-        this.cardText.trim() === DEFAULT_QR_CARD_TEXT
+        this.cardText.trim() === DEFAULT_QR_CARD_TEXT &&
+        isDefaultQrCardStyle(this.cardStyle)
       );
     },
 
-    /** Classic templates without baked-in CTA get a live tagline under the name. */
     showCardTagline(): boolean {
       return !this.selectedCard?.hideCta;
     },
@@ -315,6 +387,16 @@ export default defineComponent({
         : DEFAULT_QR_CARD_DESIGN;
       const savedText = this.event?.config?.qr_card_text?.trim();
       this.cardText = savedText || DEFAULT_QR_CARD_TEXT;
+      this.cardStyle = resolveQrCardStyle(this.event?.config?.qr_card_style);
+    },
+
+    resetStyleToTemplate() {
+      this.cardStyle = cloneQrCardStyle(DEFAULT_QR_CARD_STYLE);
+    },
+
+    scrollToPreview() {
+      const el = this.$refs.eventCard as HTMLElement | undefined;
+      el?.scrollIntoView({ behavior: "smooth", block: "start" });
     },
 
     async saveSettings() {
@@ -323,6 +405,7 @@ export default defineComponent({
         await this.$store.dispatch("event/updateQrCardSettings", {
           design: this.selectedQR,
           text: this.cardText.trim(),
+          style: serializeQrCardStyle(this.cardStyle),
         });
         notify({ text: "הכרטיס נשמר", type: "success" });
       } catch (error) {
@@ -336,6 +419,7 @@ export default defineComponent({
     async resetToDefaults() {
       this.selectedQR = DEFAULT_QR_CARD_DESIGN;
       this.cardText = DEFAULT_QR_CARD_TEXT;
+      this.cardStyle = cloneQrCardStyle(DEFAULT_QR_CARD_STYLE);
       await this.saveSettings();
     },
 
@@ -404,7 +488,6 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
-/* Dark explainer: light text and icon on deep ink (contrast ≥ 12:1). */
 .qr-purpose * {
   color: inherit;
 }
@@ -460,29 +543,10 @@ export default defineComponent({
 .qr-page {
   color: var(--ink, #161310);
   overflow-x: clip;
+  overflow-y: visible;
   max-width: 100%;
-}
-.page-head {
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 8px 0 8px;
-}
-.page-head h1 {
-  font-size: clamp(1.8rem, 3vw, 2.55rem);
-  letter-spacing: -0.04em;
-  font-weight: 900;
-  line-height: 1.1;
-  margin: 0;
-}
-.lede {
-  color: var(--muted, #5e564e);
-  margin-top: 8px;
-  font-size: 1.05rem;
-  line-height: 1.55;
-  max-width: 42em;
-  font-weight: 500;
+  flex-direction: column;
 }
 .btn {
   display: inline-flex;
@@ -556,24 +620,71 @@ export default defineComponent({
 .page {
   padding: 8px 0 48px;
   overflow-x: clip;
+  overflow-y: visible;
 }
 .qr-layout {
   display: grid;
+  /* RTL: first column sits on the right (gallery + controls), preview on the left. */
   grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.85fr);
   gap: 28px;
   align-items: start;
 }
+.qr-settings-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.qr-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  background: #fff;
+  border-radius: 999px;
+  box-shadow: 0 8px 24px rgba(18, 16, 14, 0.06);
+  width: fit-content;
+  max-width: 100%;
+  position: sticky;
+  top: calc(var(--nav, 72px) + 12px);
+  z-index: 6;
+}
+.qr-tab {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #5e564e;
+  font: inherit;
+  font-weight: 800;
+  border-radius: 999px;
+  padding: 8px 18px;
+  cursor: pointer;
+}
+.qr-tab.on {
+  background: #12100e;
+  color: #fff;
+}
 .qr-preview-col {
-  position: relative;
-  top: 0;
+  position: sticky;
+  top: calc(var(--nav, 72px) + 16px);
   min-width: 0;
   max-width: 100%;
-  overflow: hidden;
+  max-height: calc(100dvh - var(--nav, 72px) - 28px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.qr-preview-label {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #8a8278;
 }
 .qr-live {
   position: relative;
-  width: 100%;
-  max-width: 420px;
+  /* Keep the whole card inside the sticky viewport, including short laptop screens. */
+  width: min(420px, 100%, calc((100dvh - var(--nav, 72px) - 56px) * 3 / 4.2));
   margin-inline: auto;
   aspect-ratio: 3 / 4.2;
   border-radius: 22px;
@@ -591,8 +702,13 @@ export default defineComponent({
   object-fit: cover;
   display: block;
 }
+.qr-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
 .meta-card {
-  margin-top: 18px;
   background: #fff;
   border-radius: 26px;
   padding: 20px 22px;
@@ -605,32 +721,7 @@ export default defineComponent({
 }
 .hint {
   color: var(--muted, #5e564e);
-  margin: 6px 0 0;
-}
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 14px;
-}
-.field > span {
-  font-size: 0.78rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  font-weight: 800;
-  color: #8a8278;
-}
-.txt {
-  border: 1.5px solid rgba(22, 19, 16, 0.11);
-  border-radius: 14px;
-  padding: 12px 14px;
-  font: inherit;
-  background: #fffcfa;
-}
-.sample-note {
-  margin-top: 12px;
-  color: var(--muted, #5e564e);
-  font-size: 0.92rem;
+  margin: 6px 0 14px;
 }
 .meta-actions {
   display: flex;
@@ -646,7 +737,9 @@ export default defineComponent({
   gap: 8px;
   align-items: center;
 }
-/* Off-screen export node — still painted for html2canvas, out of layout/viewport */
+.qr-preview-fab {
+  display: none;
+}
 .qr-export-card {
   position: fixed;
   left: -10000px;
@@ -660,20 +753,60 @@ export default defineComponent({
   background: #12100e;
 }
 @media (max-width: 1024px) {
+  .qr-purpose {
+    order: 3;
+    margin-top: 16px;
+    margin-bottom: 0;
+  }
+  .page {
+    order: 2;
+  }
   .qr-layout {
-    grid-template-columns: minmax(0, 1fr);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
   }
   .qr-layout > * {
     min-width: 0;
     max-width: 100%;
   }
+  /* Let tabs, preview, and the active panel reorder without a long gallery scroll. */
+  .qr-settings-col {
+    display: contents;
+  }
+  .qr-tabs {
+    order: 1;
+    top: 8px;
+  }
   .qr-preview-col {
     position: static;
-    order: -1;
+    order: 2;
+    max-height: none;
   }
-  .page-head {
-    flex-direction: column;
-    align-items: stretch;
+  .qr-gallery,
+  .meta-card {
+    order: 3;
+  }
+  .qr-live {
+    width: min(168px, 52vw);
+  }
+  .qr-preview-label {
+    display: none;
+  }
+  .qr-preview-fab {
+    display: inline-flex;
+    position: fixed;
+    inset-inline-start: 16px;
+    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    z-index: 30;
+    border: 0;
+    border-radius: 999px;
+    padding: 10px 16px;
+    font: inherit;
+    font-weight: 800;
+    background: #12100e;
+    color: #fff;
+    box-shadow: 0 8px 22px rgba(18, 16, 14, 0.28);
   }
   .meta-actions__downloads {
     width: 100%;
@@ -691,6 +824,30 @@ export default defineComponent({
   .meta-actions__downloads .btn,
   .meta-actions > .btn-primary {
     width: 100%;
+  }
+}
+</style>
+
+<style>
+/* overflow-x:hidden on the host column computes overflow-y to auto and breaks sticky. */
+.event-content:has(.qr-page) {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+@media (max-width: 1024px) {
+  .qr-page .album-kicker,
+  .qr-page .album-lede {
+    display: none;
+  }
+  .qr-page .album-head {
+    margin-bottom: 4px;
+  }
+  .qr-page .album-head h1 {
+    font-size: 1.25rem;
+  }
+  .qr-page .album-tabs {
+    margin-bottom: 8px;
+    padding-bottom: 8px;
   }
 }
 </style>

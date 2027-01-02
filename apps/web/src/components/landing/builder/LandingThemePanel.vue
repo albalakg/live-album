@@ -24,11 +24,11 @@
 
     <section class="sec">
       <h4>גופן</h4>
-      <select class="input" :value="theme.font_family || ''" @change="setFont(($event.target as HTMLSelectElement).value)">
+      <DsSelect class="input" :value="theme.font_family || ''" @change="setFont(($event.target as HTMLSelectElement).value)">
         <option v-for="f in fonts" :key="f" :value="f" :style="{ fontFamily: `'${f}', sans-serif` }">
           {{ f }}
         </option>
-      </select>
+      </DsSelect>
     </section>
 
     <section class="sec">
@@ -105,12 +105,13 @@ import type { HubTheme, ImageRef, Scale } from "../types";
 import { getTemplate, resolveImageRef } from "../templates/registry";
 import { ALLOWED_FONTS } from "./blockLabels";
 import LandingImagePicker from "./LandingImagePicker.vue";
+import DsSelect from "@snapshare/design/components/DsSelect.vue";
 
 const HEX = /^#[0-9A-Fa-f]{6}$/;
 
 export default defineComponent({
   name: "LandingThemePanel",
-  components: { LandingImagePicker },
+  components: { DsSelect, LandingImagePicker },
   props: {
     theme: { type: Object as PropType<HubTheme>, required: true },
     templateId: { type: String, required: true },

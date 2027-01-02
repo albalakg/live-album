@@ -133,23 +133,23 @@
 
           <label class="esw-field">
             <span>מספר אורחים משוער</span>
-            <select v-model="form.guestEstimate" class="esw-input">
+            <DsSelect v-model="form.guestEstimate" class="esw-input">
               <option value="">עדיין לא יודעים</option>
               <option value="up-to-80">עד 80 אורחים</option>
               <option value="80-180">80–180 אורחים</option>
               <option value="180-350">180–350 אורחים</option>
               <option value="350+">מעל 350 אורחים</option>
-            </select>
+            </DsSelect>
           </label>
 
           <label class="esw-field">
             <span>איפה אתם בתהליך?</span>
-            <select v-model="form.stage" class="esw-input">
+            <DsSelect v-model="form.stage" class="esw-input">
               <option value="just-started">רק התחלנו לתכנן</option>
               <option value="has-venue">יש תאריך ומקום</option>
               <option value="invites-soon">לקראת שליחת הזמנות</option>
               <option value="almost-there">האירוע ממש בקרוב</option>
-            </select>
+            </DsSelect>
           </label>
         </div>
 
@@ -299,6 +299,7 @@ import VueDatePicker from "@vuepic/vue-datepicker";
 import EventVenuePicker from "@/components/event/EventVenuePicker.vue";
 import { SubscriptionTypesEnum } from "@/helpers/enums";
 import Time from "@/helpers/time";
+import DsSelect from "@snapshare/design/components/DsSelect.vue";
 import {
   EVENT_TYPES,
   RECOMMENDATION_REASON_BY_TYPE,
@@ -338,7 +339,7 @@ const TYPE_ICONS: Record<string, string> = {
 export default defineComponent({
   name: "EventSetupView",
 
-  components: { EventVenuePicker, VueDatePicker },
+  components: { DsSelect, EventVenuePicker, VueDatePicker },
 
   data() {
     const existing = this.$store.getters["event/getEvent"];

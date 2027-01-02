@@ -7,10 +7,10 @@
       </div>
       <div class="sel">
         <label class="sr" for="exp-st">סטטוס</label>
-        <select id="exp-st" v-model="status">
+        <DsSelect id="exp-st" v-model="status">
           <option value="">כל הסטטוסים</option>
           <option v-for="(label, key) in STATUS_LABELS" :key="key" :value="key">{{ label }}</option>
-        </select>
+        </DsSelect>
       </div>
       <button type="button" class="btn btn-ghost" @click="$emit('add-category')">
         <span v-html="ICONS.plus" />קטגוריה חדשה
@@ -171,10 +171,11 @@ import { STATUS_LABELS } from "@/helpers/budget/types";
 import { expectedOf, fdate, paidOf } from "@/helpers/budget/money";
 import { ICONS } from "@/helpers/budget/constants";
 import IlsText from "@/helpers/budget/IlsText.vue";
+import DsSelect from "@snapshare/design/components/DsSelect.vue";
 
 export default defineComponent({
   name: "BudgetExpenses",
-  components: { IlsText },
+  components: { DsSelect, IlsText },
   props: {
     state: { type: Object as PropType<BudgetStateResponse>, required: true },
   },

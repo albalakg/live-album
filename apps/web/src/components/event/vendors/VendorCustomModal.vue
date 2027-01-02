@@ -24,18 +24,18 @@
         <div class="vcm-row2">
           <label class="vcm-fld">
             <span>קטגוריה</span>
-            <select v-model="categoryKey" class="vcm-inp" data-testid="custom-vendor-cat">
+            <DsSelect v-model="categoryKey" class="vcm-inp" data-testid="custom-vendor-cat">
               <option v-for="c in categoryOptions" :key="c.key" :value="c.key">{{ c.label }}</option>
-            </select>
+            </DsSelect>
           </label>
           <label class="vcm-fld">
             <span>סטטוס</span>
-            <select v-model="status" class="vcm-inp">
+            <DsSelect v-model="status" class="vcm-inp">
               <option value="saved">נשמר</option>
               <option value="sent">פנייה נשלחה</option>
               <option value="quote">הצעת מחיר</option>
               <option value="booked">נסגר</option>
-            </select>
+            </DsSelect>
           </label>
         </div>
         <div class="vcm-row2">
@@ -63,6 +63,7 @@
 <script lang="ts">
 import { defineComponent, ref, watch } from "vue";
 import type { CreateCustomVendorPayload, VendorEventStatus } from "@/helpers/vendors/types";
+import DsSelect from "@snapshare/design/components/DsSelect.vue";
 
 const CATEGORY_OPTIONS = [
   { key: "venue", label: "אולם וגן אירועים" },
@@ -78,6 +79,7 @@ const CATEGORY_OPTIONS = [
 ];
 
 export default defineComponent({
+  components: { DsSelect },
   name: "VendorCustomModal",
   props: {
     open: { type: Boolean, default: false },

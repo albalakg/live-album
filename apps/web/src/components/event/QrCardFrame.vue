@@ -1,28 +1,57 @@
 <template>
   <div
     class="qr-card-frame"
-    :class="{
-      'qr-card-frame--mini': mini,
-      'qr-card-frame--inverted': inverted,
-      'qr-card-frame--with-tagline': showTagline,
-    }"
+    :class="frameClass"
+    :style="frameVars"
   >
-    <div class="qr-card-frame__stack">
-      <!-- Transparent quiet zone so the card artwork shows through. -->
-      <div class="qr-card-frame__qr">
+    <div v-if="useZones" class="qr-card-frame__zones">
+      <div
+        v-for="zone in zones"
+        :key="zone"
+        class="qr-card-frame__zone"
+        :class="`qr-card-frame__zone--${zone}`"
+      >
+        <div
+          v-if="qrZone === zone"
+          class="qr-card-frame__qr"
+          :style="qrBoxStyle"
+        >
+          <div class="qr-card-frame__qr-plate">
+            <slot name="qr" />
+          </div>
+        </div>
+        <div
+          v-if="textZone === zone"
+          class="qr-card-frame__plate"
+          :style="plateStyle"
+        >
+          <div class="qr-card-frame__name" :style="nameStyle">
+            {{ eventName }}
+          </div>
+          <div
+            v-if="showTagline"
+            class="qr-card-frame__tagline"
+            :style="taglineStyle"
+          >
+            {{ tagline }}
+          </div>
+        </div>
+      </div>
+    </div>
+    <div v-else class="qr-card-frame__stack">
+      <div class="qr-card-frame__qr" :style="qrBoxStyle">
         <div class="qr-card-frame__qr-plate">
           <slot name="qr" />
         </div>
       </div>
-      <!-- Text sits on the artwork with no plate behind it. -->
-      <div class="qr-card-frame__plate">
-        <div class="qr-card-frame__name" :style="textStyle">
+      <div class="qr-card-frame__plate" :style="plateStyle">
+        <div class="qr-card-frame__name" :style="nameStyle">
           {{ eventName }}
         </div>
         <div
           v-if="showTagline"
           class="qr-card-frame__tagline"
-          :style="textStyle"
+          :style="taglineStyle"
         >
           {{ tagline }}
         </div>
@@ -32,9 +61,19 @@
 </template>
 
 <script lang="ts">
-import { defineComponent } from "vue";
+import { defineComponent, type PropType } from "vue";
+import {
+  DEFAULT_QR_CARD_STYLE,
+  fontStack,
+  resolveQrCardStyle,
+  type QrCardStyle,
+  type QrPlaceV,
+  type QrVAlign,
+} from "@/helpers/qrCardStyle";
 
-/** Shared QR + event-name composition for live preview and gallery thumbnails. */
+type Zone = "top" | "mid" | "bot";
+
+/** Shared QR + event-name composition for live preview, export, and gallery thumbs. */
 export default defineComponent({
   name: "QrCardFrame",
 
@@ -47,7 +86,6 @@ export default defineComponent({
       type: String,
       default: "#161310",
     },
-    /** Show tagline under the name (templates without baked-in CTA). */
     showTagline: {
       type: Boolean,
       default: false,
@@ -56,33 +94,135 @@ export default defineComponent({
       type: String,
       default: "סרקו והעלו תמונות",
     },
-    /** Compact type scale for gallery thumbs. */
     mini: {
       type: Boolean,
       default: false,
     },
-    /** Light text on dark templates. */
     inverted: {
       type: Boolean,
       default: false,
     },
+    /** Optional design overrides. Gallery thumbs omit this and keep template defaults. */
+    cardStyle: {
+      type: Object as PropType<Partial<QrCardStyle> | null>,
+      default: null,
+    },
   },
 
   computed: {
-    textStyle(): Record<string, string> {
-      return { color: this.textColor };
+    resolved(): QrCardStyle {
+      if (this.mini || !this.cardStyle) return { ...DEFAULT_QR_CARD_STYLE };
+      return resolveQrCardStyle(this.cardStyle);
+    },
+
+    useZones(): boolean {
+      if (this.mini) return false;
+      const s = this.resolved;
+      return !(
+        s.qrVPos === "center" &&
+        s.qrHPos === "center" &&
+        s.textVAlign === "center" &&
+        s.textAlign === "center"
+      );
+    },
+
+    zones(): Zone[] {
+      return ["top", "mid", "bot"];
+    },
+
+    qrZone(): Zone {
+      return this.placeToZone(this.resolved.qrVPos);
+    },
+
+    textZone(): Zone {
+      return this.vAlignToZone(this.resolved.textVAlign);
+    },
+
+    frameClass(): Record<string, boolean> {
+      return {
+        "qr-card-frame--mini": this.mini,
+        "qr-card-frame--inverted": this.inverted,
+        "qr-card-frame--with-tagline": this.showTagline,
+        "qr-card-frame--zones": this.useZones,
+        [`qr-card-frame--qr-${this.resolved.qrHPos}`]: this.useZones,
+        [`qr-card-frame--text-${this.resolved.textAlign}`]: true,
+      };
+    },
+
+    frameVars(): Record<string, string> {
+      const s = this.resolved;
+      const pad = this.mini ? 14 : s.padding;
+      const padInline = this.mini ? 15 : s.padding + 1;
+      return {
+        "--qr-pad-block": `${pad}%`,
+        "--qr-pad-inline": `${padInline}%`,
+        "--qr-size": `${this.mini ? 52 : s.qrSize}%`,
+        "--qr-name-scale": String((this.mini ? 100 : s.nameSize) / 100),
+        "--qr-tag-scale": String((this.mini ? 100 : s.taglineSize) / 100),
+        "--qr-font": this.mini ? "inherit" : fontStack(s.fontFamily),
+      };
+    },
+
+    resolvedTextColor(): string {
+      return this.resolved.textColor || this.textColor;
+    },
+
+    resolvedTaglineColor(): string {
+      return this.resolved.taglineColor || this.resolved.textColor || this.textColor;
+    },
+
+    nameStyle(): Record<string, string> {
+      return {
+        color: this.resolvedTextColor,
+        textAlign: this.mini ? "center" : this.resolved.textAlign,
+        fontWeight: this.mini ? "800" : this.resolved.bold ? "900" : "600",
+        fontFamily: this.mini ? "inherit" : fontStack(this.resolved.fontFamily),
+      };
+    },
+
+    taglineStyle(): Record<string, string> {
+      return {
+        color: this.resolvedTaglineColor,
+        textAlign: this.mini ? "center" : this.resolved.textAlign,
+        fontWeight: this.mini ? "700" : this.resolved.bold ? "700" : "500",
+        fontFamily: this.mini ? "inherit" : fontStack(this.resolved.fontFamily),
+      };
+    },
+
+    plateStyle(): Record<string, string> {
+      const align = this.mini ? "center" : this.resolved.textAlign;
+      return {
+        alignItems: "stretch",
+        textAlign: align,
+      };
+    },
+
+    qrBoxStyle(): Record<string, string> {
+      if (!this.useZones) return {};
+      const h = this.resolved.qrHPos;
+      // Physical margins: margin-left/right do not flip in RTL.
+      if (h === "right") return { marginLeft: "auto", marginRight: "0" };
+      if (h === "left") return { marginLeft: "0", marginRight: "auto" };
+      return { marginLeft: "auto", marginRight: "auto" };
+    },
+  },
+
+  methods: {
+    placeToZone(pos: QrPlaceV): Zone {
+      if (pos === "top") return "top";
+      if (pos === "bottom") return "bot";
+      return "mid";
+    },
+    vAlignToZone(pos: QrVAlign): Zone {
+      if (pos === "start") return "top";
+      if (pos === "end") return "bot";
+      return "mid";
     },
   },
 });
 </script>
 
 <style lang="scss" scoped>
-/*
- * Inset approximates the decorative inner window on ornate templates.
- * QR is ~48% of that window (≥ ~3cm on A6 when the card is full-bleed).
- * Stack is flex-centered as one group (QR + name [+ tagline]).
- * QR quiet zone and text both sit transparent over the card artwork.
- */
 .qr-card-frame {
   position: absolute;
   inset: 0;
@@ -90,7 +230,7 @@ export default defineComponent({
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  padding: 15% 16%;
+  padding: var(--qr-pad-block, 15%) var(--qr-pad-inline, 16%);
   pointer-events: none;
   z-index: 1;
   container-type: size;
@@ -104,10 +244,8 @@ export default defineComponent({
   justify-content: center;
   width: 100%;
   max-width: 100%;
-  /* ~4–6% of card height between QR and name */
   gap: 3.5cqh;
   box-sizing: border-box;
-  /* Upward nudge so tagline/plate clears signature dotted lines */
   transform: translateY(-4cqh);
 }
 
@@ -125,10 +263,34 @@ export default defineComponent({
   }
 }
 
+.qr-card-frame__zones {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.qr-card-frame__zone {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 2.4cqh;
+  min-height: 0;
+}
+
+.qr-card-frame__zone--top {
+  justify-content: flex-start;
+}
+.qr-card-frame__zone--bot {
+  justify-content: flex-end;
+}
+
 .qr-card-frame__qr {
-  /* ~52% of the inset window — keeps a sensible print size and helps scanners */
-  width: 52%;
-  max-width: 52%;
+  width: var(--qr-size, 52%);
+  max-width: var(--qr-size, 52%);
   min-width: 0;
   flex: 0 0 auto;
   line-height: 0;
@@ -137,10 +299,10 @@ export default defineComponent({
   box-sizing: border-box;
 }
 
-/*
- * Quiet zone ≈ 4 modules: transparent padding on each side
- * around the glyph area (margin=4 on EventQR).
- */
+.qr-card-frame__stack .qr-card-frame__qr {
+  align-self: center;
+}
+
 .qr-card-frame__qr-plate {
   display: block;
   width: 100%;
@@ -198,24 +360,28 @@ export default defineComponent({
 }
 
 .qr-card-frame__name {
+  width: 100%;
   text-align: center;
   font-weight: 900;
-  font-size: clamp(0.88rem, 5.2cqw, 1.2rem);
+  font-size: calc(clamp(0.88rem, 5.2cqw, 1.2rem) * var(--qr-name-scale, 1));
   letter-spacing: -0.02em;
   line-height: 1.25;
   max-width: 100%;
   background: none !important;
   text-shadow: none;
+  font-family: var(--qr-font, inherit);
 }
 
 .qr-card-frame__tagline {
+  width: 100%;
   text-align: center;
   font-weight: 700;
-  font-size: clamp(0.68rem, 3.6cqw, 0.88rem);
+  font-size: calc(clamp(0.68rem, 3.6cqw, 0.88rem) * var(--qr-tag-scale, 1));
   line-height: 1.3;
   max-width: 100%;
   opacity: 0.92;
   background: none !important;
+  font-family: var(--qr-font, inherit);
 }
 
 .qr-card-frame--mini {
@@ -242,5 +408,10 @@ export default defineComponent({
 .qr-card-frame--mini .qr-card-frame__tagline {
   font-size: 0.4rem;
   font-weight: 700;
+}
+
+.qr-card-frame--zones .qr-card-frame__plate {
+  width: 100%;
+  min-width: 0;
 }
 </style>

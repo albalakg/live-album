@@ -362,7 +362,7 @@
                   placeholder="הזוג שלו"
                   @input="updateRight(i, ($event.target as HTMLInputElement).value)"
                 />
-                <select
+                <DsSelect
                   :value="matchMap[i] ?? i"
                   :disabled="locked"
                   :aria-label="`הזוג הנכון של פריט ${i + 1}`"
@@ -373,7 +373,7 @@
                     :key="r"
                     :value="r"
                   >{{ matchRights[r] || `זוג ${r + 1}` }}</option>
-                </select>
+                </DsSelect>
                 <button
                   type="button"
                   class="tb-icon-btn"
@@ -600,6 +600,7 @@ import {
   TriviaBuilderQuestion,
   nextBuilderKey,
 } from "@/helpers/triviaBuilder";
+import DsSelect from "@snapshare/design/components/DsSelect.vue";
 import {
   TRIVIA_LETTERS,
   TRIVIA_LETTER_COLORS,
@@ -625,7 +626,7 @@ const HEBREW_DECOYS = ["א", "ב", "ג", "ד", "ה", "ו", "ל", "מ", "נ", "ר
 export default defineComponent({
   name: "TriviaQuestionEditor",
 
-  components: { TriviaMapPin, TriviaApprovalToggle },
+  components: { DsSelect, TriviaMapPin, TriviaApprovalToggle },
 
   props: {
     question: {

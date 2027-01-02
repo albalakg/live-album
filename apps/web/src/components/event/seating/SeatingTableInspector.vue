@@ -21,17 +21,17 @@
         </p>
         <div class="insp-row">
           <label for="insp-shape">צורה</label>
-          <select id="insp-shape" class="gs-select" :value="table.shape" @change="setShape($event)">
+          <DsSelect id="insp-shape" class="gs-select" :value="table.shape" @change="setShape($event)">
             <option value="round">עגול</option>
             <option value="rect">מלבני</option>
-          </select>
+          </DsSelect>
         </div>
         <div class="insp-row">
           <label for="insp-side">צד</label>
-          <select id="insp-side" class="gs-select" :value="table.side || ''" @change="setSide($event)">
+          <DsSelect id="insp-side" class="gs-select" :value="table.side || ''" @change="setSide($event)">
             <option value="">ללא</option>
             <option v-for="(label, key) in sideLabels" :key="key" :value="key">{{ label }}</option>
-          </select>
+          </DsSelect>
         </div>
         <div class="insp-row">
           <span class="lbl">מקומות</span>
@@ -126,8 +126,10 @@ import { SeatingBoard } from "@/helpers/seating/board";
 import { ChairPos, chairMarkBox, chairMarkFontSize, chairPositions, MAX_SEATS, MIN_SEATS, SeatCell } from "@/helpers/seating/engine";
 import { initials, SIDE_COLORS, SIDE_LABELS } from "@/helpers/seating/labels";
 import { CrmGuest, Fixture, SeatTable, Side } from "@/helpers/seating/types";
+import DsSelect from "@snapshare/design/components/DsSelect.vue";
 
 export default defineComponent({
+  components: { DsSelect },
   name: "SeatingTableInspector",
 
   emits: ["guest-down"],

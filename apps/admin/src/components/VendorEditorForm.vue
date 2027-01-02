@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { reactive, watch } from "vue";
 import type { AdminVendorFull, AdminVendorMeta, AdminVendorPackage, VendorListingSource, VendorPriceUnit } from "@/types/admin-vendors";
+import DsSelect from "@snapshare/design/components/DsSelect.vue";
 
 const props = defineProps<{
   meta: AdminVendorMeta;
@@ -154,9 +155,9 @@ function submit() {
     </label>
     <label>
       <span class="field-label">קטגוריה</span>
-      <select v-model="form.category" class="field-control" required>
+      <DsSelect v-model="form.category" class="field-control" required>
         <option v-for="c in meta.categories" :key="c.key" :value="c.key">{{ c.name }}</option>
-      </select>
+      </DsSelect>
       <span v-if="err('category')" class="field-error">{{ err("category") }}</span>
     </label>
     <label class="span-2">
@@ -174,10 +175,10 @@ function submit() {
     </label>
     <label>
       <span class="field-label">אזור (ריק = לפי העיר)</span>
-      <select v-model="form.region" class="field-control">
+      <DsSelect v-model="form.region" class="field-control">
         <option value="">לפי העיר</option>
         <option v-for="r in meta.regions" :key="r.key" :value="r.key">{{ r.name }}</option>
-      </select>
+      </DsSelect>
     </label>
     <label>
       <span class="field-label">טלפון</span>
@@ -205,10 +206,10 @@ function submit() {
     </label>
     <label>
       <span class="field-label">יחידת מחיר</span>
-      <select v-model="form.price_unit" class="field-control">
+      <DsSelect v-model="form.price_unit" class="field-control">
         <option value="event">לאירוע</option>
         <option value="head">לסועד</option>
-      </select>
+      </DsSelect>
     </label>
     <label>
       <span class="field-label">מחיר התחלתי (₪)</span>
@@ -275,10 +276,10 @@ function submit() {
         </label>
         <label>
           <span class="field-label">יחידה</span>
-          <select v-model="p.unit" class="field-control">
+          <DsSelect v-model="p.unit" class="field-control">
             <option value="event">לאירוע</option>
             <option value="head">לסועד</option>
-          </select>
+          </DsSelect>
         </label>
         <label class="check-row">
           <input v-model="p.price_on_request" type="checkbox" />
@@ -306,10 +307,10 @@ function submit() {
       <div class="listing-fields">
         <label>
           <span class="field-label">סוג הפרופיל</span>
-          <select v-model="form.listing_source" class="field-control" data-field="listing_source">
+          <DsSelect v-model="form.listing_source" class="field-control" data-field="listing_source">
             <option value="self_registered">רישום עצמי (העסק נרשם או נמסר לבעליו)</option>
             <option value="public_index">פרופיל אינדקס · לא מאומת (ממידע פומבי)</option>
-          </select>
+          </DsSelect>
           <span v-if="err('listing_source')" class="field-error">{{ err("listing_source") }}</span>
         </label>
         <label>
@@ -336,11 +337,11 @@ function submit() {
     </label>
     <label v-if="creating">
       <span class="field-label">סטטוס התחלתי</span>
-      <select v-model="form.status" class="field-control">
+      <DsSelect v-model="form.status" class="field-control">
         <option value="active">פעיל</option>
         <option value="pending">ממתין לאישור</option>
         <option value="draft">טיוטה</option>
-      </select>
+      </DsSelect>
     </label>
 
     <div class="dialog-actions span-2">
