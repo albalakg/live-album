@@ -6,7 +6,8 @@
 export type QrTextAlign = "right" | "center" | "left";
 export type QrVAlign = "start" | "center" | "end";
 export type QrPlaceV = "top" | "center" | "bottom";
-export type QrPlaceH = "start" | "center" | "end";
+/** Physical horizontal placement. `right` is the right edge of the card, even in RTL. */
+export type QrPlaceH = "right" | "center" | "left";
 export type QrFontId = "heebo" | "outfit" | "frank" | "amatic";
 
 export interface QrCardStyle {
@@ -55,9 +56,9 @@ export const QR_PLACE_V_OPTIONS: { value: QrPlaceV; label: string }[] = [
 ];
 
 export const QR_PLACE_H_OPTIONS: { value: QrPlaceH; label: string }[] = [
-  { value: "start", label: "התחלה" },
+  { value: "right", label: "ימין" },
   { value: "center", label: "מרכז" },
-  { value: "end", label: "סוף" },
+  { value: "left", label: "שמאל" },
 ];
 
 /** Palette presets already used across SnapShare host screens. */
@@ -134,6 +135,21 @@ function asColorOrNull(value: unknown): string | null {
   return isHexColor(value) ? normalizeHex(value) : null;
 }
 
+/**
+ * Older saves used logical `start`/`end` for QR horizontal position.
+ * In this RTL app those labels meant the right and left edges, so map them
+ * to physical sides. `right`/`left`/`center` pass through unchanged.
+ * textAlign was already stored as right/center/left (the labels the user clicked);
+ * the old renderer flipped them, so those values are kept and now paint on the
+ * side the user originally chose.
+ */
+export function normalizeQrHPos(value: unknown): QrPlaceH {
+  if (value === "start" || value === "right") return "right";
+  if (value === "end" || value === "left") return "left";
+  if (value === "center") return "center";
+  return DEFAULT_QR_CARD_STYLE.qrHPos;
+}
+
 /** Merge a saved payload (possibly partial / missing) onto today's defaults. */
 export function resolveQrCardStyle(saved: unknown): QrCardStyle {
   const src = saved && typeof saved === "object" ? (saved as Record<string, unknown>) : {};
@@ -146,7 +162,7 @@ export function resolveQrCardStyle(saved: unknown): QrCardStyle {
     textAlign: asEnum(src.textAlign, ["right", "center", "left"], d.textAlign),
     textVAlign: asEnum(src.textVAlign, ["start", "center", "end"], d.textVAlign),
     qrVPos: asEnum(src.qrVPos, ["top", "center", "bottom"], d.qrVPos),
-    qrHPos: asEnum(src.qrHPos, ["start", "center", "end"], d.qrHPos),
+    qrHPos: normalizeQrHPos(src.qrHPos),
     qrSize: clamp(asNumber(src.qrSize, d.qrSize), 36, 72),
     fontFamily: asEnum(src.fontFamily, ["inherit", "heebo", "outfit", "frank", "amatic"], d.fontFamily),
     bold: typeof src.bold === "boolean" ? src.bold : d.bold,

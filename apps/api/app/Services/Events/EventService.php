@@ -1220,7 +1220,7 @@ class EventService
             'textAlign' => $enum($style['textAlign'] ?? null, ['right', 'center', 'left'], 'center'),
             'textVAlign' => $enum($style['textVAlign'] ?? null, ['start', 'center', 'end'], 'center'),
             'qrVPos' => $enum($style['qrVPos'] ?? null, ['top', 'center', 'bottom'], 'center'),
-            'qrHPos' => $enum($style['qrHPos'] ?? null, ['start', 'center', 'end'], 'center'),
+            'qrHPos' => $this->normalizeQrHPos($style['qrHPos'] ?? null),
             'qrSize' => $num($style['qrSize'] ?? null, 36, 72, 52),
             'fontFamily' => $enum($style['fontFamily'] ?? null, ['inherit', 'heebo', 'outfit', 'frank', 'amatic'], 'inherit'),
             'bold' => array_key_exists('bold', $style) ? (bool) $style['bold'] : true,
@@ -1230,6 +1230,22 @@ class EventService
             'cornerRadius' => $num($style['cornerRadius'] ?? null, 0, 48, 22),
             'padding' => $num($style['padding'] ?? null, 8, 24, 15),
         ];
+    }
+
+    /**
+     * Physical QR side. Legacy start/end came from the RTL labels התחלה/סוף.
+     *
+     * @param mixed $value
+     */
+    private function normalizeQrHPos($value): string
+    {
+        if ($value === 'start' || $value === 'right') {
+            return 'right';
+        }
+        if ($value === 'end' || $value === 'left') {
+            return 'left';
+        }
+        return 'center';
     }
 
     /** Tool ids the guest photo editor knows (apps/web photo-editor/editorData.ts). */

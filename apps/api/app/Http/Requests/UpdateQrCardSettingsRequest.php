@@ -27,7 +27,7 @@ class UpdateQrCardSettingsRequest extends FormRequest
             'style.textAlign' => ['nullable', 'string', Rule::in(['right', 'center', 'left'])],
             'style.textVAlign' => ['nullable', 'string', Rule::in(['start', 'center', 'end'])],
             'style.qrVPos' => ['nullable', 'string', Rule::in(['top', 'center', 'bottom'])],
-            'style.qrHPos' => ['nullable', 'string', Rule::in(['start', 'center', 'end'])],
+            'style.qrHPos' => ['nullable', 'string', Rule::in(['right', 'center', 'left', 'start', 'end'])],
             'style.qrSize' => ['nullable', 'numeric', 'min:36', 'max:72'],
             'style.fontFamily' => ['nullable', 'string', Rule::in(['inherit', 'heebo', 'outfit', 'frank', 'amatic'])],
             'style.bold' => ['nullable', 'boolean'],

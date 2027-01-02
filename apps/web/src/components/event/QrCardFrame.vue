@@ -191,10 +191,8 @@ export default defineComponent({
 
     plateStyle(): Record<string, string> {
       const align = this.mini ? "center" : this.resolved.textAlign;
-      const items =
-        align === "right" ? "flex-end" : align === "left" ? "flex-start" : "center";
       return {
-        alignItems: items,
+        alignItems: "stretch",
         textAlign: align,
       };
     },
@@ -202,13 +200,10 @@ export default defineComponent({
     qrBoxStyle(): Record<string, string> {
       if (!this.useZones) return {};
       const h = this.resolved.qrHPos;
-      const margin =
-        h === "start"
-          ? { marginInlineStart: "0", marginInlineEnd: "auto" }
-          : h === "end"
-            ? { marginInlineStart: "auto", marginInlineEnd: "0" }
-            : { marginInlineStart: "auto", marginInlineEnd: "auto" };
-      return margin;
+      // Physical margins: margin-left/right do not flip in RTL.
+      if (h === "right") return { marginLeft: "auto", marginRight: "0" };
+      if (h === "left") return { marginLeft: "0", marginRight: "auto" };
+      return { marginLeft: "auto", marginRight: "auto" };
     },
   },
 
@@ -365,6 +360,7 @@ export default defineComponent({
 }
 
 .qr-card-frame__name {
+  width: 100%;
   text-align: center;
   font-weight: 900;
   font-size: calc(clamp(0.88rem, 5.2cqw, 1.2rem) * var(--qr-name-scale, 1));
@@ -377,6 +373,7 @@ export default defineComponent({
 }
 
 .qr-card-frame__tagline {
+  width: 100%;
   text-align: center;
   font-weight: 700;
   font-size: calc(clamp(0.68rem, 3.6cqw, 0.88rem) * var(--qr-tag-scale, 1));

@@ -136,14 +136,13 @@
               @update:model-value="patch({ fontFamily: $event })"
             />
           </div>
-          <label class="check">
-            <input
-              type="checkbox"
-              :checked="cardStyle.bold"
-              @change="patch({ bold: ($event.target as HTMLInputElement).checked })"
+          <div class="check">
+            <MainCheckbox
+              :value="cardStyle.bold"
+              @on-click="patch({ bold: !cardStyle.bold })"
             />
-            מודגש
-          </label>
+            <span>מודגש</span>
+          </div>
         </div>
       </div>
     </details>
@@ -290,6 +289,7 @@
 <script lang="ts">
 import { defineComponent, type PropType } from "vue";
 import DsSelect from "@snapshare/design/components/DsSelect.vue";
+import MainCheckbox from "@/components/library/inputs/MainCheckbox.vue";
 import {
   QR_CARD_FONT_OPTIONS,
   QR_FG_PRESETS,
@@ -304,7 +304,7 @@ import {
 
 export default defineComponent({
   name: "QrCardDesignPanel",
-  components: { DsSelect },
+  components: { DsSelect, MainCheckbox },
   props: {
     cardStyle: { type: Object as PropType<QrCardStyle>, required: true },
     cardText: { type: String, required: true },
@@ -470,7 +470,7 @@ export default defineComponent({
 .check {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   font-weight: 700;
   min-height: 40px;
 }

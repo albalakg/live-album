@@ -36,5 +36,22 @@ export function runQrCardStyleUnitChecks(): { ok: boolean; errors: string[] } {
   if (scannableQrForeground("#1c1612") !== "#1c1612") {
     errors.push("dark QR foreground must be kept");
   }
+  const right = resolveQrCardStyle({ textAlign: "right" });
+  const left = resolveQrCardStyle({ textAlign: "left" });
+  if (right.textAlign !== "right" || left.textAlign !== "left") {
+    errors.push("textAlign right/left must stay physical directions");
+  }
+  if (resolveQrCardStyle({ qrHPos: "start" }).qrHPos !== "right") {
+    errors.push("legacy qrHPos start must map to the physical right edge");
+  }
+  if (resolveQrCardStyle({ qrHPos: "end" }).qrHPos !== "left") {
+    errors.push("legacy qrHPos end must map to the physical left edge");
+  }
+  if (resolveQrCardStyle({ qrHPos: "right" }).qrHPos !== "right") {
+    errors.push("physical qrHPos right must be kept");
+  }
+  if (resolveQrCardStyle({ qrHPos: "left" }).qrHPos !== "left") {
+    errors.push("physical qrHPos left must be kept");
+  }
   return { ok: errors.length === 0, errors };
 }

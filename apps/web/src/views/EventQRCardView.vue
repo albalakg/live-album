@@ -23,14 +23,38 @@
     <div class="page">
       <div class="qr-layout">
         <div class="qr-settings-col">
+          <div class="qr-tabs" role="tablist" aria-label="עריכת כרטיס QR">
+            <button
+              type="button"
+              class="qr-tab"
+              role="tab"
+              :class="{ on: settingsTab === 'template' }"
+              :aria-selected="settingsTab === 'template'"
+              @click="settingsTab = 'template'"
+            >
+              תבנית
+            </button>
+            <button
+              type="button"
+              class="qr-tab"
+              role="tab"
+              :class="{ on: settingsTab === 'design' }"
+              :aria-selected="settingsTab === 'design'"
+              @click="settingsTab = 'design'"
+            >
+              עיצוב
+            </button>
+          </div>
+
           <QrCardGallery
+            v-show="settingsTab === 'template'"
             selectable
             :selected="selectedQR"
             :event-name="eventName"
             @select="onSelectDesign"
           />
 
-          <div class="card meta-card">
+          <div v-show="settingsTab === 'design'" class="card meta-card">
             <h3>{{ selectedCard?.label || "כרטיס" }}</h3>
             <p class="hint">
               צבע הקוד
@@ -250,6 +274,7 @@ export default defineComponent({
       selectedQR: DEFAULT_QR_CARD_DESIGN as string,
       cardText: DEFAULT_QR_CARD_TEXT as string,
       cardStyle: cloneQrCardStyle(DEFAULT_QR_CARD_STYLE) as QrCardStyle,
+      settingsTab: "template" as "template" | "design",
     };
   },
 
@@ -610,6 +635,34 @@ export default defineComponent({
   flex-direction: column;
   gap: 16px;
 }
+.qr-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  background: #fff;
+  border-radius: 999px;
+  box-shadow: 0 8px 24px rgba(18, 16, 14, 0.06);
+  width: fit-content;
+  max-width: 100%;
+  position: sticky;
+  top: calc(var(--nav, 72px) + 12px);
+  z-index: 6;
+}
+.qr-tab {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #5e564e;
+  font: inherit;
+  font-weight: 800;
+  border-radius: 999px;
+  padding: 8px 18px;
+  cursor: pointer;
+}
+.qr-tab.on {
+  background: #12100e;
+  color: #fff;
+}
 .qr-preview-col {
   position: sticky;
   top: calc(var(--nav, 72px) + 16px);
@@ -709,19 +762,36 @@ export default defineComponent({
     order: 2;
   }
   .qr-layout {
-    grid-template-columns: minmax(0, 1fr);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
   }
   .qr-layout > * {
     min-width: 0;
     max-width: 100%;
   }
+  /* Let tabs, preview, and the active panel reorder without a long gallery scroll. */
+  .qr-settings-col {
+    display: contents;
+  }
+  .qr-tabs {
+    order: 1;
+    top: 8px;
+  }
   .qr-preview-col {
     position: static;
-    order: -1;
+    order: 2;
     max-height: none;
   }
+  .qr-gallery,
+  .meta-card {
+    order: 3;
+  }
   .qr-live {
-    width: min(240px, 72vw);
+    width: min(168px, 52vw);
+  }
+  .qr-preview-label {
+    display: none;
   }
   .qr-preview-fab {
     display: inline-flex;
@@ -763,5 +833,21 @@ export default defineComponent({
 .event-content:has(.qr-page) {
   overflow-x: clip;
   overflow-y: visible;
+}
+@media (max-width: 1024px) {
+  .qr-page .album-kicker,
+  .qr-page .album-lede {
+    display: none;
+  }
+  .qr-page .album-head {
+    margin-bottom: 4px;
+  }
+  .qr-page .album-head h1 {
+    font-size: 1.25rem;
+  }
+  .qr-page .album-tabs {
+    margin-bottom: 8px;
+    padding-bottom: 8px;
+  }
 }
 </style>
